@@ -211,7 +211,8 @@ function mkFloor(th, v) {
   return pcv(P);
 }
 T.themes = THEMES;
-T.floor = function (theme, variant) { try { const th = tnm(theme), v = md(variant, 12); return memo('f' + th + v, () => mkFloor(th, v)); } catch (e) { return null; } };
+const EXT = T.ext = T.ext || {}; /* tiles2.js registers {floor(v),wall(mask,v),hazard(f),door(open)} -> canvases, per new theme id */
+T.floor = function (theme, variant) { try { const th = tnm(theme), v = md(variant, 12), X = EXT[th]; return memo('f' + th + v, () => X && X.floor ? X.floor(v) : mkFloor(th, v)); } catch (e) { return null; } };
 
 /* soft shadow overlay for floor tiles next to walls. bits N=1 E=2 S=4 W=8 = neighbour is WALL */
 const SHA = { 1: [.55, .36, .2, .09], 8: [.46, .28, .14, .06], 2: [.3, .16, .06], 4: [.28, .13, .05] };
@@ -274,7 +275,7 @@ function wTop(P, D, mask, v, th) {
 T.wall = function (theme, mask, variant) {
   try {
     mask &= 15; const th = tnm(theme), v = md(variant, 3), face = !!(mask & 4);
-    return memo('w' + th + mask + '_' + v, () => { const P = new Pn(16, 16); (face ? wFace : wTop)(P, TD[th], mask, v, th); return pcv(P); });
+    const X = EXT[th]; return memo('w' + th + mask + '_' + v, () => { if (X && X.wall) return X.wall(mask, v); const P = new Pn(16, 16); (face ? wFace : wTop)(P, TD[th], mask, v, th); return pcv(P); });
   } catch (e) { return null; }
 };
 
@@ -338,6 +339,7 @@ T.hazard = function (theme, frame) {
   try {
     const th = tnm(theme), f = md(frame, 4);
     return memo('h' + th + f, () => {
+      if (EXT[th] && EXT[th].hazard) return EXT[th].hazard(f);
       const P = new Pn(16, 16), sd0 = sd('hz' + th);
       if (th === 'ash') hzMolten(P, f, HPAL.lava.map(C), sd0, .6);
       else if (th === 'keep') hzMolten(P, f, HPAL.lavaR.map(C), sd0, .58);
@@ -355,6 +357,7 @@ T.door = function (theme, open) {
   try {
     const th = tnm(theme), o = open ? 1 : 0;
     return memo('d' + th + o, () => {
+      if (EXT[th] && EXT[th].door) return EXT[th].door(o);
       const D = TD[th], P = new Pn(16, 16), st = RP(D.w), wd = RP(th === 'keep' ? '#4a2c24' : th === 'lair' ? '#6a4a26' : '#5a3a22'), fe = RP('#4e5058'), go = RP('#d4a82c');
       // stone frame
       P.rect(0, 0, 16, 16, st[2]); P.hl(0, 0, 16, st[4]); P.hl(0, 1, 16, st[3]); P.vl(0, 0, 16, st[3]); P.vl(15, 0, 16, st[1]);
@@ -974,5 +977,9 @@ T.sheet = function (kind, theme, sc) {
     return c;
   } catch (e) { return null; }
 };
+
+
+/* ---- extension kit for tiles2.js (painter + helpers); keep at the very end ---- */
+T._kit = { Pn, RP, C, pk, mix, lite, dark, H, wn, sd, md, bay, lit, tone, cv, blit, pcv, strip, memo, def, gs, lump, rock, wood, metal, nail, flame, litglow, ember, blades, stoneBlk, pillarShaft, capital, sack, barrel, banner2, fpost, shingles, wallFill, timber, bwin, bdoor, steps, coinSign, anvilGlyph, mugGlyph, shield, swordsX, bglow, skull, bone, crystal, noiseBase, grain, crack, pebbles, blob, cob, TD, THEMES, OB, OBK, HPAL, hzMolten, hzSwamp, hzWater, hzBlood, mkBuilding, BCFG, atan2s, TAU, EXT };
 
 })();
