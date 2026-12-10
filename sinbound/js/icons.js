@@ -48,6 +48,7 @@ function mkpal(mats, extra) {
 }
 
 /* ---------------------------------------------------------------- pixel buffer */
+const DEM = { c: 'b', f: 'e', i: 'h', l: 'k', o: 'n' };   // right-half highlight demotion for mirrored art
 let curKey = '';
 const warns = [];
 const warn = m => { warns.push(curKey + ': ' + m); };
@@ -111,7 +112,7 @@ Buf.prototype = {
         const c = pal[ch];
         if (!c) { warn('unknown char ' + ch); this.set(ox + i, oy + j, '#ff00ff'); if (o.mir) this.set(ox + W - 1 - i, oy + j, '#ff00ff'); continue; }
         this.set(ox + i, oy + j, c);
-        if (o.mir) this.set(ox + W - 1 - i, oy + j, c);
+        if (o.mir) this.set(ox + W - 1 - i, oy + j, o.lit === false ? c : (pal[DEM[ch]] || c));
       }
     });
     return this;
@@ -298,6 +299,211 @@ def('item:spear_15', b => {
   b.set(8, 5, R('#8f99aa')[2]); b.set(7, 4, R('#8f99aa')[1]);
   b.outline();
 });
+
+
+/* ---- bows & staves ---- */
+def('item:bow_1', b => {
+  const W = R('#a06c3a'), S = '#e6dcc2';
+  b.line(11, 2, 11, 13, S);
+  b.bez([10, 1], [-1, 7.5], [10, 14], (x, y) => { b.set(x, y, W[2]); b.set(x + 1, y, W[1]); b.set(x + 2, y, W[0]); });
+  b.set(11, 1, W[1]); b.set(11, 14, W[1]);
+  b.rect(4, 7, 3, 3, '#5e3c24'); b.set(4, 7, '#8f5b33'); b.set(4, 9, '#3f2616');
+  b.outline();
+});
+def('item:bow_10', b => {
+  const W = R('#b0562e'), S = '#f0e8d0', Gd = R('gold');
+  b.line(12, 2, 12, 13, S);
+  b.bez([11, 0], [-2, 7.5], [11, 15], (x, y) => { b.set(x, y, W[2]); b.set(x + 1, y, W[1]); b.set(x + 2, y, W[0]); });
+  b.rect(11, 0, 2, 1, Gd[1]); b.rect(11, 15, 2, 1, Gd[1]); b.set(11, 0, Gd[2]); b.set(11, 15, Gd[2]);
+  b.rect(4, 6, 3, 4, '#5e3c24'); b.set(4, 6, Gd[2]); b.set(4, 9, Gd[1]); b.rect(4, 7, 1, 2, '#8f5b33');
+  // nocked arrow pointing left
+  b.line(4, 8, 12, 8, '#d9c9a0'); b.set(1, 8, '#dfe6ee'); b.set(2, 7, '#aab2be'); b.set(2, 9, '#aab2be'); b.set(2, 8, '#aab2be'); b.set(3, 8, '#8f99aa');
+  b.set(13, 7, '#c0392b'); b.set(13, 9, '#c0392b'); b.set(12, 7, '#e8e8e8'); b.set(12, 9, '#e8e8e8');
+  b.outline();
+});
+def('item:bow_20', b => {
+  const W = R('#4fd6c2'), S = '#dffff8';
+  b.line(11, 3, 11, 12, S);
+  b.bez([9, 1], [-1, 7.5], [9, 14], (x, y) => { b.set(x, y, W[2]); b.set(x + 1, y, W[1]); b.set(x + 2, y, W[0]); });
+  b.set(10, 0, W[2]); b.set(11, 1, W[1]); b.set(11, 2, W[0]); b.set(10, 15, W[2]); b.set(11, 14, W[1]); b.set(11, 13, W[0]);
+  b.set(3, 7, '#ffffff'); b.set(3, 8, '#bffff0'); b.set(4, 8, '#ffffff');
+  b.set(13, 5, '#bffff0'); b.set(14, 9, '#8ff2de'); b.set(13, 11, '#bffff0');
+  b.outline(mix('#3ae0c8', OL, 0.5));
+  b.spark(2, 12, '#ffffff', '#8ff2de');
+});
+function shaft(b, y0, H, y1) { haft(b, y0, H, y1); }
+def('item:staff_1', b => {
+  const W = R('#8c5b2d'), Lf = R('#5fae4a');
+  shaft(b, 5, W);
+  b.set(11, 4, W[1]); b.set(12, 4, W[0]); b.set(10, 4, W[2]); b.set(10, 3, W[2]); b.set(13, 3, W[0]); b.set(13, 2, W[0]);
+  b.ball(12, 3, 2, W, W[2]);
+  b.set(9, 2, Lf[1]); b.set(8, 1, Lf[2]); b.set(9, 1, Lf[1]);  b.set(14, 5, Lf[1]); b.set(14, 4, Lf[2]);
+  b.outline();
+});
+def('item:staff_10', b => {
+  const W = R('#7a4a26'), Gd = R('gold'), Cr = R('#4a8dff');
+  shaft(b, 6, W);
+  for (const y of [8, 11]) { b.set(15 - y, y, Gd[2]); b.set(16 - y, y, Gd[1]); }
+  b.set(8, 8, '#8ff2ff'); b.set(5, 10, '#8ff2ff'); b.set(7, 9, null); b.set(7, 9, W[2]);
+  b.set(9, 5, W[1]); b.set(10, 5, W[1]); b.set(11, 5, W[0]);
+  b.ball(12, 3.5, 2.5, Cr);
+  b.set(10, 4, Gd[1]); b.set(10, 5, Gd[2]); b.set(11, 5, Gd[1]); b.set(14, 4, Gd[0]); b.set(14, 5, Gd[0]); b.set(13, 5, Gd[1]); b.set(12, 1, Gd[2]); b.set(11, 1, Gd[2]); b.set(13, 1, Gd[1]);
+  b.outline();
+});
+def('item:staff_20', b => {
+  const W = R('#3a3350'), Cr = R('#b05cff');
+  shaft(b, 6, W);
+  for (const y of [8, 11]) { b.set(15 - y, y, '#8d52d6'); }
+  b.set(8, 5, W[1]); b.set(10, 5, W[1]); b.set(11, 5, W[0]); b.set(9, 5, W[1]);
+  b.ball(12, 3.5, 3, Cr, '#ffffff');
+  b.set(12, 3, '#f0d8ff'); b.set(13, 4, '#d9a8ff');
+  b.set(8, 3, '#d9a8ff'); b.set(11, 0, '#d9a8ff'); b.set(15, 6, '#b05cff'); b.set(8, 1, '#b05cff');
+  b.outline(mix('#b05cff', OL, 0.45));
+  b.spark(14, 1, '#ffffff', '#c78bff');
+});
+
+
+/* ---- armour: heads ---- (mirrored half-grids; c = highlight, b = mid, a = shade) */
+G('item:head_1', ['#9a6a3e', '#5e3c24', '#d9b84a'], [
+  '....cbb', '..cbbbb', '.cbbbbb', 'cbbbbba', 'cbbbbba', 'cbbbbba',
+  'fdddddh', 'cbb....', 'bbb....', '.bb....', '..b....'], { mir: true });
+G('item:head_10', ['#8d97a8', '#566070', '#e6b73a'], [
+  '....cbb', '..ccbbb', '.ccbbbc', 'cbbbbbc', 'cwbbbbc', 'cbbbbbc',
+  'ihhhhhg', 'cbb...b', 'cbb...b', 'abb...b', '.ab...b', '..a....'], { mir: true });
+G('item:head_20', ['#4a4560', '#d62f4a', '#b48a34'], [
+  '......c', '...c.cb', 'c..b.bb', 'cb.bbbb', 'bbbbbbb', 'cbbfbfb',
+  'bbebbee', 'hggggggg'.slice(1), 'aaaaaaa'], { mir: true, glow: '#d62f4a', sp: [[13, 2, '#ff8aa0', '#d62f4a']] });
+/* ---- chests ---- */
+G('item:chest_1', ['#b58f5a', '#5e3c24', '#e6c95a'], [
+  '.ccbb..', 'ccbbbb.', 'cbbbbbe', '..cbbbh', '..bbabe', '..cbbbe', '..bbabh', '..cbbbe', '..bbabh', '.ccbbbe', '.fddddd', '.edddde'], { mir: true });
+G('item:chest_10', ['#8d97a8', '#566070', '#e6b73a'], [
+  '.ccbb..', 'ccbcbbc', 'cbcbcbc', 'cbcbcbc', 'bcbcbcb', 'bcbcbcb', 'cb.bcbc', '..cbcbc', '..deedd', '..cbcbh', '.cbcbcb', '.bcbcbc', '.aaaaaa'], { mir: true });
+G('item:chest_20', ['#a9b4c6', '#6d7686', '#e6b73a', '#d62f4a'], [
+  '.cccbb.', 'cffbbbc', 'cfcbbcb', 'ccbbbcb', 'cbbbbhe', 'cbbbhke', '.bbbbhe', '.abbbbh', '.ebbbbb', '.fhhhhh', '.ehbbbb', '..abbbb', '..aaaaa'.replace('a','a')], { mir: true, glow: '#ffd23f' });
+/* ---- hands ---- */
+G('item:hands_1', ['#cdbf9a', '#8f7a52', '#6a5a8a'], [
+  '...cb.cb....', '..ccbccb.cb.', '..cbbcbbccb.', '..cbbbbbbbb.', 'cbcbbbbbbba.', 'cbbbbbbbbba.', '.cbbbbbbbba.', '..bbbbbbbaa.', '..ggggggggg.', '..hiihhhhhh.', '..ggggggggg.'], { });
+G('item:hands_10', ['#9ba5b6', '#5a4630', '#6d7686'], [
+  '..cb.cb.cb..', '..cbbcbbcbb.', '.ccbbbbbbbb.', '.cbcbcbcbcb.', 'ccbcbcbcbca.', 'cbbbbbbbbba.', '.bbbbbbbbba.', '..bbbbbbba..', '..dddddddd..', '..ffeefeeed.', '..dddddddd..'], { });
+G('item:hands_20', ['#7b8294', '#e6b73a', '#3a3042'], [
+  '.cb.cb.cb.cb', '.cbbcbbcbbcb', 'ccbbbbbbbbba', 'cbbwbbwbbwba', 'cbeeeeeeeeba', 'cbbbbbbbbbba', '.cbbbbbbbbb.', '..bbbbbbbbb.', '..dddddddd..', '..deffeeeed.', '..dddddddd..'], { glow: '#ffd23f' });
+/* ---- legs ---- */
+G('item:legs_1', ['#cbbd94', '#5e3c24', '#e6c95a'], [
+  'fddddhh', 'cbbbbba', 'cbbbbba', 'cbbbba.', 'cbbbba.', 'cbbba..', 'cbbba..', '.cbba..', '.cbba..', '.cbba..', '.bbba..', '.dddd..'], { mir: true });
+G('item:legs_10', ['#8d97a8', '#566070', '#7a5230'], [
+  'ghhhhhh', 'cccccca', 'bbbbbba', 'cccccc.', 'bbbbba.', 'cbbcbb.', 'ccccc..', 'bbbba..', 'ccccc..', 'bbbba..', 'cbcba..', 'aaaaa..'], { mir: true });
+G('item:legs_20', ['#a9b4c6', '#6d7686', '#e6b73a', '#d62f4a'], [
+  'ihhhhhk', 'cbbbbbk', 'cbbbbbk', 'ihhhhhj', 'cbbbba.', 'cbbbba.', 'cwbbba.', 'cbbba..', 'cbbba..', 'ihhha..', 'cbbba..', 'bbbba..'], { mir: true, glow: '#ffd23f' });
+/* ---- feet (side view, facing right) ---- */
+G('item:feet_1', ['#8a5a34', '#4e3320', '#c9b99a'], [
+  '..gggg......', '..hhhh......', '..cbbb......', '..cbbbh.....', '..cbbbb.....', '..cbbbba....', '..cbbbbba...', '.cbbbbbbbaa.', 'cbbbbbbbbbba', 'dddddddddddd'].map(r => r.slice(0, 12)), { });
+G('item:feet_10', ['#4f7a42', '#2f4a28', '#e6b73a', '#f0e6c8'], [
+  'llllll......', 'kkkkkk......', '.cbbbb......', '.cbbbh......', '.cbbbb......', '.cbbbbb.....', '.ebeeba.....', '.cbbbbbba...', 'cbbbbbbbbaa.', 'cbbbbbbbbbba', 'dddddddddddd'].map(r => r.slice(0, 12)), { });
+G('item:feet_20', ['#8a96ae', '#4a5870', '#6fe6ff'], [
+  '..cbbb......', '..cbbb......', '..cbbbh.....', '..cbbbb.....', '..cbbbba....', '..cbbbbba...', '.cbbbbbbbaa.', 'cbbbbbbbbbbb', 'cbbbbbbbbbbc', 'dddddddddddf'].map(r => r.slice(0, 12)), { glow: '#6fe6ff' });
+
+
+/* ---- rings & amulets ---- */
+function ringBand(b, cy, rx, ry, th, M) {
+  b.each((x, y) => {
+    const dx = (x + 0.5 - 8) / rx, dy = (y + 0.5 - cy) / ry, d = dx * dx + dy * dy;
+    if (d > 1 || d < Math.pow(1 - th / rx, 2)) return null;
+    const l = dx * -0.7 + dy * -0.7;
+    return l > 0.35 ? M[2] : l > -0.3 ? M[1] : M[0];
+  });
+}
+function gem(b, cx, cy, r, M, hi) {   // faceted round gem: lit ball with a lighter table
+  b.ball(cx, cy, r, M, hi);
+}
+def('item:ring_1', b => {
+  const M = R('copper');
+  ringBand(b, 9, 5.5, 5, 1.7, M);
+  b.set(5, 6, '#ffd6a0'); b.set(6, 5, '#ffd6a0'); b.outline();
+});
+def('item:ring_10', b => {
+  const M = R('silver');
+  ringBand(b, 9.5, 5.5, 5, 2, M);
+  b.set(8, 4, M[1]); b.set(8, 5, null);
+  b.rect(7, 3, 2, 2, '#f4fbff'); b.set(7, 3, '#ffffff'); b.set(8, 4, '#9ec6e8'); b.set(6, 3, M[1]); b.set(9, 3, M[1]);
+  b.set(5, 7, '#ffffff'); b.outline();
+});
+def('item:ring_20', b => {
+  const M = R('gold');
+  ringBand(b, 10, 5.5, 4.5, 2, M);
+  b.ball(8, 5, 3, R('#e0243f'), '#ffd0d8'); b.set(8, 5, '#ff8095'); b.set(9, 6, '#7a0f22');
+  b.set(5, 6, M[1]); b.set(11, 6, M[0]); b.set(5, 4, M[2]); b.set(11, 4, M[1]);
+  b.outline(mix('#ff3b5c', OL, 0.5));
+  b.spark(13, 2, '#ffffff', '#ff8095');
+});
+function chain(b, x0, y0, x1, y1, c1, c2) {
+  let i = 0; const dx = Math.abs(x1 - x0), dy = -Math.abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1; let e = dx + dy;
+  for (;;) { b.set(x0, y0, (i++ % 2) ? c1 : c2); if (x0 === x1 && y0 === y1) break; const e2 = 2 * e; if (e2 >= dy) { e += dy; x0 += sx; } if (e2 <= dx) { e += dx; y0 += sy; } }
+}
+def('item:amulet_1', b => {
+  const C = '#6a4a2c', C2 = '#3f2a18';
+  chain(b, 2, 1, 7, 6, C, C2); chain(b, 13, 1, 8, 6, C, C2);
+  b.grid(['..bbbb..', '.cbbbba.', '.cbbbba.', '..cbba..', '..cbba..', '..cbba..', '...bba..', '...ba...', '...a....'], ['#e4dcc2'], { ox: 4, oy: 6 });
+  b.set(7, 6, C); b.set(8, 6, C2); b.set(6, 7, '#8a8070'); b.set(10, 9, '#a79c84'); b.outline();
+});
+def('item:amulet_10', b => {
+  const S = R('silver');
+  chain(b, 2, 0, 7, 5, S[2], S[0]); chain(b, 13, 0, 8, 5, S[2], S[0]);
+  b.disc(8, 10, 5, S[1]); b.ball(8, 10, 4, S, false); b.set(8, 5, S[2]); b.set(7, 5, S[2]);
+  b.ball(8, 10, 2.7, R('#2f5fe0'), '#d0e0ff'); b.set(9, 11, '#1a2fa0'); b.set(7, 10, '#6f9bff');
+  b.outline();
+});
+def('item:amulet_20', b => {
+  const M = R('#2a2438'), Gd = R('#c79a2e'), V = R('#a24dff');
+  chain(b, 1, 0, 7, 4, '#7a5a1c', '#3b2a0a'); chain(b, 14, 0, 9, 4, '#7a5a1c', '#3b2a0a');
+  b.disc(8, 10, 5, Gd[1]); b.ball(8, 10, 4.1, M, false);
+  b.disc(8, 10, 2.4, V[0]); b.ball(8, 10, 2, V, false);
+  b.set(8, 9, '#f2d8ff'); b.set(7, 10, '#d08cff'); b.set(9, 11, '#5a1fa0');
+  b.set(8, 4, Gd[2]); b.set(8, 15, Gd[0]); b.set(2, 10, Gd[2]); b.set(14, 10, Gd[0]);
+  b.set(4, 6, Gd[2]); b.set(12, 6, Gd[1]); b.set(4, 14, Gd[1]); b.set(12, 14, Gd[0]);
+  b.outline(mix('#a24dff', OL, 0.45));
+  b.spark(14, 3, '#ffffff', '#c78bff'); b.set(1, 13, '#d08cff');
+});
+
+/* ---- potions ---- */
+const GL = ['#6f86a0', '#bcd0e6', '#f2f8ff'];
+function potion(b, o) {
+  const cx = 8, r = o.r, cy = 15 - r, top = cy - r, nh = o.nh, L = R(o.liq), lvl = top + 2;
+  b.rect(cx - 2, top - nh, 4, nh + 2, GL[1]); b.rect(cx - 2, top - nh, 1, nh + 2, GL[2]); b.rect(cx + 1, top - nh, 1, nh + 2, GL[0]);
+  b.rect(cx - 2, top - nh - 2, 4, 2, '#8c5b2d'); b.rect(cx - 2, top - nh - 2, 1, 2, '#c08a52'); b.rect(cx + 1, top - nh - 2, 1, 2, '#5a3a1c');
+  b.ball(cx, cy, r, L, false);
+  for (let y = 0; y < lvl; y++) for (let x = 0; x < N; x++) if (b.get(x, y) && y >= top) b.set(x, y, x < cx ? GL[2] : GL[1]);
+  b.set(cx - r + 1, cy - 1, '#ffffff'); b.set(cx - r + 1, cy, '#ffffff'); b.set(cx - r + 2, cy - 2, '#ffe8e8');
+  b.set(cx - 1, lvl, mix(L[2], '#ffffff', 0.4));
+  if (o.band) { b.rect(cx - 2, top - 1, 4, 1, '#e6b73a'); b.set(cx - 2, top - 1, '#ffe27a'); b.set(cx + 1, top - 1, '#a87a1a'); }
+  b.outline();
+}
+def('con:hp_s', b => potion(b, { r: 3, nh: 1, liq: '#d63c33' }));
+def('con:hp_m', b => potion(b, { r: 4, nh: 2, liq: '#e0342f' }));
+def('con:hp_l', b => { potion(b, { r: 5, nh: 2, liq: '#ee3a3a', band: true }); b.spark(13, 3, '#ffffff', '#ff9a9a'); });
+function flask(b, o) {   // triangular flask / kite vial
+  const L = R(o.liq), top = o.top, h = o.h;
+  for (let i = 0; i < h; i++) {
+    const y = top + i, hw = o.kite ? Math.min(1 + Math.floor(i * 0.9), o.hw, o.hw + 1 - Math.floor(Math.max(0, i - h * 0.55) * 1.4)) : Math.min(2 + i * o.sl, o.hw);
+    const w = Math.max(1, Math.round(hw));
+    for (let x = -w; x < w; x++) {
+      const edge = x === -w ? GL[2] : x === w - 1 ? GL[0] : null;
+      const lvl = y >= top + o.lv;
+      b.set(8 + x, y, edge || (lvl ? (x < -w / 3 ? L[2] : x > w / 3 ? L[0] : L[1]) : GL[1]));
+    }
+  }
+}
+def('con:mp_s', b => {
+  b.rect(6, 1, 4, 2, '#8c5b2d'); b.set(6, 1, '#c08a52'); b.set(9, 2, '#5a3a1c');
+  flask(b, { liq: '#3b7be0', top: 3, h: 11, hw: 4, kite: true, lv: 3 });
+  b.set(6, 7, '#ffffff'); b.set(6, 8, '#d8ecff'); b.outline();
+});
+def('con:mp_m', b => {
+  b.rect(6, 1, 4, 2, '#8c5b2d'); b.set(6, 1, '#c08a52'); b.set(9, 2, '#5a3a1c'); b.rect(6, 3, 4, 1, '#e6b73a');
+  flask(b, { liq: '#4a95ff', top: 4, h: 10, hw: 6, sl: 0.9, lv: 3 });
+  b.set(6, 9, '#ffffff'); b.set(5, 10, '#d8ecff'); b.set(9, 11, '#ffffff'); b.outline(); b.spark(13, 4, '#ffffff', '#8ec2ff');
+});
+G('con:scroll', ['#e8d9a8', '#b0894a', '#c0392b'], [
+  '.hhhhhhhhhh.', 'hcbbbbbbbbbh', 'hbfbbbbbbbbh', '.hbbbbbbbbh.', '..bcbbbbbb..', '..bbibbbbb..', '..bbbbbbbb..', '..bbbbbbbb..', '.hbbbbbbbbh.', 'hcbbbbbbbbbh', '.hhhhhhhhhh.'].map(r => r), {});
 
 /*@@ICONS_TEST@@*/
 
