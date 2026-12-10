@@ -1,0 +1,428 @@
+/* SINBOUND sprites: procedural animated pixel-art sheets (baked lazily per key into offscreen canvases).
+   Public API: SB.Sprites.draw / info / keys / sheet / drawWeapon / ready.  No Math.random, no DOM tree access. */
+(function () {
+'use strict';
+const SB = window.SB = window.SB || {};
+const SP = SB.Sprites = SB.Sprites || {};
+const floor = Math.floor, ceil = Math.ceil, round = Math.round, abs = Math.abs, sin = Math.sin, cos = Math.cos, PI = Math.PI, max = Math.max, min = Math.min, sqrt = Math.sqrt, atan2 = Math.atan2;
+const TAU = PI * 2;
+const ORDER = ['idle', 'walk', 'attack', 'cast', 'dodge', 'hurt', 'death'];
+const CNT = { idle: 4, walk: 6, attack: 5, cast: 4, dodge: 3, hurt: 2, death: 6 };
+const LOOP = { idle: 1, walk: 1 };
+const DUR = { attack: 0.5, cast: 0.5, dodge: 0.3, hurt: 0.26, death: 0.9 };
+
+/* =========================== helper kit =========================== */
+function rgb(h) { h = h.replace('#', ''); if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2]; const n = parseInt(h, 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
+function pk(r, g, b) { return (0xff000000 | (b & 255) << 16 | (g & 255) << 8 | (r & 255)) >>> 0; }
+function mixc(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }
+const _rc = {};
+/* shade ramp: [deep, shade, base, light, highlight] (packed ABGR). dk darkens the whole ramp (far limbs). */
+function RP(h, dk) {
+  if (typeof h !== 'string') return h;
+  const key = h + (dk || ''); if (_rc[key]) return _rc[key];
+  let c = rgb(h); if (dk) c = mixc(c, [10, 6, 22], dk);
+  return _rc[key] = [mixc(c, [10, 5, 26], .7), mixc(c, [34, 16, 62], .4), c, mixc(c, [255, 232, 190], .3), mixc(c, [255, 248, 228], .62)].map(v => pk(v[0] | 0, v[1] | 0, v[2] | 0));
+}
+function C1(h) { if (typeof h !== 'string') return h; const c = rgb(h); return pk(c[0], c[1], c[2]); }
+const lit = (nx, ny, nz) => -.52 * nx - .62 * ny + .3 * nz;
+const tone = l => l > .62 ? 4 : l > .22 ? 3 : l > -.18 ? 2 : l > -.55 ? 1 : 0;
+
+function Frame(w, h, ax, ay) { this.w = w; this.h = h; this.ax = ax; this.ay = ay; this.d = new Uint32Array(w * h); this.m = new Uint8Array(w * h); }
+const FP = Frame.prototype;
+FP.px = function (x, y, c) { x = round(x) + this.ax; y = round(y) + this.ay; if (x >= 0 && y >= 0 && x < this.w && y < this.h) this.d[y * this.w + x] = C1(c); };
+FP.rect = function (x, y, w, h, c) { c = C1(c); for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) this.px(x + i, y + j, c); };
+FP.line = function (x0, y0, x1, y1, c) { x0 = round(x0); y0 = round(y0); x1 = round(x1); y1 = round(y1); const dx = abs(x1 - x0), dy = -abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1; let e = dx + dy; for (let g = 0; g < 400; g++) { this.px(x0, y0, c); if (x0 === x1 && y0 === y1) break; const e2 = 2 * e; if (e2 >= dy) { e += dy; x0 += sx; } if (e2 <= dx) { e += dx; y0 += sy; } } };
+/* generic shaded fill. fn(x,y)->null|light(-1..1).  ol: true (ramp deep) | packed colour | falsy */
+FP.fill = function (x0, y0, x1, y1, fn, rp, ol) {
+  const pts = [], w = this.w, h = this.h, ax = this.ax, ay = this.ay, d = this.d, m = this.m; rp = RP(rp);
+  x0 = floor(x0); y0 = floor(y0); x1 = ceil(x1); y1 = ceil(y1);
+  for (let Y = y0; Y <= y1; Y++) for (let X = x0; X <= x1; X++) { const l = fn(X + .5, Y + .5); if (l !== null && l !== undefined) pts.push(X + ax, Y + ay, l); }
+  if (ol) {
+    const oc = ol === true ? rp[0] : C1(ol);
+    for (let k = 0; k < pts.length; k += 3) if (pts[k] >= 0 && pts[k + 1] >= 0 && pts[k] < w && pts[k + 1] < h) m[pts[k + 1] * w + pts[k]] = 1;
+    for (let k = 0; k < pts.length; k += 3) { const X = pts[k], Y = pts[k + 1]; for (let q = 0; q < 4; q++) { const nx = X + (q === 0 ? -1 : q === 1 ? 1 : 0), ny = Y + (q === 2 ? -1 : q === 3 ? 1 : 0); if (nx >= 0 && ny >= 0 && nx < w && ny < h && !m[ny * w + nx]) d[ny * w + nx] = oc; } }
+    for (let k = 0; k < pts.length; k += 3) if (pts[k] >= 0 && pts[k + 1] >= 0 && pts[k] < w && pts[k + 1] < h) m[pts[k + 1] * w + pts[k]] = 0;
+  }
+  for (let k = 0; k < pts.length; k += 3) { const X = pts[k], Y = pts[k + 1]; if (X >= 0 && Y >= 0 && X < w && Y < h) d[Y * w + X] = rp[tone(pts[k + 2])]; }
+};
+FP.ell = function (cx, cy, rx, ry, rp, ol) { this.fill(cx - rx, cy - ry, cx + rx, cy + ry, (x, y) => { const nx = (x - cx) / rx, ny = (y - cy) / ry, q = nx * nx + ny * ny; return q > 1 ? null : lit(nx, ny, sqrt(1 - q)); }, rp, ol); };
+FP.box = function (x, y, w, h, rp, ol, rd) { this.fill(x, y, x + w, y + h, (px, py) => { if (px < x || py < y || px > x + w || py > y + h) return null; const nx = (px - x - w / 2) / (w / 2), ny = (py - y - h / 2) / (h / 2); if (rd) { const dx = min(px - x, x + w - px), dy = min(py - y, y + h - py); if (dx < rd && dy < rd && (rd - dx) + (rd - dy) > rd + .6) return null; } return lit(nx * .95, ny * .7, sqrt(max(.05, 1 - nx * nx * .6 - ny * ny * .2))); }, rp, ol); };
+FP.bone = function (ax, ay, bx, by, r, rp, ol) { const dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy || 1e-6; this.fill(min(ax, bx) - r, min(ay, by) - r, max(ax, bx) + r, max(ay, by) + r, (x, y) => { let t = ((x - ax) * dx + (y - ay) * dy) / L2; t = t < 0 ? 0 : t > 1 ? 1 : t; const qx = x - ax - dx * t, qy = y - ay - dy * t, q = (qx * qx + qy * qy) / (r * r); return q > 1 ? null : lit(qx / r, qy / r, sqrt(1 - q)); }, rp, ol); };
+FP.poly = function (p, rp, ol) {
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (let i = 0; i < p.length; i += 2) { x0 = min(x0, p[i]); x1 = max(x1, p[i]); y0 = min(y0, p[i + 1]); y1 = max(y1, p[i + 1]); }
+  const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, hw = (x1 - x0) / 2 || 1, hh = (y1 - y0) / 2 || 1, n = p.length / 2;
+  this.fill(x0, y0, x1, y1, (x, y) => { let ins = false; for (let i = 0, j = n - 1; i < n; j = i++) { const xi = p[i * 2], yi = p[i * 2 + 1], xj = p[j * 2], yj = p[j * 2 + 1]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) ins = !ins; } return ins ? lit((x - cx) / hw * .8, (y - cy) / hh * .8, .7) : null; }, rp, ol);
+};
+/* final 1px selective outline: tinted dark version of the neighbouring colour */
+FP.outline = function () {
+  const w = this.w, h = this.h, d = this.d, o = new Uint32Array(d);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = y * w + x; if (d[i]) continue; let n = 0;
+    if (x > 0 && d[i - 1]) n = d[i - 1]; else if (y > 0 && d[i - w]) n = d[i - w]; else if (x < w - 1 && d[i + 1]) n = d[i + 1]; else if (y < h - 1 && d[i + w]) n = d[i + w];
+    if (n) o[i] = pk((n & 255) * .2 + 9, (n >> 8 & 255) * .2 + 5, (n >> 16 & 255) * .22 + 15);
+  }
+  this.d = o;
+};
+/* inverse-mapped nearest warp (coordinates relative to the anchor). inv(x,y) sets W.x/W.y. */
+const W = { x: 0, y: 0 };
+function warp(fr, inv) {
+  const o = new Frame(fr.w, fr.h, fr.ax, fr.ay), w = fr.w, h = fr.h;
+  for (let Y = 0; Y < h; Y++) for (let X = 0; X < w; X++) { inv(X - fr.ax + .5, Y - fr.ay + .5); const sx = floor(W.x) + fr.ax, sy = floor(W.y) + fr.ay; if (sx >= 0 && sy >= 0 && sx < w && sy < h) o.d[Y * w + X] = fr.d[sy * w + sx]; }
+  return o;
+}
+function dim(fr, t, col) { const c = rgb(col || '#0a0614'); for (let i = 0; i < fr.d.length; i++) { const v = fr.d[i]; if (v) fr.d[i] = pk((v & 255) * (1 - t) + c[0] * t, (v >> 8 & 255) * (1 - t) + c[1] * t, (v >> 16 & 255) * (1 - t) + c[2] * t); } }
+function hash(x, y, s) { let h = (x * 374761393 + y * 668265263 + (s || 0) * 2147483647) | 0; h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; }
+
+/* =========================== humanoid rig =========================== */
+function ik(hx, hy, fx, fy, a, b, dir) {
+  let dx = fx - hx, dy = fy - hy, d = sqrt(dx * dx + dy * dy); const mx = a + b - .05;
+  if (d > mx) { fx = hx + dx * mx / d; fy = hy + dy * mx / d; dx = fx - hx; dy = fy - hy; d = mx; } if (d < .6) d = .6;
+  const ca = max(-1, min(1, (a * a + d * d - b * b) / (2 * a * d))), an = atan2(dy, dx) - dir * Math.acos(ca);
+  return [hx + cos(an) * a, hy + sin(an) * a, fx, fy];
+}
+/* attack tables: hand targets relative to the front shoulder (scaled by size); F = front hand, B = back hand, lean = torso lean, wa = held-item angle */
+const AT = {
+  slash: { F: [[-2, -6], [-4, -11], [9, 1], [8, 5], [4, 6]], B: [[-1, 1], [-2, -3], [3, 4], [2, 6], [0, 7]], lean: [-1, -2.5, 3, 2, .5], wa: [-1.7, -2.3, .5, 1, .3] },
+  bow: { F: [[8, -.5], [8.5, -.5], [9, -.5], [8, 0], [6, 2]], B: [[4, 0], [0, -.5], [-2, -.5], [6, .5], [2, 3]], lean: [0, -.5, -1, 1, 0], wa: [0, 0, 0, 0, 0] },
+  slam: { F: [[2, -6], [2, -13], [9, 3], [8, 6], [4, 6]], B: [[1, -4], [1, -11], [7, 4], [6, 6], [2, 6]], lean: [0, -3, 4, 3, 1], wa: [-1.3, -2.1, .9, 1, .5] },
+  stab: { F: [[-1, 1], [-4, 1], [11, -1], [9, 0], [4, 3]], B: [[0, 4], [-1, 3], [3, 3], [2, 5], [0, 6]], lean: [-1, -2, 3, 1.5, 0], wa: [-.1, -.1, 0, 0, -.2] },
+  cast: { F: [[4, -1], [5, -6], [8, -11], [6, -8]], B: [[0, 3], [1, -1], [4, -9], [2, -4]], lean: [0, -1, 1.5, 0], wa: [-.5, -1, -1.4, -1] },
+  hurt: { F: [[3, 2], [4, 1]], B: [[-3, 2], [-4, 1]], lean: [-2, -3], wa: [-1, -1] }
+};
+function humPose(P, S, k) {
+  const s = P.s, i = P.i, u = P.u, o = { dy: 0, lean: 0, F: [2.3 * k, 0], B: [-2 * k, 0], hF: [1.8 * k, 7.2 * k], hB: [-1 * k, 7.4 * k], wa: -1 };
+  if (s === 'idle') { const br = [0, .55, 1, .55][i]; o.dy = br * .6; o.hF[1] -= br * .3; o.hB[1] -= br * .3; o.lean = br * .3; o.wa = -1.05 + br * .05; }
+  else if (s === 'walk') {
+    const A = 3.6 * k, ft = v => { v = (v % 1 + 1) % 1; return v < .5 ? [A - 2 * A * v / .5, 0] : [-A + 2 * A * (v - .5) / .5, -2.6 * k * sin(PI * (v - .5) / .5)]; };
+    o.F = ft(u); o.B = ft(u + .5); o.dy = -abs(sin(TAU * u)) * 1.1 + .6; o.lean = 1 * k; o.hF = [1.8 * k + o.B[0] * .5, 7 * k]; o.hB = [-1 * k + o.F[0] * .5, 7 * k]; o.wa = -1 + o.B[0] * .05;
+  } else if (s === 'attack' || s === 'cast' || s === 'hurt') {
+    const T = AT[s === 'attack' ? (S.atk || 'slash') : s === 'cast' ? 'cast' : 'hurt'], q = T.F[min(i, T.F.length - 1)], r = T.B[min(i, T.B.length - 1)];
+    o.hF = [q[0] * k, q[1] * k]; o.hB = [r[0] * k, r[1] * k]; o.lean = T.lean[min(i, T.lean.length - 1)] * k; o.wa = T.wa[min(i, T.wa.length - 1)];
+    if (s === 'attack') { const st = [0, -1, 2, 1, 0][i]; o.F[0] += st * k * .8; o.dy = [0, .5, 1.2, 1, .5][i]; o.B[0] -= st * .4; }
+    if (s === 'cast') { o.dy = [.3, .8, -.4, 0][i]; o.F[0] -= .5; }
+  } else if (s === 'dodge') { o.dy = [3.2, 5.5, 3][i] * k; o.lean = [4, 6, 3][i] * k; o.F = [3 * k, 0]; o.B = [-1 * k, 0]; o.hF = [-1 * k, 5 * k]; o.hB = [-3 * k, 4 * k]; }
+  return o;
+}
+/* style S: sc, legs, boots, arm, glove, torso, skin, hair, tw, th, hr, robe, atk, back(f,J), mid(f,J), head(f,J), front(f,J), nolegs */
+function rig(f, P, S) {
+  const k = S.sc || 1, o = humPose(P, S, k), leg = 3.6 * k, tw = (S.tw || 1) * k, th = 6.3 * k * (S.th || 1), hr = 3.3 * k * (S.hr || 1);
+  const hipY = -(2 * leg * .96 + 1.3 * k) + o.dy * (o.dy < 0 ? 1 : 1), hipX = S.hipx || 0;
+  const shY = hipY - th, lean = o.lean, shX = lean + .7 * k, shbX = lean - 1.6 * k;
+  const J = { k, P, o, hipX, hipY, shX, shY, shbX, th, tw, hr, S, w: sin(TAU * P.u), w2: sin(TAU * P.u * 2 + 1), hcx: lean + 1.1 * k + (S.hdx || 0), hcy: shY - hr * .8 + (S.hdy || 0) };
+  const fy = -1.3 * k;
+  J.legF = ik(hipX + 1.2 * k, hipY, hipX + 1.2 * k + o.F[0], fy + o.F[1], leg, leg, 1);
+  J.legB = ik(hipX - 1.2 * k, hipY, hipX - 1.2 * k + o.B[0], fy + o.B[1], leg, leg, 1);
+  const al = 4.1 * k * (S.al || 1);
+  J.armF = ik(shX, shY + 1.5 * k, shX + o.hF[0], shY + 1.5 * k + o.hF[1], al, al, -1);
+  J.armB = ik(shbX, shY + 1.6 * k, shbX + o.hB[0], shY + 1.6 * k + o.hB[1], al, al, -1);
+  J.hf = [J.armF[2], J.armF[3]]; J.hb = [J.armB[2], J.armB[3]];
+  const lr = (S.lr || 1.6) * k, ar = (S.ar || 1.35) * k;
+  if (S.back) S.back(f, J);
+  // far arm
+  f.bone(shbX, shY + 1.6 * k, J.armB[0], J.armB[1], ar, RP(S.arm, .3), true); f.bone(J.armB[0], J.armB[1], J.armB[2], J.armB[3], ar * .9, RP(S.arm2 || S.arm, .3), true);
+  if (S.handB) S.handB(f, J); else f.ell(J.armB[2], J.armB[3], 1.4 * k, 1.4 * k, RP(S.glove || S.skin, .3), true);
+  // legs
+  const legs = (a, hx, dk) => { f.bone(hx, hipY, a[0], a[1], lr, RP(S.legs, dk), true); f.bone(a[0], a[1], a[2], a[3], lr * .92, RP(S.legs, dk), true); f.ell(a[2] + .9 * k, a[3] + .1, 2.5 * k, 1.5 * k, RP(S.boots || '#2b2230', dk), true); };
+  const hasLegs = !S.robe && !S.nolegs;
+  if (hasLegs) legs(J.legB, hipX - 1.2 * k, .3);
+  if (S.mid) S.mid(f, J);
+  // torso
+  const tp = [shX - tw * 1.05, shY + .5 * k, shX + tw * 1.05, shY + .5 * k, hipX + tw * .8, hipY + 1.2 * k, hipX - tw * .8, hipY + 1.2 * k];
+  if (S.robe) { rob(f, J); }
+  f.poly(tp, S.torso, true);
+  if (hasLegs) legs(J.legF, hipX + 1.2 * k, 0);
+  if (S.torsoDeco) S.torsoDeco(f, J);
+  // head
+  if (S.head) S.head(f, J); else face(f, J);
+  // front arm
+  f.bone(shX, shY + 1.5 * k, J.armF[0], J.armF[1], ar, RP(S.arm), true); f.bone(J.armF[0], J.armF[1], J.armF[2], J.armF[3], ar * .9, RP(S.arm2 || S.arm), true);
+  if (S.handF) S.handF(f, J); else f.ell(J.armF[2], J.armF[3], 1.4 * k, 1.4 * k, RP(S.glove || S.skin), true);
+  if (S.front) S.front(f, J);
+  return J;
+}
+function rob(f, J) { // long robe skirt with swaying hem
+  const S = J.S, k = J.k, sw = sin(TAU * J.P.u * (J.P.s === 'walk' ? 1 : 1)) * (J.P.s === 'walk' ? 1.6 : .6) * k, hw = (S.hem || 5) * k, hy = -1.2 * k;
+  const bob = J.P.s === 'idle' ? [0, .3, .6, .3][J.P.i] : 0;
+  f.poly([J.hipX - 3 * k, J.hipY, J.hipX + 3 * k, J.hipY, J.hipX + hw + sw * .6 + 1.2 * k, hy, J.hipX + hw * .3 + sw * .5, hy + .8, J.hipX - hw * .35 + sw * .4, hy, J.hipX - hw + sw * .3 + .2, hy - .2 - bob * 0], S.robe, true);
+  if (J.P.s === 'walk') { const s2 = J.P.u < .5 ? 1 : -1; f.ell(J.hipX + 2 * k + s2 * 2.2 * k, hy + .3, 1.9 * k, 1.1 * k, S.boots || '#2b2230', true); }
+}
+function face(f, J, o) {
+  o = o || {}; const S = J.S, k = J.k, hx = J.hcx, hy = J.hcy, hr = J.hr, sk = o.skin || S.skin;
+  f.ell(hx, hy, hr, hr * .94, sk, true);
+  const e = o.eye || '#1a0f18'; f.rect(round(hx + hr * .45), round(hy - hr * .1), max(1, round(k * .8)), max(1, round(k * 1.3)), e);
+  if (S.hair) { f.fill(hx - hr, hy - hr, hx + hr, hy + hr, (x, y) => { const nx = (x - hx) / hr, ny = (y - hy) / (hr * .94), q = nx * nx + ny * ny; return q > 1 || ny > -.25 - nx * .35 ? null : lit(nx, ny, sqrt(1 - q)); }, S.hair, true); }
+}
+
+/* =========================== post transforms =========================== */
+/* xf: lean (top shifts right), sq (vertical squash about ground), sx, flipY, rot (lie down, head left), dx, dy */
+function xf(fr, o, H) {
+  const lean = o.lean || 0, sq = o.sq || 1, sx = o.sx || 1, dx = o.dx || 0, dy = o.dy || 0;
+  return warp(fr, (x, y) => {
+    x -= dx; y -= dy;
+    if (o.rot) { W.y = x - H * .5; W.x = (o.rotY || -3.5) - y; return; }
+    y /= sq; x /= sx; x -= lean * (-y) / H; if (o.flip) y = -H - y;
+    W.x = x; W.y = y;
+  });
+}
+function scatter(fr, t, H, seed) { // crumble into a pile on the ground
+  const o = new Frame(fr.w, fr.h, fr.ax, fr.ay), w = fr.w, h = fr.h;
+  for (let Y = 0; Y < h; Y++) for (let X = 0; X < w; X++) {
+    const c = fr.d[Y * w + X]; if (!c) continue; const x = X - fr.ax, y = Y - fr.ay, r = hash(X, Y, seed);
+    if (t > .7 && r < (t - .7) * .5) continue;
+    const ny = round(y * (1 - .84 * t) - t * (r * 2 - .5) * (y < -3 ? 1.5 : 0)), nx = round(x * (1 + .55 * t) + (r - .5) * 6 * t);
+    for (let q = 0; q < 2; q++) { const px = nx + q + fr.ax, py = ny + fr.ay; if (px >= 0 && py >= 0 && px < w && py < h) o.d[py * w + px] = c; }
+  }
+  return o;
+}
+function dissolve(fr, t, rise, seed) {
+  const o = new Frame(fr.w, fr.h, fr.ax, fr.ay), w = fr.w, h = fr.h;
+  for (let Y = 0; Y < h; Y++) for (let X = 0; X < w; X++) {
+    const c = fr.d[Y * w + X]; if (!c) continue; const r = hash(X, Y, seed), y = Y - fr.ay;
+    if (r < t * 1.08 - .04 + (y > -6 ? .1 * t : 0)) continue;
+    const ny = Y - round(t * rise * (.5 + r)), nx = X + round((r - .5) * 3 * t); if (ny >= 0 && nx >= 0 && nx < w && ny < h) o.d[ny * w + nx] = c;
+  }
+  return o;
+}
+function post(fr, D, st, i, n) {
+  const H = D.H || 22, m = D.death;
+  if (st === 'hurt') return xf(fr, { lean: [-2.5, -1.4][i], sq: [.96, .98][i] }, H);
+  if (st === 'dodge' && D.dodge) return [xf(fr, { lean: 3, sq: .82 }, H), xf(fr, { lean: 5, sq: .62, flip: 1 }, H), xf(fr, { lean: 2, sq: .9 }, H)][i];
+  if (st !== 'death') return fr;
+  if (m === 'fall') { if (i < 4) return xf(fr, [{ lean: -2.5 }, { lean: -5, sq: .96 }, { lean: -9, sq: .86, dy: 1 }, { lean: -11, sq: .7, dy: 2 }][i], H); fr = xf(fr, { rot: 1 }, H); if (i === 5) { dim(fr, .22); fr = xf(fr, { dy: 1 }, H); } return fr; }
+  if (m === 'pile') { if (i < 2) return xf(fr, { lean: [-2.5, -4][i], sq: [1, .95][i] }, H); fr = scatter(fr, [0, 0, .3, .6, .85, 1][i], H, 3); if (i === 5) dim(fr, .3); return fr; }
+  if (m === 'crumble') { if (i < 3) return xf(fr, [{ lean: -1.5 }, { lean: -3, sq: .93 }, { lean: -5, sq: .8 }][i], H); fr = xf(fr, { lean: -6, sq: [1, 1, 1, .72, .6, .5][i] }, H); fr = scatter(fr, [0, 0, 0, .35, .75, 1][i], H, 5); if (i === 5) dim(fr, .35); return fr; }
+  if (m === 'fade') { fr = dissolve(fr, [0, .12, .3, .5, .72, .93][i], D.rise || 10, 7); return i < 2 ? xf(fr, { lean: -2 }, H) : fr; }
+  if (m === 'drop') { // flyers: tumble to the ground, end squashed
+    const fl = D.fly || 8; if (i < 2) return xf(fr, { lean: [-3, -7][i], sq: .95 }, H);
+    fr = xf(fr, { lean: [0, 0, -9, -10, -10, -10][i], flip: i === 2 ? 1 : 0, sq: [1, 1, .8, .6, .5, .46][i] }, H); return xf(fr, { dy: [0, 0, 0, fl * .5, fl, fl][i] - (i > 2 ? 0 : 0) }, H);
+  }
+  return fr;
+}
+
+/* =========================== registry / bake =========================== */
+const DEFS = {};
+const KEYS = [];
+function def(key, cell, o) { KEYS.push(key); DEFS[key] = Object.assign({ key, cell, anchor: [cell[0] >> 1, cell[1] - (cell[0] > 60 ? 6 : 3)], fps: { idle: 4, walk: 10 }, sh: [6, 2], shy: 0, death: 'fall', fly: 0, H: 22, dodge: false, alias: {} }, o); return DEFS[key]; }
+const mkCanvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+function renderFrame(D, st, i, n) {
+  const [cw, ch] = D.cell, fr = new Frame(cw, ch, D.anchor[0], D.anchor[1]);
+  const ps = st === 'death' ? 'hurt' : st, pi = st === 'death' ? (i < 3 ? 0 : 1) : i, pn = st === 'death' ? 2 : n;
+  const P = { s: ps, i: pi, n: pn, u: LOOP[st] ? i / n : i / max(1, n - 1), k: D.key, st, di: i, D };
+  if (st === 'death' && D.deathPose) P.s = D.deathPose;
+  D.draw(fr, P);
+  const out = post(fr, D, st, i, n); out.outline(); return out;
+}
+function bakeKey(key) {
+  const D = DEFS[key]; if (!D || D.sheet) return D;
+  const [cw, ch] = D.cell, cols = 6, cv = mkCanvas(cols * cw, ORDER.length * ch), cx = cv.getContext('2d'), cw2 = mkCanvas(cols * cw, ORDER.length * ch), cx2 = cw2.getContext('2d');
+  D.counts = {}; let top = 1e9, bot = -1e9, lx = 1e9, rx = -1e9, hand = null;
+  ORDER.forEach((st, row) => {
+    const n = CNT[st], src = D.alias[st]; D.counts[st] = n;
+    for (let i = 0; i < n; i++) {
+      let fr;
+      if (src) { const sn = CNT[src], si = src === 'idle' ? i % sn : src === 'attack' && st === 'cast' ? [0, 1, 2, 4][i] : min(sn - 1, round(i * (sn - 1) / max(1, n - 1))); fr = renderFrame(D, src, si, sn); }
+      else fr = renderFrame(D, st, i, n);
+      const id = new ImageData(new Uint8ClampedArray(fr.d.buffer), cw, ch); cx.putImageData(id, i * cw, row * ch);
+      const wd = new Uint32Array(fr.d.length); for (let q = 0; q < wd.length; q++) wd[q] = fr.d[q] ? 0xffffffff : 0;
+      cx2.putImageData(new ImageData(new Uint8ClampedArray(wd.buffer), cw, ch), i * cw, row * ch);
+      if (st === 'idle' && i === 0) for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) if (fr.d[y * cw + x]) { top = min(top, y); bot = max(bot, y); lx = min(lx, x); rx = max(rx, x); }
+    }
+  });
+  D.sheet = cv; D.white = cw2; D.height = bot - top + 1; D.width = rx - lx + 1; return D;
+}
+const clampT = t => t > 0 ? t : 0;
+SP.ready = true;
+SP.keys = () => KEYS.slice();
+SP.sheet = key => { const D = bakeKey(key); return D ? D.sheet : null; };
+SP.info = key => {
+  const D = bakeKey(key); if (!D) return null;
+  return { cell: D.cell.slice(), anchor: D.anchor.slice(), height: D.height, width: D.width, states: Object.assign({}, D.counts), fps: { idle: D.fps.idle, walk: D.fps.walk }, dur: Object.assign({}, DUR), alias: Object.assign({}, D.alias), fly: D.fly, hand: D.hand || null, shadow: D.sh.slice() };
+};
+function shadow(ctx, x, y, rx, ry, a) {
+  ctx.fillStyle = '#05030a';
+  for (let pass = 0; pass < 2; pass++) {
+    const R = pass ? rx * .62 : rx, Y = pass ? ry * .6 : ry; ctx.globalAlpha = a * (pass ? .55 : .5);
+    for (let dy = -ceil(Y); dy <= ceil(Y); dy++) { const q = 1 - (dy * dy) / (Y * Y + .5); if (q <= 0) continue; const hw = round(R * sqrt(q)); if (hw > 0) ctx.fillRect(x - hw, y + dy, hw * 2, 1); }
+  }
+}
+SP.draw = function (ctx, key, state, t, x, y, flip, flash, opts) {
+  const D = bakeKey(key); if (!D) return; opts = opts || {};
+  let st = D.counts[state] ? state : 'idle'; const n = CNT[st]; let fi;
+  if (LOOP[st]) { const fps = D.fps[st] || 6; fi = floor(((t || 0) + (opts.phase || 0)) * fps); fi = ((fi % n) + n) % n; }
+  else { const dur = opts.dur || DUR[st] || .5; fi = min(n - 1, max(0, floor(clampT(t) / dur * n))); }
+  x = round(x); y = round(y);
+  const a0 = ctx.globalAlpha, sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false;
+  if (opts.alpha != null) ctx.globalAlpha = a0 * opts.alpha;
+  if (!opts.noShadow) { const ga = ctx.globalAlpha; shadow(ctx, x, y + D.shy, D.sh[0], D.sh[1], .5 * ga); ctx.globalAlpha = ga; }
+  const row = ORDER.indexOf(st), [cw, ch] = D.cell, ax = D.anchor[0], ay = D.anchor[1], src = flash ? D.white : D.sheet;
+  ctx.save();
+  if (flip) { ctx.translate(x + 1, y); ctx.scale(-1, 1); } else ctx.translate(x, y);
+  ctx.drawImage(src, fi * cw, row * ch, cw, ch, -ax, -ay, cw, ch);
+  ctx.restore(); ctx.globalAlpha = a0; ctx.imageSmoothingEnabled = sm;
+};
+
+/* =========================== weapons =========================== */
+const wCache = {}; let wCount = 0;
+function weaponBase(type, col, pull) {
+  const f = new Frame(44, 40, 8, 20), c = RP(col || '#cfd8dc'), wd = RP('#7a5230'), au = RP('#d9a93a'), R = (x, y, w, h, cc) => f.rect(x, y, w, h, cc);
+  if (type === 'sword') {
+    R(-4, -1, 6, 2, wd[2]); R(-4, -1, 6, 1, wd[3]); f.ell(-5, 0, 1.5, 1.5, au, true); R(2, -4, 2, 8, au[2]); R(2, -4, 1, 7, au[4]); R(3, -4, 1, 8, au[1]);
+    R(4, -2, 17, 1, c[4]); R(4, -1, 17, 2, c[2]); R(4, 1, 17, 1, c[1]); R(6, 0, 12, 1, c[3]); R(21, -2, 2, 4, c[2]); R(21, -2, 2, 1, c[4]); R(23, -1, 1, 2, c[3]); R(24, 0, 1, 1, c[4]);
+  } else if (type === 'dagger') {
+    R(-3, -1, 4, 2, wd[2]); R(-3, -1, 4, 1, wd[3]); R(1, -3, 1, 6, au[2]); R(1, -3, 1, 1, au[4]); R(2, -1, 8, 1, c[4]); R(2, 0, 8, 1, c[2]); R(2, 1, 8, 1, c[1]); R(10, -1, 2, 2, c[2]); R(12, 0, 1, 1, c[4]); R(2, 0, 6, 1, c[3]);
+  } else if (type === 'axe') {
+    R(-5, -1, 21, 2, wd[2]); R(-5, -1, 21, 1, wd[3]); R(-5, 1, 21, 1, wd[1]);
+    for (let q = 0; q < 4; q++) R(-3 + q * 2, -1, 1, 2, wd[0]);
+    f.poly([11, -2, 14, -7, 20, -9, 22, -6, 20, -2, 20, 3, 22, 7, 20, 10, 14, 8, 11, 3], c, true);
+    f.line(21, -7, 21, 8, c[4]); f.line(12, -1, 15, -1, c[1]); R(16, -1, 3, 2, c[0]);
+  } else if (type === 'spear') {
+    R(-6, -1, 28, 2, wd[2]); R(-6, -1, 28, 1, wd[3]); R(-6, 1, 28, 1, wd[1]); R(18, -1, 2, 2, au[2]);
+    f.poly([22, -3, 28, -2, 33, 0, 28, 2, 22, 3], c, true); f.line(23, 0, 31, 0, c[4]); R(19, 1, 1, 4, '#b02a2a'); R(18, 1, 1, 3, '#d9534f');
+  } else if (type === 'bow') {
+    const pts = []; for (let y = -13; y <= 13; y++) { const x = round(7 * (1 - (y / 13.5) * (y / 13.5)) - 1 + (abs(y) > 11 ? -1 : 0)); R(x - 1, y, 2, 1, abs(y) > 10 ? wd[1] : y < 0 ? wd[3] : wd[2]); pts.push(x); }
+    R(2, -13, 1, 1, au[3]); R(2, 13, 1, 1, au[3]);
+    const px = -round(pull * 6); f.line(0, -13, px, 0, '#e8e2d0'); f.line(px, 0, 0, 13, '#e8e2d0'); R(-1, -1, 3, 2, au[2]);
+    if (pull > .05) { f.line(px, 0, 20, 0, wd[3]); R(18, -1, 3, 2, c[3]); R(px - 2, -1, 2, 1, '#b02a2a'); R(px - 2, 1, 2, 1, '#b02a2a'); }
+  } else { // staff: crystal orb
+    R(-8, -1, 27, 2, wd[2]); R(-8, -1, 27, 1, wd[3]); R(-8, 1, 27, 1, wd[1]); R(2, -1, 1, 2, au[3]); R(6, -1, 1, 2, au[3]);
+    f.poly([17, -3, 19, -6, 21, -3], au, true); f.poly([17, 3, 19, 6, 21, 3], au, true);
+    f.ell(22, 0, 4, 4, c, true); f.rect(20, -2, 2, 2, c[4]); f.px(23, 1, c[0]); f.rect(26, 0, 1, 1, c[3]); f.rect(22, -6, 1, 1, c[3]); f.rect(22, 5, 1, 1, c[3]);
+  }
+  return f;
+}
+function weaponCanvas(type, col, ang, swing, flash, dirn) {
+  const pull = type === 'bow' ? round(swing * 3) / 3 : 0, a = round((ang % TAU + TAU) % TAU / TAU * 64) % 64, key = [type, col, a, pull, flash ? 1 : 0].join('|');
+  if (wCache[key]) return wCache[key];
+  if (wCount++ > 900) { for (const k in wCache) delete wCache[k]; wCount = 0; }
+  const base = weaponBase(type, col, pull), th = a / 64 * TAU, cs = cos(th), sn = sin(th), flipY = cos(th) < -.05, S = 44, cv = mkCanvas(S * 2, S * 2), cx = cv.getContext('2d'), id = cx.createImageData(S * 2, S * 2), d32 = new Uint32Array(id.data.buffer);
+  base.outline();
+  for (let Y = 0; Y < S * 2; Y++) for (let X = 0; X < S * 2; X++) {
+    const dx = X - S + .5, dy = Y - S + .5; let lx = dx * cs + dy * sn, ly = -dx * sn + dy * cs; if (flipY) ly = -ly;
+    const sx = floor(lx + base.ax), sy = floor(ly + base.ay); if (sx < 0 || sy < 0 || sx >= base.w || sy >= base.h) continue;
+    const c = base.d[sy * base.w + sx]; if (c) d32[Y * S * 2 + X] = flash ? 0xffffffff : c;
+  }
+  cx.putImageData(id, 0, 0); return wCache[key] = cv;
+}
+/* wtype: sword|axe|dagger|spear|bow|staff, color: blade/head/orb colour, ang radians (0 = pointing right), (x,y) hand position,
+   swing 0..1 attack progress (adds a motion smear while 0<swing<1; for a bow it is the string draw), flash = white silhouette, dirn = +1/-1 sweep direction (optional, default +1) */
+SP.drawWeapon = function (ctx, wtype, color, ang, x, y, swing, flash, dirn) {
+  x = round(x); y = round(y); swing = swing || 0; const sm = ctx.imageSmoothingEnabled, a0 = ctx.globalAlpha; ctx.imageSmoothingEnabled = false;
+  if (swing > 0 && swing < 1 && wtype !== 'bow' && wtype !== 'staff') {
+    const dr = dirn === -1 ? -1 : 1, k = sin(swing * PI);
+    for (let q = 3; q >= 1; q--) { ctx.globalAlpha = a0 * .2 * k * (4 - q) / 3; ctx.drawImage(weaponCanvas(wtype, flash ? '#fff' : (color || '#cfd8dc'), ang - dr * q * .3 * (wtype === 'spear' ? .2 : 1), 0, true, dr), x - 44, y - 44); }
+    ctx.globalAlpha = a0;
+  }
+  ctx.drawImage(weaponCanvas(wtype, color, ang, swing, flash), x - 44, y - 44);
+  ctx.imageSmoothingEnabled = sm; ctx.globalAlpha = a0;
+};
+
+/* =========================== characters =========================== */
+const DATA = () => (SB.DATA || {});
+const clsCol = (c, fb) => { const d = DATA().CLASSES; return d && d[c] && d[c].color || fb; };
+const sway = (J, a) => sin(TAU * J.P.u + (a || 0)) * (J.P.s === 'walk' ? 1.7 : J.P.s === 'idle' ? .7 : 1.2);
+function glowDot(f, x, y, col, u) { const c = RP(col); f.px(x, y, c[4]); if (u > .4) { f.px(x - 1, y, c[3]); f.px(x + 1, y, c[3]); f.px(x, y - 1, c[3]); f.px(x, y + 1, c[3]); } }
+function shoulder(f, x, y, rp, k, rx, ry) { f.ell(x, y, (rx || 3) * k, (ry || 2.3) * k, rp, true); }
+function hood(f, J, rp, o) { // generic hood: bigger ellipse behind, skin face opening, optional point
+  o = o || {}; const k = J.k, hx = J.hcx, hy = J.hcy, hr = J.hr;
+  f.poly([hx - hr * .6, hy - hr * .8, hx - hr * 1.7 - (o.tip || 1) * k, hy + hr * .5 + J.w2 * .3, hx - hr * .6, hy + hr * 1.1], rp, true);
+  f.ell(hx - .5 * k, hy - .3 * k, hr + 1.1 * k, hr + .7 * k, rp, true);
+  f.ell(hx + hr * .5, hy + .55 * k, hr * .66, hr * .72, o.skin || J.S.skin, true);
+  f.rect(round(hx + hr * .62), round(hy), max(1, round(k * .8)), max(1, round(k * 1.2)), o.eye || '#1a0f18');
+}
+function belt(f, J, col, buckle) { const k = J.k, y = round(J.hipY - .6 * k); for (let x = -3; x <= 3; x++) f.px(J.hipX + x * k * .85, y, x === 0 && buckle ? buckle : col); }
+
+function styleSword() {
+  const c = clsCol('swordsman', '#d9534f'), steel = '#8a95a8', k = 1;
+  return {
+    sc: k, skin: '#e3b896', legs: '#474c5c', boots: '#27222d', arm: '#5a4a52', arm2: '#9aa4b4', glove: '#3a2c2a', torso: '#7d889c',
+    back(f, J) { const w = sway(J), w2 = sin(TAU * J.P.u + 1.7) * (J.P.s === 'walk' ? 1.6 : 1); f.bone(J.shbX + .5, J.shY - .5, J.shbX - 3.2 - w * .4, J.shY + 1.4 + w2 * .5, 1.5, c, true); f.bone(J.shbX - 3.2 - w * .4, J.shY + 1.4 + w2 * .5, J.shbX - 7.2 - w * 1.2, J.shY + 3 + w2, 1.2, RP(c), true); f.px(J.shbX - 8.8 - w * 1.4, J.shY + 3.8 + w2, RP(c)[1]); },
+    mid(f, J) { shoulder(f, J.shbX, J.shY + 1.2, RP(steel, .35), 1); },
+    torsoDeco(f, J) {
+      const x = J.shX - .2, y = J.shY + 1; f.poly([x - 1.2, y, x + 1.6, y, x + 1.8, J.hipY + 3.6, x - 1.4, J.hipY + 3.4], c, true); f.rect(round(x - 3), round(J.shY + 3), 6, 1, RP(steel)[4]);
+      belt(f, J, '#3a2a1e', '#e0b64a'); f.px(J.shX + 2.4, J.shY + 3.5, RP(steel)[1]);
+    },
+    head(f, J) {
+      const hx = J.hcx, hy = J.hcy, hr = J.hr, st = RP(steel), w = sway(J, 2.2);
+      f.poly([hx - 1, hy - hr - .3, hx + 1, hy - hr - .4, hx - 4 - w, hy - hr - 2.5, hx - 8.5 - w * 1.6, hy - hr + 1.5 + w * .3, hx - 5.5 - w, hy - hr + 3.3], c, true);
+      face(f, J);
+      f.fill(hx - hr - 1, hy - hr - 1, hx + hr + 1, hy + hr, (x, y) => { const nx = (x - hx) / (hr + .6), ny = (y - hy) / (hr + .5), q = nx * nx + ny * ny; if (q > 1) return null; if (y < hy - 1.1 || x < hx - 1.8 || (abs(x - (hx + 2.1)) < 1 && y < hy + 1.2 && ny < 0.3)) return lit(nx, ny, sqrt(1 - q)); return null; }, steel, true);
+      f.rect(round(hx - 1), round(hy - 2), 4, 1, st[0]); f.px(hx + 2.5, hy - .5, '#1a0f18');
+    },
+    front(f, J) { shoulder(f, J.shX + .2, J.shY + 1.1, RP(steel), 1, 3.2, 2.5); f.px(J.shX - 1, J.shY - .4, RP(steel)[4]); }
+  };
+}
+function styleArcher() {
+  const g = '#3e6b3a', br = '#7a5230', c = clsCol('archer', '#5cb85c');
+  return {
+    sc: 1, skin: '#dcae88', legs: '#5a4630', boots: '#3a2a1c', arm: '#5b7a3c', arm2: '#7a5a38', glove: '#4a3424', torso: '#7a5a38', ar: 1.25,
+    back(f, J) {
+      const q = RP('#6b4a2c'), x0 = J.shbX - 1.3, y0 = J.shY - 1, x1 = J.hipX - 4.6, y1 = J.hipY + 1.5; f.bone(x0, y0 + 1, x1, y1, 1.9, q, true);
+      for (let a = 0; a < 3; a++) { const bx = x0 - .5 + a * 1.4, by = y0 - 1.5 - (a === 1 ? 1.2 : 0); f.line(bx, by + 1, bx, by - 2, '#c9b080'); f.px(bx, by - 2, c); f.px(bx + (a === 0 ? -1 : 1), by - 3, RP(c)[3]); f.px(bx, by - 3, RP(c)[2]); }
+      f.rect(round(x1 - 1), round(y1 - 1), 3, 1, RP('#3a2a1c')[2]);
+    },
+    torsoDeco(f, J) {
+      const sp = J.P.s === 'walk' ? 1 : 0; f.line(J.shX - 3, J.shY + .5, J.hipX + 2.5, J.hipY + 1, '#2f2218'); belt(f, J, '#2f2218', '#c9a227'); f.rect(round(J.hipX + 2), round(J.hipY - .5), 2, 3, '#4a3424');
+      f.poly([J.shX - 4.8, J.shY + .2, J.shX + 4.4, J.shY, J.shX + 5, J.shY + 3.4, J.shX + 1.5 + sp * .5, J.shY + 4.8, J.shX - 1.2, J.shY + 3.6, J.shX - 4.5, J.shY + 4.6], g, true);
+    },
+    head(f, J) { hood(f, J, g, { tip: 2.2 }); },
+    front(f, J) { f.rect(round(J.armF[2] - 2), round(J.armF[3] - 3), 3, 1, '#4a3424'); }
+  };
+}
+function styleMage() {
+  const c = clsCol('mage', '#5b8def'), rb = '#3c4590', w = '#d8d8e8';
+  return {
+    sc: 1, skin: '#e3bfa0', robe: rb, hem: 5.4, torso: rb, boots: '#2a2236', arm: '#3c4590', arm2: '#6a78d8', glove: '#e3bfa0', ar: 1.45, skinHand: 1,
+    torsoDeco(f, J) {
+      f.line(J.shX - 3, J.shY + 1, J.hipX + 1, J.hipY + 1, RP(c)[3]); belt(f, J, '#d9b94a'); f.rect(round(J.shX + .5), round(J.shY + 2), 1, 2, RP(c)[4]);
+      f.poly([J.hipX - 1.5, J.hipY + .5, J.hipX + 1.5, J.hipY + .5, J.hipX + 1.7, -2, J.hipX - 1.4, -2], RP(rb)[3], false);
+    },
+    handF(f, J) { f.ell(J.armF[2], J.armF[3], 1.4, 1.4, '#e3bfa0', true); glowDot(f, J.armF[2] + 1, J.armF[3] - 2, c, (J.P.u * 2) % 1); },
+    handB(f, J) { f.ell(J.armB[2], J.armB[3], 1.4, 1.4, RP('#e3bfa0', .3), true); },
+    head(f, J) {
+      const hx = J.hcx, hy = J.hcy, hr = J.hr, tw = sway(J, 1) * .8;
+      f.poly([hx - hr, hy + hr * .5, hx - hr - 2.5, hy + hr * 1.6 + J.w2 * .3, hx, hy + hr * 1.2], w, true);
+      face(f, J); f.poly([hx + 1, hy + 1.6, hx + hr * .9, hy + 1.4, hx + 1.2, hy + hr * 1.9 + 1], w, true);
+      f.poly([hx - hr - 1.6, hy - hr * .55, hx - hr * .3, hy - hr - 1.4, hx + hr * .95, hy - hr * .6, hx + 3.4, hy - hr * .3, hx - 3, hy - hr * .1], c, true);
+      f.poly([hx - hr + .2, hy - hr * .8, hx + hr - 1, hy - hr * .8, hx + 1 - tw * .5, hy - hr - 4.2, hx - 3 - tw, hy - hr - 6.6 + (tw > 0 ? 1 : 0), hx - 3.5 - tw * 1.6, hy - hr - 5], RP(rb), true);
+      f.rect(round(hx - hr), round(hy - hr * .8 - 0), 8, 1, RP(c)[3]); f.px(hx + 1.5, hy - hr - 1.6, RP(c)[4]);
+      f.px(hx + hr * .6 + .5, hy - .3, c);
+    }
+  };
+}
+function styleMerc(t) {
+  const col = (DATA().MERCS && DATA().MERCS[t] && DATA().MERCS[t].color) || { tank: '#7f8fa6', damage: '#e17055', healer: '#fdcb6e' }[t];
+  if (t === 'tank') return {
+    sc: 1, tw: 1.18, skin: '#d8ae8c', legs: '#40485a', boots: '#22202a', arm: '#6b7a92', arm2: '#8fa0b8', glove: '#3a3440', torso: '#6d7b92', lr: 1.8, ar: 1.5,
+    mid(f, J) { shoulder(f, J.shbX, J.shY + 1.2, RP('#59667c'), 1.05); },
+    torsoDeco(f, J) { belt(f, J, '#2a2530', '#c9a227'); f.rect(round(J.shX - 1), round(J.shY + 2), 3, 3, RP(col)[3]); f.px(J.shX, J.shY + 3, RP(col)[4]); },
+    head(f, J) {
+      const hx = J.hcx, hy = J.hcy, hr = J.hr; f.ell(hx, hy, hr + .9, hr + .6, '#7e8da6', true); f.rect(round(hx - 1), round(hy - 1.5), 5, 1, '#10101a'); f.rect(round(hx + 1), round(hy - 1), 1, 4, '#10101a'); f.rect(round(hx - 1), round(hy + .5), 4, 1, '#10101a');
+      f.ell(hx - .6, hy - hr - .3, 1.3, 1.1, RP(col), true); f.rect(round(hx - 1), round(hy - hr - 3), 1, 3, '#a03030');
+    },
+    front(f, J) { shoulder(f, J.shX + .2, J.shY + 1.1, RP('#8191a8'), 1.05, 3.2, 2.6); const x = J.armF[2] + 2, y = J.armF[3] - 1.2; f.ell(x, y, 4.6, 5.8, '#57647c', true); f.ell(x, y, 3.3, 4.5, RP(col, .1), false); f.ell(x + .3, y, 1.2, 1.2, '#d9b94a', true); f.line(x - 3, y - 3, x - 3, y + 3, RP(col)[4]); },
+  };
+  if (t === 'damage') return {
+    sc: 1, skin: '#d9a888', legs: '#4a3a34', boots: '#2e2220', arm: '#d9a888', arm2: '#c79878', glove: '#3a2a22', torso: '#6a4a38', ar: 1.35,
+    torsoDeco(f, J) { f.line(J.shX - 3, J.shY + .6, J.hipX + 2.8, J.hipY + 1, '#2e2220'); belt(f, J, '#241a16', RP(col)[3]); f.poly([J.shX - 4.4, J.shY + .5, J.shX - 1, J.shY + .5, J.shX - 1.6, J.shY + 3.4], RP(col), true); },
+    head(f, J) { face(f, J); const hx = J.hcx, hy = J.hcy, hr = J.hr, w = sway(J, 2); f.rect(round(hx - hr), round(hy - 2), 7, 1, col); f.ell(hx - .5, hy - 2.4, hr, 1.6, col, true); f.line(hx - hr + .5, hy - 1.5, hx - hr - 3 - w, hy - .2 + w * .5, RP(col)[1]); f.px(hx + 2, hy + 1, RP('#d9a888', .4)[1]); },
+    front(f, J) { shoulder(f, J.shX + .2, J.shY + 1.1, RP('#3e2e28'), 1, 2.6, 2); f.rect(round(J.armF[0] - 1), round(J.armF[1] + 1), 3, 2, '#3a2a22'); }
+  };
+  const r = '#e8e0cc';
+  return {
+    sc: 1, skin: '#e3bfa0', robe: r, hem: 5.2, torso: r, boots: '#4a3a2c', arm: '#e8e0cc', arm2: '#d9b94a', glove: '#e3bfa0',
+    torsoDeco(f, J) { f.rect(round(J.shX - .5), round(J.shY + 1), 1, 5, RP('#d9b94a')[3]); f.rect(round(J.shX - 2), round(J.shY + 2.4), 4, 1, RP('#d9b94a')[3]); belt(f, J, '#a07a2a'); f.rect(round(J.hipX - 1), round(J.hipY + 1), 2, 6, RP(r, .1)[1]); },
+    handF(f, J) { f.ell(J.armF[2], J.armF[3], 1.4, 1.4, '#e3bfa0', true); glowDot(f, J.armF[2] + 1, J.armF[3] - 2, '#ffe89a', (J.P.u * 2) % 1); },
+    head(f, J) { hood(f, J, r, { tip: 1.2 }); const hx = J.hcx, hy = J.hcy; f.rect(round(hx - 1), round(J.hcy - J.hr - .5), 4, 1, RP('#d9b94a')[3]); }
+  };
+}
+const ROW = (k, o) => def(k, [32, 32], Object.assign({ sh: [7, 2.4], dodge: true, hand: [8, -9] }, o));
+ROW('player_swordsman', { draw: (f, P) => rig(f, P, styleSword()) });
+ROW('player_archer', { draw: (f, P) => rig(f, P, Object.assign(styleArcher(), { atk: 'bow' })) });
+ROW('player_mage', { draw: (f, P) => rig(f, P, styleMage()) });
+ROW('merc_tank', { draw: (f, P) => rig(f, P, styleMerc('tank')) });
+ROW('merc_damage', { draw: (f, P) => rig(f, P, styleMerc('damage')) });
+ROW('merc_healer', { draw: (f, P) => rig(f, P, styleMerc('healer')) });
+/*@@NPC@@*/
+/*@@ENEMIES@@*/
+/*@@BOSSES@@*/
+})();
