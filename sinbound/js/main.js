@@ -22,7 +22,7 @@ Main.render = function () {
     }
     h += `</div><div class="btns" style="justify-content:center"><button class="b sm" data-m="gal">${IC('ui:codex', 's')} ${T('gallery')}</button></div><div class="dim sm">${T('controls_help')}</div><div class="dim sm">${T('prototype_note')}</div><div class="dim sm" style="max-width:48em;margin:.6em auto 0;opacity:.7">${T('credits_txt')}</div>`;
   } else if (view === 'gallery') {
-    h += `<div class="btns" style="justify-content:center"><button class="b sm" data-m="back">${T('back')}</button>${['sprites', 'icons', 'fx'].map(t => `<button class="b sm ${gtab === t ? 'act' : ''}" data-m="gtab" data-v="${t}">${T('g_' + t)}</button>`).join('')}</div><div id="gal" class="gal"></div>`;
+    h += `<div class="btns" style="justify-content:center"><button class="b sm" data-m="back">${T('back')}</button>${['sprites', 'icons', 'fx', 'tiles'].map(t => `<button class="b sm ${gtab === t ? 'act' : ''}" data-m="gtab" data-v="${t}">${T('g_' + t)}</button>`).join('')}</div><div id="gal" class="gal"></div>`;
   } else {
     h += `<div class="create"><input id="cname" maxlength="14" placeholder="${T('char_name')}" value="${E(draft.name)}">
     <h4>${T('choose_class')}</h4><div class="opts">${Object.keys(D.CLASSES).map(k => `<div class="opt ${draft.cls === k ? 'on' : ''}" data-m="cls" data-v="${k}" style="border-color:${D.CLASSES[k].color}">${POR('player_' + k, 3)}<br>${IC('class:' + k, 'm')} <b style="color:${D.CLASSES[k].color}">${N(D.CLASSES[k].name)}</b><div class="dim">${N(D.CLASSES[k].desc)}</div></div>`).join('')}</div>
@@ -37,6 +37,7 @@ Main.fillGallery = function (gal) {
   gal.style.cssText = 'max-height:62vh;overflow:auto;text-align:left;padding:.4em;background:#0c0806;border:1px solid #3a2d20';
   if (gtab === 'icons') { if (SB.Icons) { const cv = SB.Icons.sheet(16, 3); cv.style.cssText = 'image-rendering:pixelated;max-width:100%'; gal.appendChild(cv); } }
   else if (gtab === 'sprites') { if (SB.Sprites) for (const k of SB.Sprites.keys()) { const sh = SB.Sprites.sheet(k); if (!sh) continue; const d = document.createElement('div'); d.style.margin = '.3em 0'; d.innerHTML = `<div class="dim sm">${k}</div>`; const cv = document.createElement('canvas'); cv.width = sh.width; cv.height = sh.height; cv.getContext('2d').drawImage(sh, 0, 0); const sc = sh.width > 300 ? 1 : 2; cv.style.cssText = `image-rendering:pixelated;width:${sh.width * sc}px;background:#1a1410`; d.appendChild(cv); gal.appendChild(d); } }
+  else if (gtab === 'tiles') { if (SB.Tiles) for (const [lab, cv0] of [['tiles', SB.Tiles.sheet('tiles', null, 3)], ['objects', SB.Tiles.sheet('objs', null, 2)], ['buildings', SB.Tiles.sheet('blds', null, 2)]]) { if (!cv0) continue; const d = document.createElement('div'); d.style.margin = '.4em 0'; d.innerHTML = `<div class="dim sm">${lab}</div>`; cv0.style.cssText = 'image-rendering:pixelated;max-width:100%;background:#1a1410'; d.appendChild(cv0); gal.appendChild(d); } }
   else { for (const k in (SB.FXMAN || {})) { const m = SB.FXMAN[k]; const d = document.createElement('div'); d.style.margin = '.3em 0'; d.innerHTML = `<div class="dim sm">${k} · ${m.n}f · ${m.w}x${m.h} @${m.fps}</div><img src="assets/fx/${k}.png" style="max-width:100%;image-rendering:pixelated;background:#14100c">`; gal.appendChild(d); } }
 };
 $('title').addEventListener('click', async e => {

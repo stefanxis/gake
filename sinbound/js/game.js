@@ -588,7 +588,7 @@ function render() {
   const FX = SB.FX, SP = SB.Sprites;
   // portals / chests / loot
   for (const pt of m.portals) { if (pt.hidden) continue; FX.drawPortal(ctx, pt, T); }
-  for (const ch of m.chests) FX.drawChest(ctx, ch, T);
+  for (const ch of m.chests) { const TT = SB.Tiles; if (TT && TT.obj('treasure_gold_chest_closed')) { if (!ch.open) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.18 + 0.1 * Math.sin(T * 4); ctx.fillStyle = '#ffd23f'; ctx.beginPath(); ctx.arc(Math.round(ch.x), Math.round(ch.y), 13, 0, 6.283); ctx.fill(); ctx.restore(); } TT.drawObj(ctx, ch.open ? 'treasure_gold_chest_open' : 'treasure_gold_chest_closed', Math.round(ch.x), Math.round(ch.y) + 8, T); } else FX.drawChest(ctx, ch, T); }
   for (const l of G.loot) FX.drawLoot(ctx, l, T);
   // telegraphs
   for (const tl of G.tele) { if (tl.silent) continue; FX.drawTele(ctx, tl, T); }

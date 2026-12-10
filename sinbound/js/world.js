@@ -33,6 +33,13 @@ SB.makeMap = function (zone, o) {
     const cols = ['#6b3d2e', '#3d4a6b', '#5b4a2a', '#4a2d5b', '#2d5b4a'];
     xs.forEach((x, i) => { rect(x - 2, 4, x + 2, 6, 1); m.blds.push({ x0: x - 2, y0: 4, x1: x + 2, y1: 6, col: cols[i] }); });
     rect(20, 12, 22, 14, 1); m.blds.push({ x0: 20, y0: 12, x1: 22, y1: 14, col: '#4a6b7a', fountain: true });
+    const keys5 = ['shop', 'smith', 'stash', 'portalhall', 'guild']; m.blds.forEach((b, i) => { if (!b.fountain) b.key = keys5[i % 5]; });
+    m.noDecor = new Set();
+    const extra = [['merc', 6, 13, '#7a5a3a'], ['awaken', 12, 13, '#4a3a6b'], ['quest', 25, 11, '#6b5a2a'], ['arena', 34, 13, '#6b2a3a'], ['rewards', 29, 18, '#6b6a2a']];
+    for (const [k, x0, y0, col] of extra) { rect(x0 - 1, y0 - 1, x0 + 5, y0 + 3, 0); rect(x0, y0, x0 + 4, y0 + 2, 1); m.blds.push({ x0, y0, x1: x0 + 4, y1: y0 + 2, col, key: k }); }
+    // solid props (stalls, well, ...): block their base tile so they behave like the crates they look like
+    m.props = [['market_stall_blue', 26, 21], ['market_stall_green', 5, 21], ['market_stall_red', 18, 20], ['well', 30, 9], ['campfire', 10, 10]];
+    for (const [k, tx, ty] of m.props) { rect(tx - 1, ty - 1, tx + 1, ty + 1, 0); if (k !== 'campfire') { set(tx, ty, 1); m.noDecor.add(ty * w + tx); } }
     for (let i = 0; i < 14; i++) { const x = rr(4, w - 5), y = rr(8, h - 4); if (Math.abs(x - 21) < 6 && y < 18) continue; if (Math.abs(x - 22) < 3 && y > 18) continue; blob(x, y, 1, 1); }
     clearAround(22, 22, 5);
     m.spawn = { x: 22 * TS, y: 21 * TS };
@@ -141,7 +148,7 @@ function bakeArt(m, T) {
   const inBld = (x, y) => m.blds.some(b => x >= b.x0 && x <= b.x1 && y >= b.y0 && y <= b.y1);
   const decor = m.decor = [], flat = m.flatAnim = [], hz = m.hz = [];
   const H1 = (x, y, k) => hash(x * 31 + (k || 0) * 17, y * 57 + (k || 0) * 5);
-  const solidSets = { plains: ['tree_ash', 'tree_dead', 'boulder', 'tree_ash', 'rock_c'], ruins: ['tree_pine', 'tree_gnarled', 'pillar_broken', 'tree_pine', 'rubble'], town: ['crate_stack', 'barrel_pair', 'rock_b', 'hay_bale', 'crate_stack'] };
+  const solidSets = { plains: ['tree_ash', 'tree_dead', 'boulder', 'rock_c', 'tree_gnarled', 'stalagmite', 'bush_thorn', 'boulder'], ruins: ['tree_pine', 'tree_gnarled', 'pillar_broken', 'pillar', 'pillar_short', 'rubble', 'statue_angel_broken', 'tombstone_cross', 'sarcophagus', 'boulder', 'crystal_blue'], town: ['crate_stack', 'barrel_pair', 'rock_b', 'hay_bale', 'sack_pile', 'wheelbarrow', 'crate_stack'] };
   const smallSets = { ash: ['grass_ash', 'grass_ash', 'rock_a', 'bones_pile', 'scorch_decal', 'cracks_decal', 'ash_pile'], ruin: ['grass_tuft_a', 'mushrooms', 'rubble', 'puddle', 'bones_pile', 'blood_decal_a', 'grass_tuft_b'], town: ['flowers_pale', 'puddle', 'grass_tuft_b'], keep: ['blood_decal_a', 'blood_decal_b', 'bones_pile', 'skull_pile', 'cracks_decal', 'rubble'], lair: ['rubble', 'cracks_decal', 'bones_pile', 'gold_pile'], arena: ['blood_decal_a', 'blood_decal_b', 'bones_pile', 'rock_a', 'cracks_decal'] };
   // keep decorations away from interactive points
   const pts = []; if (m.spawn) pts.push([m.spawn.x, m.spawn.y]); for (const p of m.portals) pts.push([p.x, p.y]); for (const n of m.npcs) pts.push([(n.x + 0.5) * TS, (n.y + 0.5) * TS]); for (const ch of m.chests) pts.push([ch.x, ch.y]); for (const sp of m.spawns) pts.push([sp.x, sp.y]); if (m.bossSpawn) pts.push([m.bossSpawn.x, m.bossSpawn.y]);
@@ -151,8 +158,9 @@ function bakeArt(m, T) {
     if (v === 1 || v === 3) {
       if (!border(x, y) && field && v === 1 && !inBld(x, y)) {
         c.drawImage(T.floor(th, vr), x * TS, y * TS);
+        if (m.noDecor && m.noDecor.has(y * W + x)) continue;
         const set = solidSets[m.id], k = H1(x, y, 3), nWall = [[1, 0], [-1, 0], [0, 1], [0, -1]].reduce((a, d) => a + (flr(x + d[0], y + d[1]) ? 0 : 1), 0);
-        const key = nWall >= 4 && k < 0.6 ? set[Math.floor(H1(x, y, 4) * 2)] : set[2 + Math.floor(H1(x, y, 5) * (set.length - 2))];
+        const key = nWall >= 4 && k < 0.6 && m.id !== 'town' ? set[Math.floor(H1(x, y, 4) * 2)] : set[2 + Math.floor(H1(x, y, 5) * (set.length - 2))];
         decor.push({ key: key || set[0], x: x * TS + 8, y: y * TS + 15, ph: r * 9 });
         continue;
       }
@@ -169,6 +177,15 @@ function bakeArt(m, T) {
     const wm = (wl(x, y - 1) ? 1 : 0) | (wl(x + 1, y) ? 2 : 0) | (wl(x, y + 1) ? 4 : 0) | (wl(x - 1, y) ? 8 : 0);
     if (wm && T.floorShade) c.drawImage(T.floorShade(th, wm), x * TS, y * TS);
     if (v === 4 && T.door) { c.drawImage(T.door(th, true), x * TS, y * TS); continue; }
+    // medium set dressing (visual only): leaning on walls in dungeons, scattered in the open in fields
+    if (v === 0 && !near(x, y, 40)) {
+      const medSets = { keep: ['brazier', 'chains_hanging', 'cage', 'sarcophagus', 'statue_knight', 'torch_stand', 'banner_red', 'weapon_rack', 'crate', 'barrel', 'spike_trap', 'pedestal'], lair: ['pillar', 'crystal_blue', 'crystal_red', 'altar', 'banner_gold', 'brazier', 'statue_angel_broken', 'obelisk', 'pillar_short', 'pedestal'], arena: ['arena_weapons_rack', 'banner_red', 'arena_post', 'spike_trap', 'torch_stand', 'barrel_pair', 'hay_bale', 'weapon_rack'] };
+      const fieldMed = { ash: ['bush_dry', 'bush_thorn', 'stump', 'log_fallen', 'ribcage', 'skull_pile', 'cart', 'campfire', 'stalagmite'], ruin: ['tombstone_a', 'tombstone_b', 'tombstone_cross', 'grave_mound', 'mushrooms', 'crystal_blue', 'bush_dry', 'stump', 'log_fallen'], town: [] };
+      const openSets = { keep: ['crate', 'barrel', 'sack', 'rubble', 'stalagmite'], lair: ['crystal_blue', 'crystal_red', 'rubble', 'pillar_short', 'sack_pile'], arena: ['barrel', 'hay_bale', 'sack', 'rock_b'] };
+      if (!wm && openSets[th] && H1(x, y, 13) < 0.014) { const os = openSets[th], key = os[Math.floor(H1(x, y, 14) * os.length)]; if (T.obj(key)) decor.push({ key, x: x * TS + 8, y: y * TS + 15, ph: r * 9 }); }
+      const ms = medSets[th]; const rate = ms ? (wm & 1 ? 0.12 : 0) : (fieldMed[th] && fieldMed[th].length ? 0.016 : 0);
+      if (H1(x, y, 11) < rate) { const key = (ms || fieldMed[th])[Math.floor(H1(x, y, 12) * (ms || fieldMed[th]).length)]; if (T.obj(key)) decor.push({ key, x: x * TS + 8, y: y * TS + 15, ph: r * 9 }); }
+    }
     // small deterministic ground decor (visual only)
     const dens = th === 'town' ? 0.012 : 0.045;
     if (v === 0 && r < dens && !wm && !near(x, y, 36)) { const set = smallSets[th] || smallSets.ash, key = set[Math.floor(H1(x, y, 7) * set.length)]; if (T.obj(key)) { const o = T.obj(key); if (o.frames > 1) flat.push({ key, x: x * TS + 8, y: y * TS + 13 }); else T.drawObj(c, key, x * TS + 8, y * TS + 13, 0); } }
@@ -182,10 +199,11 @@ function bakeArt(m, T) {
       else if (T.building) { const cvb = T.building(bk[bi++ % bk.length], bw, bh, b.col); if (cvb) c.drawImage(cvb, b.x0 * TS, b.y0 * TS); }
     }
     const P = (key, tx, ty, ox, oy) => { if (T.obj(key)) decor.push({ key, x: tx * TS + 8 + (ox || 0), y: ty * TS + 15 + (oy || 0), ph: tx }); };
-    P('tent', 8, 16); P('arena_post', 34, 17); P('arena_post', 38, 17); P('signpost', 25, 15); P('market_stall_red', 33, 20); P('obelisk', 14, 16);
-    P('weapon_rack', 14, 22); P('torch_stand', 18, 16); P('torch_stand', 26, 16); P('lantern_post', 17, 13); P('lantern_post', 25, 13); P('well', 30, 12); P('campfire', 10, 13); P('banner_red', 6, 9); P('banner_blue', 36, 9);
-    P('barrel_pair', 4, 10); P('crate_stack', 38, 11); P('market_stall_blue', 29, 18); P('market_stall_green', 5, 20); P('hay_bale', 36, 22); P('water_trough', 3, 15); P('tombstone_a', 39, 26);
+    for (const [k, tx, ty] of (m.props || [])) P(k, tx, ty);
+    P('arena_post', 33, 16); P('arena_post', 39, 16); P('signpost', 31, 16); P('torch_stand', 18, 16); P('torch_stand', 26, 16); P('lantern_post', 17, 13); P('lantern_post', 24, 10); P('banner_red', 6, 10); P('banner_blue', 38, 10);
+    P('weapon_rack', 14, 22); P('water_trough', 3, 15); P('tombstone_cross', 40, 25); P('statue_knight', 22, 9); P('cart', 38, 22); P('sack_pile', 12, 21);
   }
+  if (m.id === 'world' && m.bossSpawn && T.obj('throne')) decor.push({ key: 'throne', x: Math.min(W * TS - 40, m.bossSpawn.x + 56), y: m.bossSpawn.y + 14, ph: 0 });
   for (const p of m.portals) if (T.obj('portal_pad')) flat.push({ key: 'portal_pad', x: p.x, y: p.y + 10, portal: p });
   decor.sort((a, b) => a.y - b.y);
   m.cache = cv;
