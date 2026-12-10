@@ -501,6 +501,161 @@ def('blood_decal_b', 18, 14, 1, 0, (P) => { bloodSplat(P, 2, [[0, 0, 3], [-4, -2
 def('scorch_decal', 20, 16, 1, 0, (P) => { P.done = true; for (let y = -6; y <= 6; y++) for (let x = -9; x <= 9; x++) { const q = x * x / 81 + y * y / 36 + (H(x, y, 5) - .5) * .4; if (q < 1) P.bl(x, y, q < .5 ? '#0c0808' : '#1c1412', q < .5 ? .8 : .5 - (bay(x, y) < .5 ? .15 : 0)); } for (const [x, y] of [[-2, 0], [3, 1], [-5, -2]]) P.px(x, y, '#a8461a'); }, { ay: 8, nol: 1 });
 def('ash_pile', 18, 10, 1, 0, (P) => { gs(P, 7, 2, .3); lump(P, -2, -2, 6, 3.5, '#6a6460', 1, .5); lump(P, 4, -2, 4, 2.5, '#5a5450', 2, .5); P.px(-3, -4, '#9a948c'); P.px(1, -3, '#9a948c'); P.px(5, -1, '#a8461a'); P.px(-5, -1, '#3a3430'); });
 
+/* ---- structures & props ---- */
+function wood(P, x, y, w, h, col, s, vert) {
+  const rp = RP(col); s = s || 1;
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+    const u = vert ? i : j, v = vert ? j : i, r = floor(u / 3), m = u % 3, t = H(r, s, 3);
+    let c = t < .3 ? mix(rp[2], rp[1], .3) : t > .7 ? mix(rp[2], rp[3], .25) : rp[2];
+    if (m === 2) c = rp[1]; else if (m === 0 && r) c = mix(c, rp[3], .18);
+    if (H(v, r, s + 9) < .05) c = rp[1];
+    if (i === 0) c = mix(c, rp[3], .35); else if (j === h - 1 && !vert) c = rp[0]; else if (i === w - 1) c = rp[1];
+    if (j === 0) c = mix(rp[3], rp[4], .3);
+    P.px(x + i, y + j, c);
+  }
+}
+function metal(P, x, y, w, h, col) { const rp = RP(col || '#4e5058'); P.rect(x, y, w, h, rp[2]); P.hl(x, y, w, rp[4]); if (h > 2) P.hl(x, y + h - 1, w, rp[1]); }
+function nail(P, x, y) { P.px(x, y, '#b8b4a8'); }
+function flame(P, cx, by, h, f, wd) {
+  wd = wd || 3; const sw = [0, 1, 0, -1][f % 4], hh = h + [0, 1, 0, -1][(f + 1) % 4];
+  for (let y = 0; y < hh; y++) { const t = y / hh, w = round(wd * sin(min(1, (t * .9 + .12)) * PI * .95) * (1 - t * .3) + .4) , off = round(sw * t * 1.4); for (let x = -w; x <= w; x++) { const d = abs(x) / (w + .5); let c = d > .75 || t > .85 ? '#c8380c' : d > .4 || t > .6 ? '#ff7a1a' : t > .25 ? '#ffc040' : '#fff0a0'; P.px(cx + x + off, by - y, c); } }
+}
+function litglow(P, cx, cy, r, f, col) { P.glow(cx, cy, r, col || '#ff9a30', .34 + [0, .06, 0, -.04][f % 4]); }
+function ember(P, f, cx, by, n, sp) { for (let i = 0; i < n; i++) { const q = (f + i * 2) % 4, x = cx + round((H(i, 1, 5) - .5) * sp), y = by - 4 - q * 3 - i; if (q < 3) P.px(x + (q & 1), y, q === 0 ? '#ffd060' : '#ff7a1a'); } }
+
+def('torch_wall', 20, 26, 4, 6, (P, f) => {
+  litglow(P, 0, -12, 9, f); P.rect(-1, -10, 3, 9, '#5a3a22'); P.vl(-1, -10, 9, '#7a5232'); P.vl(1, -10, 9, '#3a2416'); metal(P, -2, -4, 5, 2, '#3a3c44'); metal(P, -2, -11, 5, 2, '#3a3c44'); P.px(0, -1, '#2a1a10'); P.px(0, 0, '#2a1a10');
+  P.outline(); flame(P, 0, -12, 7, f, 2); P.px(0, -13, '#fff0a0');
+}, { ay: 22 });
+def('torch_stand', 20, 30, 4, 6, (P, f) => {
+  litglow(P, 0, -22, 11, f); gs(P, 6, 2); P.cyl(-1, -18, 3, 18, '#5a3a22'); P.cap(-4, 0, 0, -3, .9, '#3a3c44'); P.cap(4, 0, 0, -3, .9, '#3a3c44');
+  P.box(-4, -22, 8, 5, '#3e4048', 1); P.hl(-4, -22, 8, '#6a6c76');
+  P.outline(); flame(P, 0, -23, 8, f, 3); ember(P, f, 0, -26, 2, 6);
+}, { ay: 26 });
+def('brazier', 22, 30, 4, 6, (P, f) => {
+  litglow(P, 0, -17, 11, f); gs(P, 7, 2); P.cap(-5, 0, -2, -7, .9, '#2e3038'); P.cap(5, 0, 2, -7, .9, '#2e3038'); P.cap(0, 0, 0, -7, .9, '#2e3038');
+  P.fill(-7, -14, 7, -6, (x, y) => { const nx = x / 7, ny = (y + 10) / 4; if (y < -13 && 0) return null; const q = nx * nx * .85 + (y > -10 ? ny * ny * .9 : 0); return y < -14 || q > 1 ? null : lit(nx, .3, .7); }, '#4a4c56');
+  P.hl(-7, -14, 14, '#8a8c96'); P.hl(-6, -13, 12, '#16100c'); P.hl(-5, -9, 10, '#2a2c34');
+  P.outline(); P.hl(-5, -14, 10, '#8a2a0c'); flame(P, 0, -15, 9, f, 4); ember(P, f, 0, -18, 3, 8);
+}, { ay: 26 });
+def('campfire', 24, 24, 4, 6, (P, f) => {
+  litglow(P, 0, -6, 11, f); gs(P, 9, 3); for (let i = 0; i < 8; i++) { const t = i / 8 * TAU; rock(P, round(cos(t) * 8), round(sin(t) * 3.2) + 1, 2, 3, i % 2 ? '#5e5c64' : '#6a6258', i); }
+  P.cap(-6, -1, 5, -4, 1.4, '#4a3524'); P.cap(5, 0, -5, -4, 1.4, '#5a4230'); P.cap(-2, -4, 2, 1, 1.2, '#3a2a1c');
+  P.outline(); P.hl(-4, -3, 8, '#7a1c08'); flame(P, 0, -3, 9, f, 3); ember(P, f, 0, -6, 3, 8);
+}, { ay: 20 });
+def('lantern_post', 20, 36, 4, 5, (P, f) => {
+  litglow(P, 0, -28, 11, f, '#ffb040'); gs(P, 5, 2); P.cyl(-1, -24, 3, 24, '#33353c'); P.box(-3, -2, 7, 3, '#44464e', 1); P.cap(0, -24, 4, -26, .8, '#33353c');
+  P.box(-3, -33, 7, 9, '#2a2c34', 1); P.rect(-2, -31, 5, 6, '#ffc050'); P.hl(-3, -34, 7, '#6a6c76'); P.px(0, -35, '#6a6c76');
+  P.outline(); const c = ['#fff0a0', '#ffe080', '#fff0a0', '#ffd070'][f]; P.rect(-1, -30, 3, 4, c); P.px(0, -29, '#fff');
+}, { ay: 32 });
+def('crate', 16, 16, 1, 0, (P) => {
+  gs(P, 7, 2); wood(P, -6, -11, 13, 12, '#7a5a34', 1, false); P.rect(-6, -11, 13, 2, '#5a3e22'); P.hl(-6, -11, 13, '#a07a48');
+  P.line(-5, -9, 5, 0, '#4a3220'); P.line(5, -9, -5, 0, '#4a3220'); P.vl(-6, -11, 12, '#5a3e22'); P.vl(6, -11, 12, '#4a3220'); P.hl(-6, 0, 13, '#3a2616'); nail(P, -5, -10); nail(P, 5, -10); nail(P, -5, -1); nail(P, 5, -1);
+});
+def('crate_stack', 24, 26, 1, 0, (P) => {
+  gs(P, 11, 3); const cr = (x, y, w, h, col, s) => { wood(P, x, y, w, h, col, s, false); P.vl(x, y, h, '#a07a48'); P.hl(x, y, w, '#a07a48'); P.hl(x, y + h - 1, w, '#3a2616'); P.vl(x + w - 1, y, h, '#4a3220'); P.line(x + 1, y + 1, x + w - 2, y + h - 2, '#4a3220'); nail(P, x + 1, y + 1); nail(P, x + w - 2, y + h - 2); };
+  cr(-10, -10, 11, 11, '#7a5a34', 2); cr(2, -9, 9, 10, '#6a4c2c', 3); cr(-7, -20, 10, 10, '#86643a', 4);
+});
+function barrel(P, x, s) {
+  const rp = RP('#6a4a2c'); P.fill(x - 5, -15, x + 5, 1, (px, y) => { const t = (y + 7) / 7.4, nx = (px - x) / (5.2 - t * t * .6); if (abs(nx) > 1 || y > 0 || y < -14) return null; let l = lit(nx * .9, 0, .6); if (floor(px - x + 20) % 3 === 0) l -= .22; return l; }, rp);
+  P.ell(x, -14, 4.4, 1.6, '#8a6a42'); P.ell(x, -14, 3, 1, '#5a3e24');
+  for (const y of [-11, -3]) { P.hl(x - 5, y, 11, '#3a3c44'); P.hl(x - 5, y, 3, '#6a6c76'); P.hl(x - 5, y + 1, 11, '#24262c'); }
+}
+def('barrel', 14, 18, 1, 0, (P) => { gs(P, 6, 2); barrel(P, 0, 1); });
+def('barrel_pair', 24, 20, 1, 0, (P) => { gs(P, 10, 3); barrel(P, -5, 1); barrel(P, 6, 2); });
+function sack(P, x, y, w, h, col, s) { P.fill(x - w - 1, y - h - 1, x + w + 1, y + 1, (px, py) => { const t = (py - (y - h)) / h; if (t < 0 || t > 1) return null; const hw = w * (t < .25 ? .4 + t * 1.5 : 1 - (t - .25) * .15); const nx = (px - x) / hw; if (abs(nx) > 1) return null; return lit(nx, (t - .5), .5) + (H(floor(px), floor(py), s) - .5) * .15; }, col, .2); P.px(x, y - h + 1, '#3a2c1c'); P.hl(x - 1, y - h + 2, 3, '#5a4630'); }
+def('sack', 14, 14, 1, 0, (P) => { gs(P, 5, 2); sack(P, 0, 0, 5, 9, '#a08a60', 1); });
+def('sack_pile', 22, 16, 1, 0, (P) => { gs(P, 9, 2); sack(P, -5, 0, 5, 8, '#a08a60', 2); sack(P, 5, 0, 5, 9, '#8a7650', 3); sack(P, 0, -6, 5, 8, '#b09a6c', 4); });
+function banner(P, f, col, emb) {
+  const rp = RP(col); P.cap(-6, -22, 5, -22, 1, '#4a3220'); P.px(-7, -22, '#c8a840'); P.px(6, -22, '#c8a840'); P.hl(-5, -23, 10, '#7a5a34');
+  for (let y = -21; y < -1; y++) { const t = (y + 21) / 20, sw = round(sin(t * 2.4 + f * PI) * 1.2 * t), hw = 4; const bot = y > -6 ? floor((y + 6)) : 0; for (let x = -hw; x <= hw; x++) { if (y > -4 && abs(x) < (y + 4) * 1.0 - (y + 4) * .0 && x * x <= 2 + (y + 4) * 2 - 6 + 4) { if (abs(x) < y + 5 && y > -3 && abs(x) < (y + 3) * 1.5) { } } let c = x < -2 ? rp[3] : x > 2 ? rp[1] : rp[2]; if (y === -21 || y === -20) c = rp[1]; if (((x + sw) & 3) === 0 && t > .1) c = mix(c, rp[1], .4); P.px(x + sw, y, c); } }
+  // swallowtail cut
+  for (let k = 0; k < 3; k++) { const sw = round(sin(.96 * 2.4 + f * PI) * 1.2); P.px(sw + (k ? k - 1 : 0) * 0, -2 + k, 0); }
+  const sw2 = round(sin(.5 * 2.4 + f * PI) * .6), mid = -12;
+  if (emb === 'cross') { P.vl(sw2, mid - 3, 7, '#e8c860'); P.hl(sw2 - 2, mid - 1, 5, '#e8c860'); }
+  else if (emb === 'circle') { P.ell(sw2, mid, 2.5, 2.5, '#e8c860'); P.px(sw2, mid, rp[0]); }
+  else if (emb === 'star') { P.px(sw2, mid - 2, '#f0e0a0'); P.px(sw2, mid + 2, '#f0e0a0'); P.hl(sw2 - 2, mid, 5, '#f0e0a0'); P.vl(sw2, mid - 1, 3, '#f0e0a0'); }
+  else { P.line(sw2 - 2, mid - 2, sw2 + 2, mid + 2, '#e8c860'); P.line(sw2 + 2, mid - 2, sw2 - 2, mid + 2, '#e8c860'); }
+}
+function banner2(P, f, col, emb, trim) {
+  const rp = RP(col), pole = '#4a3220';
+  P.cap(-6, -22, 5, -22, 1, pole); P.px(-7, -22, '#d8b448'); P.px(6, -22, '#d8b448');
+  for (let y = -21; y <= -2; y++) {
+    const t = (y + 21) / 19, sw = round(sin(t * 2.2 + f * PI) * 1.3 * t);
+    for (let x = -4; x <= 4; x++) {
+      if (y > -6) { const k = y + 6; if (abs(x) < 1 + (k < 3 ? 0 : 0) && k > 2 - abs(x) * 0 && x === 0 && k > 2) continue; if (k > 0 && abs(x) < k * .9 - 2.2 && abs(x) < 2) continue; }
+      let c = x < -2 ? rp[3] : x > 2 ? rp[1] : rp[2]; if (y <= -20) c = rp[1]; if (y === -19) c = rp[3]; if ((x + 4 + sw * 0) % 3 === 2 && y > -17) c = mix(c, rp[1], .35); if (y === -3 || (y === -2 && abs(x) > 1)) c = trim; if (abs(x) === 4) c = mix(c, trim, .3);
+      P.px(x + sw, y, c);
+    }
+  }
+  const s2 = round(sin(.45 * 2.2 + f * PI) * .6);
+  if (emb === 'cross') { P.vl(s2, -16, 7, '#f0d878'); P.hl(s2 - 2, -14, 5, '#f0d878'); }
+  else if (emb === 'circle') { P.ell(s2, -12, 2.4, 2.4, '#f0d878'); P.px(s2, -12, rp[0]); }
+  else if (emb === 'star') { P.px(s2, -15, '#f0e0a0'); P.px(s2, -9, '#f0e0a0'); P.hl(s2 - 2, -12, 5, '#f0e0a0'); P.vl(s2, -14, 5, '#f0e0a0'); P.px(s2 - 1, -13, '#f0e0a0'); P.px(s2 + 1, -11, '#f0e0a0'); }
+  else { P.line(s2 - 2, -15, s2 + 2, -10, '#e0c070'); P.line(s2 + 2, -15, s2 - 2, -10, '#e0c070'); }
+}
+def('banner_red', 14, 28, 2, 2, (P, f) => banner2(P, f, '#a02028', 'cross', '#d8b448'), { ay: 25 });
+def('banner_blue', 14, 28, 2, 2, (P, f) => banner2(P, f, '#2a4ea0', 'circle', '#d8b448'), { ay: 25 });
+def('banner_gold', 14, 28, 2, 2, (P, f) => banner2(P, f, '#b8902c', 'star', '#6a3a14'), { ay: 25 });
+def('banner_purple', 14, 28, 2, 2, (P, f) => banner2(P, f, '#6a2a98', 'eye', '#d8b448'), { ay: 25 });
+def('signpost', 20, 28, 1, 0, (P) => {
+  gs(P, 5, 2); P.cyl(-1, -22, 3, 23, '#5a3e24'); wood(P, -8, -22, 17, 7, '#7a5a34', 3, false); P.px(8, -21, 0); P.px(8, -16, 0); P.px(9, -19, '#7a5a34'); P.px(9, -18, '#7a5a34'); P.px(8, -22, 0);
+  P.hl(-6, -19, 4, '#2a1a0e'); P.hl(-1, -19, 5, '#2a1a0e'); P.px(-5, -18, '#2a1a0e'); nail(P, -7, -21); nail(P, 7, -21);
+  wood(P, -5, -13, 11, 5, '#6a4a2c', 5, false); P.px(-6, -12, 0); P.px(-6, -11, 0); P.hl(-3, -11, 6, '#2a1a0e');
+});
+function fpost(P, x, h) { P.cyl(x - 1, -h, 3, h + 1, '#6a4a2c'); P.px(x, -h - 1, '#8a6a44'); P.hl(x - 1, -h, 3, '#9a7a4c'); }
+def('fence_h', 20, 18, 1, 0, (P) => { gs(P, 9, 1.5, .3); for (const y of [-11, -5]) { wood(P, -10, y, 20, 3, '#6a4a2c', 2 + y, false); P.hl(-10, y + 2, 20, '#3a2616'); } fpost(P, -8, 13); fpost(P, 0, 13); fpost(P, 8, 13); }, { ay: 14 });
+def('fence_v', 10, 24, 1, 0, (P) => { gs(P, 3, 1.5, .3); for (const y of [-20, 0]) fpost(P, 0, y === 0 ? 9 : 9 + 20 - 0 - 20); P.fill(-1, -17, 1, -3, (x, y) => 0.1, '#6a4a2c'); P.vl(-1, -19, 19, '#8a6a44'); P.vl(0, -19, 19, '#6a4a2c'); P.vl(1, -19, 19, '#3a2616'); P.vl(-1, -13, 12, '#8a6a44'); fpost(P, 0, 8); P.cap(0, -19, 0, -19, 1, '#6a4a2c'); fpost(P, 0, 28); }, { ay: 20 });
+def('fence_post', 10, 18, 1, 0, (P) => { gs(P, 4, 1.5, .3); fpost(P, 0, 13); P.px(0, -9, '#3a2616'); P.px(0, -8, '#3a2616'); });
+def('gate_arch', 36, 36, 1, 0, (P) => {
+  gs(P, 15, 3); for (const x of [-13, 9]) { P.box(x, -30, 6, 31, '#6a6258', 0); P.hl(x - 1, -31, 8, '#8a8274'); P.hl(x - 1, -30, 8, '#4a443c'); for (let y = -26; y < 0; y += 6) P.hl(x, y, 6, '#3e382f'); }
+  P.fill(-14, -34, 14, -22, (x, y) => { const nx = x / 14, ny = (y + 22) / 11; return y > -22 || nx * nx + (y > -30 ? 0 : ny * ny) > 1.0 && y < -30 ? null : (y > -28 && abs(x) < 8 ? null : lit(nx, ny * .6, .5)); }, '#6a6258');
+  for (let x = -7; x <= 7; x += 3) { P.vl(x, -27 + floor(abs(x) / 4), 26 - floor(abs(x) / 4), '#3a3c44'); P.px(x, -28 + floor(abs(x) / 4), '#9a9ca6'); }
+  P.hl(-8, -20, 17, '#3a3c44'); P.hl(-8, -10, 17, '#3a3c44');
+}, { ay: 32 });
+def('well', 24, 28, 1, 0, (P) => {
+  gs(P, 10, 3); P.fill(-9, -9, 9, 1, (x, y) => { const nx = x / 9; if (abs(nx) > 1) return null; return lit(nx, (y + 4) / 5 * .4, .6) - (y > -1 ? .4 : 0) - (floor(y + 20) % 4 === 0 ? .2 : 0) + (((floor(x + 30) + (floor((y + 20) / 4) & 1) * 2) % 4) === 0 ? -.25 : 0); }, '#6a6258', .2);
+  P.ell(0, -9, 9, 3.4, '#8a8274'); P.ell(0, -9, 7, 2.4, '#16120e'); P.hl(-6, -10, 6, '#2a241c');
+  P.cyl(-8, -22, 2, 14, '#5a3e24'); P.cyl(7, -22, 2, 14, '#5a3e24'); P.cap(0, -21, 0, -16, .5, '#6a4a2c');
+  for (let i = 0; i < 12; i++) { const x = -11 + i * 2, y = -27 + abs(i - 5.5) * .0 + floor(abs(x) * .35); P.rect(x, -23 - (6 - floor(abs(x) / 2)) + 4, 2, 4, i % 2 ? '#7a3a2a' : '#8a4a32'); }
+  P.hl(-2, -15, 5, '#2a1a0e'); P.rect(-1, -14, 3, 2, '#7a5a34'); P.vl(0, -21, 6, '#a89870');
+});
+def('cart', 32, 24, 1, 0, (P) => {
+  gs(P, 13, 3); wood(P, -12, -12, 22, 8, '#7a5a34', 2, false); P.hl(-13, -13, 24, '#5a3e22'); P.vl(-13, -13, 10, '#5a3e22'); P.vl(10, -13, 10, '#3a2616');
+  P.cap(10, -8, 16, -5, .8, '#4a3220'); P.cap(10, -5, 15, -3, .6, '#4a3220');
+  for (const wx of [-4, 5]) { P.ell(wx, -5, 5.5, 5.5, '#4a3220'); P.ell(wx, -5, 3.8, 3.8, '#16100c'); P.ell(wx, -5, 1.4, 1.4, '#8a6a44'); P.line(wx - 3, -5, wx + 3, -5, '#6a4a2c'); P.line(wx, -8, wx, -2, '#6a4a2c'); }
+  P.rect(-10, -14, 6, 2, '#a89870'); P.rect(-3, -15, 5, 3, '#8a7a50');
+});
+def('tent', 32, 28, 1, 0, (P) => {
+  gs(P, 13, 3); P.fill(-15, -24, 15, 1, (x, y) => { const t = (y + 24) / 24; if (t < 0 || t > 1.04) return null; const w = 14 * t + .5; if (abs(x) > w) return null; if (t > .3 && abs(x) < (t - .3) * 7 && y > -16 && abs(x) < 1 + (t - .45) * 8) return -2; let l = x < -w * .1 ? .55 : -.1; if (floor(x + 30) % 5 === 0) l -= .2; return l; }, '#8a7a58');
+  P.fill(-6, -15, 6, 1, (x, y) => { const t = (y + 15) / 15; return abs(x) < t * 5.4 + .5 && y > -15 ? lit(0, -.7, 0) : null; }, '#0e0a08'); P.px(0, -25, '#8a6a44'); P.vl(0, -25, 3, '#5a3e24'); P.line(-15, 0, -12, -6, '#5a4a30');
+  P.hl(-14, -2, 5, '#4a3e28'); P.hl(9, -2, 6, '#4a3e28');
+});
+def('anvil_prop', 18, 16, 1, 0, (P) => { gs(P, 7, 2); P.cyl(-3, -5, 7, 5, '#5a3e24'); P.hl(-3, -5, 7, '#8a6a44'); P.box(-4, -9, 9, 4, '#4a4c56', 0); P.poly([-8, -10, -4, -12, 6, -12, 5, -9, -4, -9], '#6a6c76'); P.hl(-5, -12, 10, '#aeb0ba'); P.px(-8, -10, '#8a8c96'); P.hl(-3, -10, 8, '#2a2c34'); });
+def('weapon_rack', 24, 24, 1, 0, (P) => {
+  gs(P, 10, 2); P.cyl(-10, -17, 3, 18, '#5a3e24'); P.cyl(8, -17, 3, 18, '#5a3e24'); wood(P, -10, -18, 21, 3, '#6a4a2c', 4, false); wood(P, -10, -7, 21, 2, '#6a4a2c', 5, false);
+  P.cap(-6, -17, -6, -4, .5, '#aeb0ba'); P.px(-6, -16, '#e8eaf2'); P.cap(-6, -4, -6, -2, .8, '#4a3220'); P.hl(-8, -6, 5, '#8a6a30');
+  P.cap(0, -19, 0, -3, .5, '#7a5a34'); P.poly([0, -24, -1.5, -19, 1.5, -19], '#c8cad4'); P.cap(5, -16, 5, -4, .5, '#aeb0ba'); P.cap(5, -4, 5, -2, .8, '#4a3220'); P.hl(3, -6, 5, '#8a6a30'); P.ell(-3, -9, 1.5, 1.5, '#7a2a20');
+});
+def('bookshelf', 22, 28, 1, 0, (P) => {
+  gs(P, 9, 2); wood(P, -9, -24, 19, 25, '#5a3e24', 6, true); P.rect(-7, -22, 15, 6, '#1c140e'); P.rect(-7, -14, 15, 6, '#1c140e'); P.rect(-7, -6, 15, 5, '#1c140e');
+  const cols = ['#8a2a2a', '#2a4a8a', '#3a6a3a', '#8a6a2a', '#5a2a6a', '#a8a090'];
+  [[-22, 6], [-14, 6], [-6, 5]].forEach(([y, h], r) => { let x = -7; for (let i = 0; x < 7; i++) { const w = 2 + floor(H(i, r, 7) * 2), hh = h - 1 - floor(H(i, r, 8) * 2); const c = RP(cols[floor(H(i, r, 9) * 6)]); P.rect(x, y + h - hh - 0, w, hh, c[2]); P.vl(x, y + h - hh, hh, c[3]); P.px(x + w - 1, y + h - hh, c[1]); P.hl(x, y + h - hh, w, c[4]); x += w; } });
+  P.hl(-9, -25, 19, '#8a6a44');
+});
+def('table', 22, 16, 1, 0, (P) => { gs(P, 9, 2); P.cyl(-9, -7, 2, 8, '#4a3220'); P.cyl(8, -7, 2, 8, '#4a3220'); wood(P, -10, -11, 21, 5, '#7a5a34', 7, false); P.hl(-10, -11, 21, '#a07a48'); P.hl(-10, -6, 21, '#3a2616'); P.rect(-4, -13, 3, 2, '#c8c0a0'); P.px(-3, -14, '#e8e0c0'); P.rect(3, -14, 2, 3, '#8a8a92'); P.px(3, -14, '#c8c8d0'); });
+def('chair', 14, 18, 1, 0, (P) => { gs(P, 5, 2); P.cyl(-4, -6, 2, 7, '#4a3220'); P.cyl(3, -6, 2, 7, '#4a3220'); wood(P, -5, -9, 11, 4, '#6a4a2c', 8, false); P.cyl(-5, -17, 2, 9, '#5a3e24'); P.cyl(4, -17, 2, 9, '#5a3e24'); wood(P, -5, -16, 11, 4, '#6a4a2c', 9, false); });
+def('bed', 24, 18, 1, 0, (P) => { gs(P, 10, 2); wood(P, -11, -9, 22, 9, '#5a3e24', 3, false); P.cyl(-11, -13, 3, 14, '#4a3220'); P.cyl(9, -11, 3, 12, '#4a3220'); P.box(-9, -12, 17, 5, '#8a2a3a', 1); P.hl(-9, -12, 17, '#c05a68'); P.box(-9, -13, 6, 4, '#d8d0bc', 1); P.hl(-3, -9, 11, '#5a1a24'); });
+function tomb(P, kind) {
+  gs(P, 6, 2); const rp = '#6a6a72';
+  if (kind === 'a') { P.fill(-6, -16, 6, 1, (x, y) => { const nx = x / 5.5; if (abs(nx) > 1 || y > 0) return null; if (y < -11 && nx * nx + ((y + 11) / 4.5) ** 2 > 1) return null; return lit(nx, 0, .6); }, rp, .2); P.hl(-3, -9, 7, '#3c3c44'); P.hl(-2, -7, 5, '#3c3c44'); P.vl(0, -13, 4, '#3c3c44'); P.hl(-1, -12, 3, '#3c3c44'); P.px(-5, -2, '#3f6b3a'); P.px(-4, -1, '#56874a'); P.px(-5, -1, '#3f6b3a'); }
+  else { P.fill(-6, -13, 6, 1, (x, y) => { if (y > 0 || y < -13) return null; const nx = (x + (y + 13) * .06) / 5.5; if (abs(nx) > 1) return null; if (y < -9 && abs(x) > 5 - (y + 13)) return null; if (y < -10 && x > 1) return null; return lit(nx, .2, .5) - (x > 2 && y < -3 ? .1 : 0); }, '#64646c', .2); P.line(1, -11, -1, -6, '#26262c'); P.line(-1, -6, 2, -3, '#26262c'); P.hl(-3, -7, 3, '#3c3c44'); P.rect(-7, -1, 14, 2, '#3a3a40'); P.hl(-7, -1, 14, '#6a6a72'); }
+}
+def('tombstone_a', 16, 22, 1, 0, (P) => tomb(P, 'a'));
+def('tombstone_b', 16, 20, 1, 0, (P) => tomb(P, 'b'));
+def('tombstone_cross', 16, 24, 1, 0, (P) => { gs(P, 6, 2); P.box(-3, -5, 7, 6, '#62626a', 0); P.box(-1, -20, 3, 16, '#6a6a72', 0); P.box(-5, -16, 11, 3, '#6a6a72', 0); P.hl(-5, -16, 11, '#9a9aa4'); P.hl(-1, -21, 3, '#9a9aa4'); P.px(0, -9, '#3c3c44'); P.px(0, -8, '#3c3c44'); P.px(-2, -2, '#3f6b3a'); P.px(3, -1, '#56874a'); });
+def('grave_mound', 24, 14, 1, 0, (P) => { gs(P, 10, 2); lump(P, 0, -2, 10, 5, '#4a3a2c', 5, .5); P.fill(-9, -3, 9, 1, () => null, '#000'); P.px(-5, -5, '#6a5a44'); P.px(3, -4, '#6a5a44'); P.px(6, -3, '#2a2018'); P.px(-7, -2, '#3f6b3a'); P.px(-6, -2, '#56874a'); P.box(-2, -9, 5, 7, '#6a6a72', 0); P.hl(-2, -9, 5, '#9a9aa4'); P.px(0, -6, '#3c3c44'); P.px(0, -5, '#3c3c44'); P.hl(-1, -7, 3, '#3c3c44'); });
+
 /* =========================== PUBLIC API: objects / sheets =========================== */
 function bakeObj(d) {
   const c = cv(d.w * d.n, d.h);
