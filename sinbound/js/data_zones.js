@@ -59,7 +59,7 @@ for (const [id, grid, gen, theme, lv, en, th, mons, hazard, mini, x0] of F) {
 /* walk-in graph (undirected). sides are derived from grid positions, so every link has a matching opposite gate. */
 const EDGES = [
   ['town', 'meadow'], ['town', 'plains'], ['town', 'forest'], ['town', 'snowpass'],
-  ['meadow', 'coast'], ['meadow', 'farm'], ['meadow', 'elderwood'], ['plains', 'ruins'], ['plains', 'graveyard'],
+  ['meadow', 'coast'], ['meadow', 'farm'], ['plains', 'ruins'], ['plains', 'graveyard'],
   ['forest', 'farm'], ['forest', 'graveyard'], ['forest', 'mine'], ['coast', 'swamp'], ['coast', 'marsh'], ['farm', 'marsh'], ['farm', 'mansion'],
   ['graveyard', 'canyon'], ['ruins', 'desert'], ['ruins', 'canyon'], ['swamp', 'jungle'], ['marsh', 'sunken'], ['jungle', 'jungle2'], ['sunken', 'jungle2'],
   ['mine', 'clockwork'], ['mine', 'mansion'], ['mine', 'mine2'], ['mansion', 'graveyard2'], ['mine2', 'graveyard2'], ['mine2', 'clock2'], ['clockwork', 'clock2'],

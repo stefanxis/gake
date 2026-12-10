@@ -52,15 +52,18 @@ C.applyStatus = function (t, type, src, dmg) {
   else if (type === 'poison') { const p = s.poison || { t: 0, dps: 0, src, acc: 0, n: 0 }; p.n = Math.min(5, p.n + 1); p.t = 5; p.dps = Math.max(p.dps, dmg * 0.1) ; s.poison = p; }
   else if (type === 'curse') s.curse = { t: 8 };
   else if (type === 'slow') s.slow = { t: 2.5, p: 0.45 };
+  else if (type === 'bleed') s.bleed = { t: 4, dps: Math.max(1, dmg * 0.28), src, acc: 0 };
+  else if (type === 'root') { if (t.kind === 'boss') s.slow = { t: 1.6, p: 0.6 }; else s.slow = { t: 2.2, p: 0.97, root: true }; }
+  else if (type === 'mark') s.mark = { t: 8, amp: 0.3 };
 };
 C.updateStatus = function (e, dt) {
   const s = e.status; if (e.frzImm > 0) e.frzImm -= dt; if (e.stun > 0) e.stun -= dt;
-  for (const k of ['burn', 'poison']) {
+  for (const k of ['burn', 'poison', 'bleed']) {
     const x = s[k]; if (!x) continue; x.t -= dt; x.acc += dt * x.dps * (k === 'poison' ? x.n : 1);
-    if (x.acc >= 1 && !e.dead) { const d = Math.floor(x.acc); x.acc -= d; if (e.kind === 'dummy') { C.dummyLog(e, d); } else { e.hp -= d; e.flash = 0.05; C.text(e.x, e.y - e.r - 2, String(d), k === 'burn' ? D.ELE_COLOR.fire : D.ELE_COLOR.poison); if (e.hp <= 0) C.die(e, x.src || null, {}); } }
+    if (x.acc >= 1 && !e.dead) { const d = Math.floor(x.acc); x.acc -= d; if (e.kind === 'dummy') { C.dummyLog(e, d); } else { e.hp -= d; e.flash = 0.05; C.text(e.x, e.y - e.r - 2, String(d), k === 'burn' ? D.ELE_COLOR.fire : k === 'bleed' ? '#d8334a' : D.ELE_COLOR.poison); if (e.hp <= 0) C.die(e, x.src || null, {}); } }
     if (x.t <= 0) delete s[k];
   }
-  for (const k of ['freeze', 'shock', 'curse', 'slow']) if (s[k]) { s[k].t -= dt; if (s[k].t <= 0) delete s[k]; }
+  for (const k of ['freeze', 'shock', 'curse', 'slow', 'mark']) if (s[k]) { s[k].t -= dt; if (s[k].t <= 0) delete s[k]; }
 };
 C.speedMul = e => { let m = 1; const s = e.status; if (s.slow) m *= 1 - s.slow.p; if (e.broken > 0) m *= 0; return m; };
 C.canAct = e => !(e.status.freeze || e.stun > 0 || e.stagger > 0 || e.dead);
@@ -79,6 +82,7 @@ C.heal = function (e, n) { if (e.dead) return; n = Math.min(n, e.maxHp - e.hp); 
 
 C.hit = function (att, tgt, o) {
   if (tgt.dead || tgt.nohit) return 0;
+  if (C.skPre && C.skPre(att, tgt, o)) return 0;
   if (tgt.iframes > 0) {
     if (tgt.kind === 'player' && !o.dot && tgt.dodgeAge < 0.14 && !tgt.perfDone) {
       tgt.perfDone = true; tgt.perf = 3; G.slow = 0.7; tgt.dodgeCd = 0; tgt.mp = Math.min(tgt.st.maxMp, tgt.mp + 8);
@@ -99,7 +103,7 @@ C.hit = function (att, tgt, o) {
   if (tgt.status.curse) d *= 1.15;
   if (tgt.status.shock && ele !== 'phys') d *= 1.1;
   let crit = false;
-  if (!o.noCrit && Math.random() * 100 < (ast.crit || 0)) { crit = true; d *= (ast.critDmg || 150) / 100; }
+  if (!o.noCrit && (o.forceCrit || Math.random() * 100 < (ast.crit || 0))) { crit = true; d *= (ast.critDmg || 150) / 100; }
   const def = (o.mag ? tst.mdef : tst.def) || 0;
   d *= 1 - def / (def + 80 + (ast.lv || 1) * 10);
   let rs = (ele === 'phys' || ele === 'poison') ? 0 : Math.min(75, tst['res' + cap(ele)] || 0); d *= 1 - rs / 100;
@@ -112,6 +116,7 @@ C.hit = function (att, tgt, o) {
   else if (ele === 'lightning' && ts.burn) { delete ts.burn; reaction = 'overload'; }
   if (tgt.guardOn && !tgt.act && !o.dot) { const a = Math.atan2(att.y - tgt.y, att.x - tgt.x); if (Math.abs(U.angDiff(tgt.face, a)) < 1.1) { d *= 0.4; C.text(tgt.x, tgt.y - tgt.r - 6, SB.t('guard'), '#aaa'); C.burst(tgt.x, tgt.y, '#ccc', 4, 40); } }
   if (tgt.broken > 0) d *= 1.25;
+  if (C.skMul) d *= C.skMul(att, tgt, o);
   if (tgt.kind === 'player' && tst.fx && tst.fx.has('warding')) d *= 0.92;
   d = Math.max(1, Math.round(d));
   if (SB.GM) SB.GM.onHit(att, tgt, d, o, crit, ele); // GM hit log
@@ -122,11 +127,13 @@ C.hit = function (att, tgt, o) {
   if (tgt.kind === 'player') { G.recall = 0; tgt.lastHurt = G.time; C.shake(2.5); if (SB.settings.flash) G.flashT = 0.18; if (o.stag) { tgt.stagger = 0.35; tgt.act = null; } }
   const tc = tgt.kind === 'player' || tgt.kind === 'merc' ? '#ff6b6b' : crit ? '#ffd23f' : (D.ELE_COLOR[ele] || '#fff');
   C.text(tgt.x, tgt.y - tgt.r - 2, (crit ? '' : '') + String(d), tc, crit);
+  if (C.skPost) C.skPost(att, tgt, o, d);
   if (reaction) { C.text(tgt.x, tgt.y - tgt.r - 12, SB.t('re_' + reaction), '#ffb86b', true); if (isPl) stat('reactions'); C.burst(tgt.x, tgt.y, '#ffb86b', 10, 70);
     if (reaction === 'overload') C.aoe(att, tgt.x, tgt.y, 30, { mul: o.mul * 0.6, ele: 'lightning', mag: true, noReact: true }, tgt); }
   SB.FX.onHit(att, tgt, ele, crit, reaction, d, o && o.sk);
   if (isPl) { C.stop(crit ? 0.06 : 0.03); C.shake(crit ? 2 : 1); }
-  if (o.kb && !tgt.noKb) { const f = tgt.kind === 'boss' ? 0.08 : (tgt.poiseMax ? Math.max(0.3, 1 - tgt.poiseMax / 400) : 1); const a = Math.atan2(tgt.y - att.y, tgt.x - att.x); tgt.kx += Math.cos(a) * o.kb * 6 * f; tgt.ky += Math.sin(a) * o.kb * 6 * f; }
+  if (o.stun && tgt.kind !== 'player') { if (tgt.kind === 'boss') { tgt.poise -= 40 * o.stun; } else { tgt.stun = Math.max(tgt.stun || 0, o.stun); tgt.act = null; } }
+  if (o.kb && !tgt.noKb) { const f = tgt.kind === 'boss' ? 0.08 : (tgt.poiseMax ? Math.max(0.3, 1 - tgt.poiseMax / 400) : 1); const src = o.from || att; const a = Math.atan2(tgt.y - src.y, tgt.x - src.x); tgt.kx += Math.cos(a) * o.kb * 6 * f; tgt.ky += Math.sin(a) * o.kb * 6 * f; }
   if (tgt.poiseMax && tgt.kind !== 'player') {
     tgt.poise -= (d * 0.6 + 8) * (o.poise || 1) * (o.stag ? 3 : 1);
     if (tgt.poise <= 0) {
@@ -249,7 +256,7 @@ C.pickup = function (l) {
 /* ---------- projectiles & telegraphs ---------- */
 C.shoot = function (att, x, y, ang, o, pr) {
   pr = pr || {};
-  G.proj.push({ x, y, vx: Math.cos(ang) * (pr.speed || 150), vy: Math.sin(ang) * (pr.speed || 150), r: pr.r || 3, life: pr.life || 1.2, team: att.team, own: att, o, pierce: pr.pierce || 0, hit: new Set(), explode: pr.explode || 0, col: pr.col || '#fff', kind: pr.kind || 'orb', ang });
+  G.proj.push({ x, y, vx: Math.cos(ang) * (pr.speed || 150), vy: Math.sin(ang) * (pr.speed || 150), r: pr.r || 3, life: pr.life || 1.2, team: att.team, own: att, o, pierce: pr.pierce || 0, hit: new Set(), explode: pr.explode || 0, col: pr.col || '#fff', kind: pr.kind || 'orb', ang }); if (pr.ext) Object.assign(G.proj[G.proj.length - 1], pr.ext); return G.proj[G.proj.length - 1];
 };
 C.tele = function (own, shape, x, y, r, t, o, extra) {
   G.tele.push(Object.assign({ shape, x, y, r, t, dur: t, own, team: own.team, o, arc: 90, ang: 0, ticks: 1, gap: 0.3, ok: true }, extra || {}));
@@ -276,24 +283,32 @@ C.updateProj = function (dt) {
     const p = G.proj[i]; p.life -= dt;
     const steps = 2;
     let dead = p.life <= 0;
+    if (p.upd && !dead) p.upd(p, dt);
     for (let s = 0; s < steps && !dead; s++) {
       p.x += p.vx * dt / steps; p.y += p.vy * dt / steps;
-      if (SB.solidAt(G.map, p.x, p.y)) { dead = true; break; }
+      if (SB.solidAt(G.map, p.x, p.y)) { if (p.bounce > 0 && C.projBounce(p, dt / steps)) { p.bounce--; p.hit.clear(); } else { dead = true; break; } }
       for (const e of G.ents) {
         if (e.dead || e.team === p.team || e.nohit || p.hit.has(e)) continue;
         if (Math.hypot(e.x - p.x, e.y - p.y) <= e.r + p.r) {
           p.hit.add(e);
           if (p.explode) { dead = true; break; }
           C.hit(p.own, e, p.o);
+          if (p.after && p.after(p, e)) { dead = true; break; }
           if (p.pierce-- <= 0) { dead = true; break; }
         }
       }
     }
     if (dead) {
+      if (p.onEnd) { try { p.onEnd(p); } catch (er) { console.error(er); } }
       if (p.explode) { C.fxRing(p.x, p.y, p.explode, D.ELE_COLOR[p.o.ele] || '#fa5', 0.3); SB.FX.explode(p); C.aoe(p.own, p.x, p.y, p.explode, p.o); C.shake(1.5); }
       G.proj.splice(i, 1);
     }
   }
+};
+C.projBounce = function (p, dt) { // reflect off the wall that was hit (axis test), returns false when stuck in a corner
+  const ox = p.x - p.vx * dt, oy = p.y - p.vy * dt; let hx = SB.solidAt(G.map, p.x, oy), hy = SB.solidAt(G.map, ox, p.y);
+  if (!hx && !hy) { p.vx = -p.vx; p.vy = -p.vy; } else { if (hx) p.vx = -p.vx; if (hy) p.vy = -p.vy; }
+  p.x = ox; p.y = oy; p.ang = Math.atan2(p.vy, p.vx); return !SB.solidAt(G.map, p.x + p.vx * dt, p.y + p.vy * dt) || (p.vx = -p.vx, p.vy = -p.vy, p.ang = Math.atan2(p.vy, p.vx), true);
 };
 C.updateTele = function (dt) {
   for (let i = G.tele.length - 1; i >= 0; i--) {
@@ -307,9 +322,11 @@ C.updateTele = function (dt) {
 };
 
 /* ---------- skills ---------- */
+C.ADDK = new Set(['n', 'pierce', 'hits', 'bounce', 'ticks', 'cnt']);
 C.skillParams = function (def, lv) {
   const q = Object.assign({}, def);
-  if (lv >= 3 && def.mod) for (const k in def.mod) { if (k === 'n' || k === 'pierce') q[k] = (q[k] || 0) + def.mod[k]; else if (typeof q[k] === 'number') q[k] *= def.mod[k]; }
+  if (lv >= 3 && def.mod) for (const k in def.mod) { if (C.ADDK.has(k)) q[k] = (q[k] || 0) + def.mod[k]; else if (typeof q[k] === 'number') q[k] *= def.mod[k]; }
+  q.rank = lv; q.pw = 1 + 0.1 * (lv - 1);
   q.mulL = q.mul ? q.mul * (1 + 0.15 * (lv - 1)) : 0;
   return q;
 };
@@ -317,7 +334,7 @@ C.skillCd = function (a, def, lv) { return def.cd * (1 - 0.04 * (lv - 1)) * (1 -
 C.execSkill = function (a, id, lv, ang, tx, ty) {
   const def = D.SKILLS[id], q = C.skillParams(def, lv);
   const mag = !!def.mag, bm = a.kind === 'player' ? SB.Game.consumeBonus(a) : 1;
-  const o = { mul: q.mulL, ele: def.ele || 'phys', mag, hyb: !def.cls && !def.mag, status: def.status, kb: def.kb || 0, stag: def.stag, heal: def.heal, healKill: def.healKill, goldKill: def.goldKill, bm, sk: id };
+  const o = { mul: q.mulL, ele: def.ele || 'phys', mag, hyb: !def.cls && !def.mag, status: def.status, sc: def.sc, stun: def.stun, kb: def.kb || 0, stag: def.stag, heal: def.heal, healKill: def.healKill, goldKill: def.goldKill, bm, sk: id };
   if (def.status === 'curse') o.mul = q.mulL;
   const col = D.ELE_COLOR[o.ele] || '#fff';
   switch (q.kind) {
@@ -364,8 +381,9 @@ C.execSkill = function (a, id, lv, ang, tx, ty) {
       break;
     }
     case 'buff': {
-      if (a.kind === 'player') SB.Game.addTBuff(id, q.buff, q.dur); C.fxRing(a.x, a.y, 22, '#ffd23f', 0.5); SB.FX.cast(a, id, q, ang); break;
+      if (a.kind === 'player') { const bf = {}; for (const k in q.buff) bf[k] = q.buff[k] * q.pw; SB.Game.addTBuff(id, bf, q.dur); } C.fxRing(a.x, a.y, 22, '#ffd23f', 0.5); SB.FX.cast(a, id, q, ang); break;
     }
+    default: { const f = C.SKX && C.SKX[q.kind]; if (f) f(a, id, q, o, ang, tx, ty, def); }
   }
 };
 
