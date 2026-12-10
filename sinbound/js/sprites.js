@@ -106,7 +106,7 @@ function humPose(P, S, k) {
 }
 /* style S: sc, legs, boots, arm, glove, torso, skin, hair, tw, th, hr, robe, atk, back(f,J), mid(f,J), head(f,J), front(f,J), nolegs */
 function rig(f, P, S) {
-  const k = S.sc || 1, o = humPose(P, S, k); if (S.pose) S.pose(o, P, k); o.lean += (S.lean0 || 0) * k; const leg = 3.6 * k, tw = (S.tw || 1) * k, th = 6.3 * k * (S.th || 1), hr = 3.3 * k * (S.hr || 1);
+  const k = S.sc || 1, o = humPose(P, S, k); if (S.pose) S.pose(o, P, k); o.lean += (S.lean0 || 0) * k; const leg = 3.6 * k, tw = 3.1 * (S.tw || 1) * k, th = 6.3 * k * (S.th || 1), hr = 3.3 * k * (S.hr || 1);
   const hipY = -(2 * leg * .96 + 1.3 * k) + o.dy * (o.dy < 0 ? 1 : 1), hipX = S.hipx || 0;
   const shY = hipY - th, lean = o.lean, shX = lean + .7 * k, shbX = lean - 1.6 * k;
   const J = { k, P, o, hipX, hipY, shX, shY, shbX, th, tw, hr, S, w: sin(TAU * P.u), w2: sin(TAU * P.u * 2 + 1), hcx: lean + 1.1 * k + (S.hdx || 0), hcy: shY - hr * .8 + (S.hdy || 0) };
@@ -189,7 +189,7 @@ function post(fr, D, st, i, n) {
   if (st === 'hurt') return xf(fr, { lean: [-2.5, -1.4][i], sq: [.96, .98][i] }, H);
   if (st === 'dodge' && D.dodge) return [xf(fr, { lean: 3, sq: .82 }, H), xf(fr, { lean: 5, sq: .62, flip: 1 }, H), xf(fr, { lean: 2, sq: .9 }, H)][i];
   if (st !== 'death') return fr;
-  if (m === 'fall') { if (i < 4) return xf(fr, [{ lean: -2.5 }, { lean: -5, sq: .96 }, { lean: -9, sq: .86, dy: 1 }, { lean: -11, sq: .7, dy: 2 }][i], H); fr = xf(fr, { rot: 1 }, H); if (i === 5) { dim(fr, .22); fr = xf(fr, { dy: 1 }, H); } return fr; }
+  if (m === 'fall') { if (i < 4) return xf(fr, [{ lean: -2.5 }, { lean: -5, sq: .96 }, { lean: -6, sq: .86, dy: 1, dx: 1 }, { lean: -8, sq: .7, dy: 2, dx: 2 }][i], H); fr = xf(fr, { rot: 1 }, H); if (i === 5) { dim(fr, .22); fr = xf(fr, { dy: 1 }, H); } return fr; }
   if (m === 'pile') { if (i < 2) return xf(fr, { lean: [-2.5, -4][i], sq: [1, .95][i] }, H); fr = scatter(fr, [0, 0, .3, .6, .85, 1][i], H, 3); if (i === 5) dim(fr, .3); return fr; }
   if (m === 'crumble') { if (i < 3) return xf(fr, [{ lean: -1.5 }, { lean: -3, sq: .93 }, { lean: -5, sq: .8 }][i], H); fr = xf(fr, { lean: -6, sq: [1, 1, 1, .72, .6, .5][i] }, H); fr = scatter(fr, [0, 0, 0, .35, .75, 1][i], H, 5); if (i === 5) dim(fr, .35); return fr; }
   if (m === 'fade') { fr = dissolve(fr, [0, .12, .3, .5, .72, .93][i], D.rise || 10, 7); return i < 2 ? xf(fr, { lean: -2 }, H) : fr; }
@@ -211,10 +211,12 @@ function renderFrame(D, st, i, n) {
   const P = { s: ps, i: pi, n: pn, u: LOOP[st] ? i / n : i / max(1, n - 1), k: D.key, st, di: i, D };
   if (st === 'death' && D.deathPose) P.s = D.deathPose;
   D.draw(fr, P);
-  const out = post(fr, D, st, i, n); out.outline(); return out;
+  const out0 = D.lift ? xf(fr, { dy: -D.lift(P) }, D.H) : fr;
+  const out = post(out0, D, st, i, n); out.outline(); return out;
 }
 function bakeKey(key) {
   const D = DEFS[key]; if (!D || D.sheet) return D;
+  const f0 = renderFrame(D, 'idle', 0, 4); let tp = 1e9; for (let i = 0; i < f0.d.length; i++) if (f0.d[i]) tp = min(tp, floor(i / f0.w)); D.H = max(10, D.anchor[1] - tp);
   const [cw, ch] = D.cell, cols = 6, cv = mkCanvas(cols * cw, ORDER.length * ch), cx = cv.getContext('2d'), cw2 = mkCanvas(cols * cw, ORDER.length * ch), cx2 = cw2.getContext('2d');
   D.counts = {}; let top = 1e9, bot = -1e9, lx = 1e9, rx = -1e9, hand = null;
   ORDER.forEach((st, row) => {
@@ -488,7 +490,7 @@ const NP = {
     torsoDeco(f, J) { belt(f, J, '#c9a227'); f.rect(round(J.shX - 3), round(J.shY + 1), 2, 7, '#c9a227'); f.px(J.shX + .3, J.shY + 3, '#7de0ff'); },
     head(f, J) { face(f, J, { eye: '#2a2430' }); const hx = J.hcx, hy = J.hcy, hr = J.hr, u = J.P.u * TAU; f.px(hx + hr * .5, hy - 1.4, '#8a6a3a'); for (let i = 0; i < 12; i++) f.px(hx - 5 + i, hy - hr - 4 + (abs(i - 5.5) > 4.4 ? 1 : 0) + (i % 11 === 0 ? 1 : 0), (i + round(J.P.u * 4)) % 3 ? '#fff6b0' : '#ffd36a'); for (let i = 0; i < 3; i++) f.px(J.shX - 6 + cos(u + i * 2.1) * 3.4, J.hipY - 4 + sin(u * 2 + i * 2.1) * 6, '#c8f0ff'); } }; }
 };
-for (const id of ['vendor', 'smith', 'stash', 'portal', 'guild', 'merc', 'arena', 'quest', 'rewards', 'awaken']) ROW('npc_' + id, { dodge: false, alias: { dodge: 'idle' }, draw: (f, P) => rig(f, P, NP[id]()) });
+for (const id of ['vendor', 'smith', 'stash', 'portal', 'guild', 'merc', 'arena', 'quest', 'rewards', 'awaken']) ROW('npc_' + id, { dodge: false, alias: { dodge: 'idle', cast: 'idle' }, draw: (f, P) => rig(f, P, NP[id]()) });
 ROW('dummy', { dodge: false, alias: { attack: 'idle', cast: 'idle', dodge: 'idle', walk: 'idle' }, death: 'pile', sh: [8, 2.6], draw(f, P) {
   const hit = P.s === 'hurt' ? [1, .5][P.i] : 0, u = P.u * TAU, sw = P.s === 'idle' ? sin(u) * .4 : 0;
   const lean = -hit * 3 + sw, X = y => lean * (-y) / 18;
@@ -500,6 +502,255 @@ ROW('dummy', { dodge: false, alias: { attack: 'idle', cast: 'idle', dodge: 'idle
   f.ell(X(-17) + .5, -19, 3.4, 3.2, '#b8945a', true); f.rect(round(X(-17) - 1), -21, 3, 1, '#d9c08a'); f.px(X(-17) + 1, -18, '#2a1a12'); f.px(X(-17) + 2, -17, '#2a1a12');
 } });
 
-/*@@ENEMIES@@*/
-/*@@BOSSES@@*/
+
+/* =========================== enemies =========================== */
+const EP = (k, fb) => { const e = DATA().ENEMIES; return e && e[k] && e[k].pal || fb; };
+const BP = (k, fb) => { const e = DATA().BOSSES; return e && e[k] && e[k].pal || fb; };
+const AC = P => P.s === 'attack' ? [-.5, -1, 1, .55, .1][P.i] : P.s === 'cast' ? [-.3, .5, 1, .4][P.i] : 0;
+const BR = P => P.s === 'idle' ? [0, .5, 1, .5][P.i] : 0;
+function eye(f, x, y, col, k) { k = k || 1; f.rect(round(x), round(y), max(1, round(k)), max(1, round(k)), RP(col)[4]); }
+function flame(f, x, y, h, u, cols, seed) { // little animated flame tuft rising from (x,y)
+  for (let j = 0; j < h; j++) { const w = h - j > 2 ? 1 : 0, sw = round(sin(u * TAU + seed + j * .8) * (j > 1 ? 1 : 0)); f.px(x + sw, y - j, cols[min(cols.length - 1, floor(j / h * cols.length))]); if (w) { f.px(x + sw - 1, y - j, cols[0]); } }
+}
+/* scalloped bat wing: shoulder (sx,sy), flap w (radians above horizontal-back), length L; mem membrane, bn bone colour */
+function batWing(f, sx, sy, w, L, mem, bn, dk) {
+  const lens = [1, .93, .8, .6], angs = [0, -.42, -.84, -1.22], tip = [], pts = [sx, sy];
+  for (let i = 0; i < 4; i++) { const a = PI + w + angs[i] * (1 - w * .12); tip[i] = [sx + cos(a) * L * lens[i], sy + sin(a) * L * lens[i]]; }
+  for (let i = 0; i < 4; i++) { pts.push(tip[i][0], tip[i][1]); if (i < 3) pts.push((tip[i][0] + tip[i + 1][0]) / 2 * .8 + sx * .2, (tip[i][1] + tip[i + 1][1]) / 2 * .8 + sy * .2 + .8); }
+  pts.push(sx - 1, sy + 4); f.poly(pts, RP(mem, dk), true);
+  for (let i = 0; i < 4; i++) f.line(sx, sy, tip[i][0], tip[i][1], RP(bn, dk)[i ? 2 : 3]);
+}
+function styleImp() {
+  const [A, B, C] = EP('ash_imp', ['#c0392b', '#7b241c', '#f5b041']);
+  return {
+    sc: .64, hr: 1.5, tw: .85, skin: '#d4452f', legs: A, boots: '#2a0e0a', arm: '#d4452f', arm2: A, glove: '#f0b040', torso: '#d4452f', al: 1.3, ar: 1.35, lr: 1.55, lean0: 1.5,
+    back(f, J) {
+      const u = J.P.u, fl = (J.P.s === 'attack' ? [.3, .9, -.3, .1, .5][J.P.i] : sin(TAU * u)) , x = J.shbX + 1, y = J.shY + 1;
+      batWing(f, x - 1, y, .75 + fl * .65, 11.5, '#6a1a2a', '#e8c0a0', .25); batWing(f, x + 1, y + 1, .55 + fl * .65, 13, '#8a2230', '#f0d0b0', 0);
+      const t = sin(TAU * u + 1) * 1.5, tx = J.hipX - 3; f.bone(tx, J.hipY + 1, tx - 4, J.hipY + 2 + t * .5, .8, B, true); f.bone(tx - 4, J.hipY + 2 + t * .5, tx - 7.5, J.hipY - 1 + t, .8, B, true); f.poly([tx - 8, J.hipY - 2 + t, tx - 10.5, J.hipY - 2.5 + t, tx - 8.4, J.hipY - 4.8 + t], C, true);
+    },
+    torsoDeco(f, J) { f.ell(J.shX + .6, J.hipY - 1.6, 1.9, 2.4, RP(C, .15), false); },
+    head(f, J) {
+      const hx = J.hcx, hy = J.hcy, hr = J.hr; f.bone(hx - 1.2, hy - hr + 1, hx - 3.2, hy - hr - 2, .8, '#e8dcc0', true); f.bone(hx - 3.2, hy - hr - 2, hx - 5.6, hy - hr - 2.6, .6, '#cfc2a0', true); f.bone(hx + .8, hy - hr + 1, hx + 1.6, hy - hr - 2.2, .8, '#e8dcc0', true); f.bone(hx + 1.6, hy - hr - 2.2, hx - .4, hy - hr - 3.8, .6, '#cfc2a0', true);
+      f.ell(hx, hy, hr, hr * .9, A, true); f.ell(hx + hr * .6, hy + 1.1, 1.8, 1.4, RP(A, .0), false);
+      f.rect(round(hx + .6), round(hy - 1.8), 4, 1, '#2a0a0a'); eye(f, hx + 1, hy - .9, C, 1.6); eye(f, hx + 3.2, hy - .9, C, 1.6); f.px(hx - 2.8, hy - .2, '#d4452f'); f.px(hx - 3.6, hy - 1.2, '#d4452f');
+      f.px(hx + 1.6, hy + 1.6, '#f4ecd8'); f.px(hx + 3.2, hy + 1.6, '#f4ecd8'); f.px(hx + 4.3, hy + .2, RP(B)[0]);
+    },
+    front(f, J) { if (J.P.s === 'cast') { const x = J.hf[0] + 2, y = J.hf[1] - 3, p = J.P.i; f.ell(x, y, 2 + p * .3, 2 + p * .3, RP(C), true); f.px(x, y, '#fff'); } else if (J.P.s === 'idle') { f.px(J.hf[0] + 1, J.hf[1] - 2 - J.P.i % 2, C); } }
+  };
+}
+function styleArcher2() {
+  const [A, B] = EP('bone_archer', ['#d5d0c0', '#8a8574', '#222']);
+  return {
+    sc: .8, atk: 'bow', hr: 1.0, tw: .8, skin: A, legs: A, boots: B, arm: A, arm2: A, glove: A, torso: A, ar: 1.05, lr: 1.15, al: 1.05,
+    back(f, J) { f.box(J.shbX - 4, J.shY - .5, 3, 6, '#5a3c22', true); for (let i = 0; i < 3; i++) { f.px(J.shbX - 3.5 + i, J.shY - 2, RP(A)[3]); f.px(J.shbX - 3.5 + i, J.shY - 1, '#b02a2a'); } },
+    torsoDeco(f, J) { const y0 = round(J.shY + 1.4); for (let i = 0; i < 3; i++) f.rect(round(J.shX - 2.4), y0 + i * 2, 5, 1, RP(B)[0]); f.rect(round(J.shX - .5), round(J.shY + 1), 1, 7, RP(B)[1]); f.poly([J.hipX - 3, J.hipY, J.hipX + 3, J.hipY, J.hipX + 3.4, J.hipY + 4, J.hipX + .5, J.hipY + 5.4, J.hipX - 3, J.hipY + 3.5], '#5a3a3a', true); },
+    head(f, J) { const hx = J.hcx, hy = J.hcy, hr = J.hr; f.ell(hx, hy - .3, hr * .98, hr * .9, A, true); f.box(hx - 1.2, hy + 1.6, 4.4, 2.2, RP(A, .1), true); f.rect(round(hx + 1), round(hy - 1.4), 2, 2, '#14101a'); f.rect(round(hx + 1.6), round(hy - .6), 1, 1, '#d33'); f.rect(round(hx - 2), round(hy - 1.4), 1, 2, '#14101a'); f.px(hx + 1, hy + 2.8, '#14101a'); f.px(hx + 2.5, hy + 2.8, '#14101a'); },
+    front(f, J) {
+      const s = J.P.s, i = J.P.i, bx = J.hf[0] + 1, by = J.hf[1], pull = s === 'attack' ? [.6, 1, 1, 0, 0][i] : 0, px = pull ? J.hb[0] : bx - 1;
+      for (let y = -7; y <= 7; y++) f.px(bx + 1.8 * (1 - (y * y) / 49), by + y, abs(y) > 5 ? '#6a4a2a' : '#a0703a'); f.line(bx, by - 7, px, pull ? J.hb[1] : by, '#e0d8c0'); f.line(px, pull ? J.hb[1] : by, bx, by + 7, '#e0d8c0');
+      if (s === 'attack' && i < 3) { f.line(px, J.hb[1], bx + 6, by, '#c9b080'); f.px(bx + 7, by, '#d0d0d8'); f.px(px, J.hb[1] - 1, '#b02a2a'); }
+    }
+  };
+}
+function drawHound(f, P) {
+  const [A, B, C] = EP('cinder_hound', ['#8e5a2b', '#4a2d12', '#ff8c42']), s = P.s, u = P.u, wk = s === 'walk', at = AC(P), hurt = s === 'hurt';
+  const lunge = at > 0 ? at * 4.5 : at * 2.5, dy = (s === 'idle' ? -BR(P) * .5 : 0) + (wk ? -abs(sin(TAU * u * 2)) * 1.2 : 0) + (at < 0 ? 1.5 * -at : 0) - (hurt ? -1 : 0);
+  const bx = lunge - 1, by = -8.5 + dy, open = s === 'attack' ? [0, 0, 1, .7, .1][P.i] : s === 'cast' ? [0, .5, 1, .5][P.i] : 0;
+  const leg = (hx, hy, ph, dk, front) => { let fx = hx + (front ? 2 : -1), fy = -1; if (wk) { const v = (u + ph) % 1; if (v < .5) fx += 3.2 - 6.4 * v / .5; else { fx += -3.2 + 6.4 * (v - .5) / .5; fy -= 3 * sin(PI * (v - .5) / .5); } } else if (at) { fx += front ? at * 2.4 : -at * 1.4; if (front && at > .5) fy -= 1.5; }
+    const L = ik(hx, hy, fx, fy, 4.1, 4.3, front ? 1 : -1); f.bone(hx, hy, L[0], L[1], 1.45, RP(A, dk), true); f.bone(L[0], L[1], fx, fy, 1.05, RP(B, dk + .0), true); f.ell(fx + 1, fy + .1, 1.8, 1, RP(B, dk), true); };
+  const tail = sin(TAU * u + 1) * (wk ? 1.8 : 1), tl = at < 0 ? 0 : 1;
+  leg(bx + 4.5, by + 2, .5, .35, true); leg(bx - 5, by + 2, 0, .35, false);
+  f.bone(bx - 7, by - 1, bx - 10.5, by - 4 + tail * .5, 1.2, A, true); f.bone(bx - 10.5, by - 4 + tail * .5, bx - 12, by - 8 + tail, .9, B, true); flame(f, bx - 12, by - 8 + tail, 4, u, [RP(C)[2], RP(C)[3], RP(C)[4]], 1);
+  f.ell(bx - 4.8, by, 4.3, 4.1, A, true); f.ell(bx + 3, by - .6, 4.4, 4.4, RP(A), true); f.ell(bx - 1, by, 7.4, 3.6, A, false); f.ell(bx + 1, by + 2.1, 4.6, 1.6, RP('#b88a58'), false);
+  f.poly([bx - 5, by - 3, bx + 1, by - 4.2, bx + 5, by - 3, bx + 5, by - .4, bx - 1, by + .6], RP(B), false);
+  for (let i = 0; i < 6; i++) { const x = bx - 6 + i * 2.2, r = hash(i, P.i * 3 + (wk ? 7 : 0), 4); flame(f, round(x), round(by - 4.6 + (i < 1 ? 1 : 0)), 3 + (r > .5 ? 1 : 0) + (s === 'attack' && at > 0 ? 1 : 0), u + i * .17, [RP(C)[1], RP(C)[2], RP(C)[3], RP(C)[4]], i); }
+  f.rect(round(bx - 2), round(by), 2, 1, C); f.rect(round(bx - 6), round(by + 1), 1, 1, C); f.rect(round(bx + 1), round(by + 1), 1, 1, C);
+  leg(bx + 1.5, by + 2.4, 0, 0, true); leg(bx - 7.5, by + 2.4, .5, 0, false);
+  const hx = bx + 8.8, hy = by - 2.4 + (at < 0 ? at * -.8 : 0);
+  f.poly([hx - 1.5, hy - 2.5, hx - 2.6, hy - 6.4, hx + .8, hy - 3.2], RP(B), true);
+  f.bone(hx - 1, hy + 2.4, hx + 3.2 + open, hy + 2.8 + open * 3, 1.2, RP(B, .1), true);
+  f.ell(hx, hy, 3.7, 3.5, A, true); f.bone(hx + 1.6, hy + .9, hx + 4.8, hy + 1.3, 1.6, RP('#b88a58'), true); f.px(hx + 6.2, hy + .5, '#120a0a'); f.px(hx + 6.2, hy + 1.3, '#120a0a');
+  f.poly([hx - 1.6, hy - 2.2, hx - 3.2, hy - 5.8, hx + .6, hy - 3], RP(A), true);
+  if (open > .3) { f.px(hx + 5, hy + 2.4 + open * .5, '#f4ecd8'); f.px(hx + 3, hy + 2.4 + open, '#f4ecd8'); f.rect(round(hx + 2), round(hy + 2.2), 3, 1 + round(open * 2), '#4a0a0a'); f.px(hx + 4, hy + 3, C); }
+  eye(f, hx + 1.8, hy - 1.3, C, 1); f.px(hx + 2.8, hy - 1.3, RP(C)[2]);
+}
+function styleOgre() {
+  const [A, B, C] = EP('mire_ogre', ['#6b8e4e', '#3d5429', '#c9b458']);
+  return {
+    sc: 1.3, atk: 'slam', tw: 1.4, th: 1.1, hr: .72, hdy: 2.4, hdx: 1.2, lean0: 2.2, skin: A, legs: RP(B)[2] && '#4e6a38', boots: '#2a2a1c', arm: A, arm2: '#5c7c40', glove: A, torso: A, ar: 1.75, lr: 1.9, al: 1.05,
+    pose(o, P, k) { if (P.s === 'idle') { o.hF[1] += 1.5; o.hB[1] += 1.5; } },
+    back(f, J) { for (let i = 0; i < 3; i++) f.px(J.shbX - 3 + i * 2, J.shY - 1 + i, C); },
+    torsoDeco(f, J) {
+      f.ell(J.shX + 1.2, J.hipY - 1.5, 4.2, 4.2, RP(A), false); f.ell(J.shX + 1, J.hipY - 1.5, 2.6, 2.6, RP('#8aa866'), false); f.px(J.shX, J.hipY - 1, RP(B)[0]);
+      f.poly([J.hipX - 4.6, J.hipY, J.hipX + 4.8, J.hipY - .4, J.hipX + 4, J.hipY + 6, J.hipX + 1, J.hipY + 4.4, J.hipX - 1.5, J.hipY + 6.4, J.hipX - 4.6, J.hipY + 4.4], '#6a4a2c', true); belt(f, J, '#2a1a12', '#c9b458');
+      for (const [x, y] of [[-3, 2], [2, 3], [4, 5], [-1, 5]]) f.px(J.shX + x, J.shY + y, RP(B)[1]); f.px(J.shX - 2.4, J.shY + 3, C);
+    },
+    head(f, J) { const hx = J.hcx, hy = J.hcy, hr = J.hr; f.ell(hx, hy - .3, hr * 1.1, hr * .98, A, true); f.box(hx - 1.2, hy + 1.2, 6, 2.6, RP(A, .1), true, .8); f.poly([hx + 2.2, hy + 1.4, hx + 3, hy - 1.8, hx + 4, hy + 1.2], '#f0ead0', true); f.poly([hx + 5, hy + 1.4, hx + 5.6, hy - 1.4, hx + 6.6, hy + 1.2], '#f0ead0', true); f.rect(round(hx + 1), round(hy - 2), 4, 1, RP(B)[0]); eye(f, hx + 2, hy - 1, C, 1); eye(f, hx + 4, hy - 1, C, 1); f.rect(round(hx - 2.5), round(hy - hr - 1), 1, 1, RP(B)[0]); f.px(hx - 1, hy - hr, RP(B)[1]); },
+    front(f, J) { shoulder(f, J.shX + .6, J.shY + 1.4, RP(A), 1.3, 3.1, 2.6); held(f, J.hf[0] + 1, J.hf[1], J.o.wa, 'club', 1.35); }
+  };
+}
+function drawWraith(f, P) {
+  const [A, B, C] = EP('frost_wraith', ['#85c1e9', '#2e86c1', '#ffffff']), s = P.s, u = P.u * TAU, at = AC(P), hv = 6;
+  const bob = s === 'idle' || s === 'walk' ? sin(u) * 1.2 : 0, ly = -hv + bob + (at < 0 ? -at * 1.2 : 0), lx = (at > 0 ? at * 3 : at * 1.2) - 1;
+  const cast = s === 'cast' ? [.3, .7, 1, .6][P.i] : at > 0 ? at * .7 : 0, rb = '#1d3a5e', rr = '#2f5f94';
+  const arm = (sx, dk) => { const hx = sx + 6 + cast * 2.5, hy = ly - 2 + 3.2 - cast * 8 + sin(u + sx) * .8, ex = sx + 2.6, ey = ly + 1.5 - cast * 3; f.bone(sx, ly - 4, ex, ey, 1.1, RP(rb, dk * .5), true); f.bone(ex, ey, hx, hy, .8, RP(A, dk), true); f.px(hx + 1, hy - 1, RP(A, dk)[4]); f.px(hx + 1.6, hy, RP(A, dk)[4]); f.px(hx + 1, hy + 1, RP(A, dk)[4]); return [hx, hy]; };
+  arm(lx - 1.5, .5);
+  f.poly([lx - 5, ly - 6, lx + 4, ly - 6, lx + 6, ly, lx + 4.4 + sin(u + 1) * 1.2, ly + 6, lx + 2.6, ly + 4, lx + .6 + sin(u + 2) * 1.5, ly + 8.5, lx - 1.4, ly + 4.6, lx - 3.4 + sin(u) * 1.8, ly + 7.4, lx - 4.4, ly + 2.5, lx - 7 + sin(u + 3) * 1.5, ly + 5.5, lx - 6.4, ly - 2], rb, true);
+  f.line(lx + 5, ly - 1, lx + 4, ly + 4, RP(rr)[3]); f.line(lx - 4, ly - 4, lx - 5, ly + 2, RP(rr)[3]);
+  const h = arm(lx + 3, 0);
+  const hx = lx + 1.4, hy = ly - 9.4; f.poly([hx - 3, hy - 1.5, hx - 2.2, hy - 7.6, hx - .6, hy - 3.4], RP(A), true); f.poly([hx - .8, hy - 3.4, hx + .8, hy - 9, hx + 2.4, hy - 3.2], RP(C, .1), true); f.poly([hx + 2, hy - 3, hx + 4.6, hy - 7, hx + 5, hy - 1.5], RP(A), true);
+  f.ell(hx, hy, 4.8, 4.8, rr, true); f.ell(hx + 1.7, hy + .2, 3.1, 3.5, '#060c18', true);
+  eye(f, hx + 1.5, hy - .8, C, 1.6); eye(f, hx + 3.6, hy - .8, C, 1.6); f.px(hx + 1.2, hy - 1.3, RP(A)[3]); f.line(hx + 1.6, hy + 1.8, hx + 4, hy + 1.8, RP(B)[2]);
+  if (s === 'cast') { const r = [1.2, 2, 3, 3.2][P.i]; f.ell(h[0] + 2.4, h[1] - 3.2, r, r, RP(A), true); f.px(h[0] + 2.4, h[1] - 3.6, '#fff'); }
+  for (let i = 0; i < 5; i++) f.px(lx - 8 + hash(i, P.i, 9) * 16, ly - 12 + hash(i, P.i, 2) * 20, i % 2 ? '#ffffff' : A);
+}
+function styleKnight() {
+  const [A, B, C] = EP('bone_knight', ['#c9c4b0', '#6e6a5a', '#9a2a2a']), steel = '#5a6070';
+  return {
+    sc: 1.25, atk: 'slam', tw: 1.1, hr: .85, skin: A, legs: '#4a4e5c', boots: '#2a2a32', arm: steel, arm2: '#767e90', glove: '#3a3a44', torso: steel, ar: 1.35, lr: 1.55, lean0: .8,
+    mid(f, J) { const x = J.hb[0] - 1.5, y = J.hb[1] - 1; f.poly([x - 3.4, y - 5, x + 3.6, y - 5, x + 3.6, y + 1.4, x, y + 6, x - 3.4, y + 1.4], '#4a4e5c', true); f.line(x, y - 4, x, y + 4, RP(C)[3]); f.line(x - 2, y - 1.5, x + 2, y - 1.5, RP(C)[3]); },
+    back(f, J) { const w = sway(J, 1) * .6; f.poly([J.shbX + 1, J.shY, J.shbX - 2, J.shY + .5, J.shbX - 6 - w, J.hipY + 6, J.shbX - 3, J.hipY + 7, J.shbX - 1, J.hipY + 5.5], C, true); },
+    torsoDeco(f, J) { f.rect(round(J.shX - 3), round(J.shY + 2), 6, 1, RP('#8a92a4')[3]); f.rect(round(J.shX - 3), round(J.shY + 4), 6, 1, RP(steel)[1]); belt(f, J, '#2a1a1a', '#c9a227'); f.poly([J.hipX - 3, J.hipY + 1, J.hipX + 3, J.hipY + 1, J.hipX + 2.4, J.hipY + 6, J.hipX, J.hipY + 4.6, J.hipX - 2.6, J.hipY + 6.4], C, true); },
+    head(f, J) {
+      const hx = J.hcx, hy = J.hcy, hr = J.hr, w = sway(J, 2) * .8; f.poly([hx - 1, hy - hr, hx + 1, hy - hr, hx - 3 - w, hy - hr - 3.5, hx - 7 - w * 1.5, hy - hr - 1, hx - 5, hy - hr + 2], C, true);
+      f.ell(hx, hy, hr + .5, hr, steel, true); f.rect(round(hx - 1), round(hy - 1), 6, 2, '#0a0610'); eye(f, hx + 1.6, hy - .4, '#ff5040', 1); eye(f, hx + 3.4, hy - .4, '#ff5040', 1); f.rect(round(hx + 2), round(hy + 1.2), 1, 3, RP(steel)[1]);
+      f.bone(hx - 2, hy - hr + 1, hx - 5, hy - hr - 1, 1.1, A, true); f.bone(hx - 5, hy - hr - 1, hx - 6.2, hy - hr - 4, .8, A, true); f.bone(hx + 3, hy - hr + 1, hx + 5.4, hy - hr - .6, 1.1, A, true); f.bone(hx + 5.4, hy - hr - .6, hx + 6, hy - hr - 3.6, .8, A, true);
+    },
+    front(f, J) { shoulder(f, J.shX + .2, J.shY + 1.2, RP('#8a92a4'), 1.25, 3.4, 2.7); f.px(J.shX + 2.4, J.shY - 2.2, A); f.px(J.shX + 2.8, J.shY - 3.4, A); held(f, J.hf[0] + 1, J.hf[1], J.o.wa, 'sword', 1.3, '#aab2c0'); }
+  };
+}
+function drawBat(f, P) {
+  const [A, B, C] = EP('spark_bat', ['#f4d03f', '#7d6608', '#fff']), s = P.s, u = P.u * TAU, at = AC(P), hv = 8;
+  const fl = s === 'idle' || s === 'walk' ? sin(u) : s === 'attack' ? [.5, 1, -.8, -.2, .6][P.i] : s === 'cast' ? [.2, 1, -.6, .8][P.i] : sin(u * 2) * .8, bob = s === 'idle' || s === 'walk' ? -fl * 1.5 : 0;
+  const cx = at > 0 ? at * 4 : at * 1.5, cy = -hv + bob + (at > .5 ? 3 : 0), w0 = .5 + fl * .75;
+  batWing(f, cx - 1, cy - 1, w0 - .2, 10, '#4a3a0c', A, .35); batWing(f, cx + 1.4, cy - 1, w0, 12.5, '#6a550a', A, 0);
+  f.ell(cx, cy, 3.1, 3.6, A, true); f.ell(cx + .8, cy + 1, 1.8, 2.2, RP(A), false); f.bone(cx - .5, cy + 3, cx - 1.5, cy + 6, .6, B, true); f.bone(cx + 1.2, cy + 3, cx + 1.8, cy + 6, .6, B, true);
+  const hx = cx + 2.8, hy = cy - 3.4; f.poly([hx - 2.4, hy - .5, hx - 3, hy - 5.8, hx - .6, hy - 1.6], RP(B), true); f.poly([hx + .6, hy - 1.6, hx + 1.8, hy - 6, hx + 3, hy - .8], RP(A), true);
+  f.ell(hx, hy, 3.1, 2.7, A, true); f.px(hx + 3.2, hy + .6, RP(B)[0]); eye(f, hx + .8, hy - .8, '#fff', 1.4); eye(f, hx + 2.6, hy - .8, '#fff', 1.4);
+  const op = s === 'attack' && at > 0 ? 2 : 0; if (op) f.rect(round(hx + .6), round(hy + 1), 3, 2, '#5a0a0a'); f.px(hx + .6, hy + 1.8 + op, '#fff'); f.px(hx + 2.8, hy + 1.8 + op, '#fff');
+  const n = 7 + (s === 'attack' || s === 'cast' ? 5 : 0); for (let i = 0; i < n; i++) { const r = hash(i, P.i + (s === 'walk' ? 9 : 0), 5), r2 = hash(i, P.i, 6), x = cx + (r - .5) * 24, y = cy + (r2 - .5) * 15; f.px(x, y, i % 3 ? '#ffffff' : A); if (i % 3 === 0) { f.px(x + 1, y + 1, A); f.px(x - 1, y + 1, B); } }
+}
+function styleCultist() {
+  const [A, B, C] = EP('dark_cultist', ['#8e44ad', '#4a235a', '#e8daef']);
+  return {
+    sc: .85, robe: A, hem: 5.4, torso: A, skin: '#1a0e22', boots: '#1a1020', arm: A, arm2: B, glove: '#c9b0d8', hr: 1.05, atk: 'stab', lean0: .8,
+    back(f, J) { const w = sway(J, 1) * .6; f.poly([J.shbX + .5, J.shY - 1, J.shbX - 3.5, J.shY + 1, J.shbX - 5.5 - w, J.hipY + 8, J.shbX - 1, J.hipY + 8], B, true); },
+    torsoDeco(f, J) { f.poly([J.shX - .6, J.shY + 1, J.shX + 1.2, J.shY + 1, J.shX + 2.4, J.hipY + 8, J.shX - 2.4, J.hipY + 8], RP(B), false); belt(f, J, C); f.px(J.shX + .3, J.shY + 3, C); f.px(J.shX + .3, J.shY + 4, C); f.px(J.shX - .7, J.shY + 3.6, C); f.px(J.shX + 1.3, J.shY + 3.6, C); },
+    head(f, J) { hood(f, J, A, { tip: 2, skin: '#12081a', eye: C }); eye(f, J.hcx + J.hr * .62 + 1.8, J.hcy, C, 1); },
+    front(f, J) { const c = J.P.s === 'cast' ? [.4, .8, 1, .7][J.P.i] : .5; held(f, J.hf[0] + .5, J.hf[1], J.P.s === 'idle' || J.P.s === 'walk' ? -PI / 2 + .15 : J.o.wa, 'staff', 1.15, '#d8a0ff'); if (J.P.s === 'cast') { const u = J.P.i; for (let i = 0; i < 4; i++) f.px(J.hf[0] + 3 + cos(i * 1.7 + u) * 5, J.hf[1] - 7 + sin(i * 1.7 + u * 1.3) * 4, C); } }
+  };
+}
+function drawSpider(f, P) {
+  const [A, B, C] = EP('venom_spider', ['#4e7d2a', '#243d10', '#c6ff6b']), s = P.s, u = P.u, wk = s === 'walk', at = AC(P), rear = s === 'attack' ? [.3, .8, 1, .7, .2][P.i] : s === 'cast' ? [.6, 1, 1, .5][P.i] : 0, LG = '#1a2a10';
+  const bx = at > 0 ? at * 3 : 0, by = -5.2 + (wk ? -abs(sin(TAU * u * 2)) * .8 : 0) + (s === 'idle' ? -BR(P) * .4 : 0);
+  const leg = (i, near) => {
+    const x0 = bx + 2.5 - i * 2.1, spread = [8, 5.6, -5, -8.4][i] * (near ? 1 : .9), ph = (i + (near ? 0 : 1)) % 2 ? .5 : 0;
+    let fx = x0 + spread, fy = near ? -.5 : -1.8, kx = x0 + spread * .5, ky = by - 6 - (near ? 0 : .8);
+    if (wk) { const v = (u + ph) % 1; if (v < .5) fx += 2 - 4 * v / .5; else { fx += -2 + 4 * (v - .5) / .5; fy -= 2.6 * sin(PI * (v - .5) / .5); ky -= 1.2 * sin(PI * (v - .5) / .5); } }
+    if (i === 0) { fx += rear * 3; fy -= rear * 8; ky -= rear * 3; kx += rear * 1.5; } if (i === 1) { fy -= rear * 4; ky -= rear * 1.5; }
+    const dk = near ? 0 : .35; f.bone(x0, by - 1, kx, ky, .8, RP(LG, dk), true); f.bone(kx, ky, fx, fy, .7, RP(LG, dk), true); f.px(kx, ky - 1, RP(A, dk)[3]); f.px(fx, fy, RP(A, dk)[2]);
+  };
+  for (let i = 0; i < 4; i++) leg(i, false);
+  const ax = bx - 5.8 - (rear > .5 ? 1 : 0), ay = by - 1.6 - rear * 2.4;
+  f.ell(ax, ay + .4, 5.8, 5.2, RP('#3a6a22'), true); f.ell(ax - .8, ay - .4, 4.4, 4, A, false); f.ell(ax - 1.8, ay - 1.8, 2, 1.3, RP(A), false);
+  f.rect(round(ax - 1), round(ay - 1), 2, 1, C); f.rect(round(ax - 2), round(ay), 4, 1, C); f.rect(round(ax - 1), round(ay + 1), 2, 1, C); f.px(ax - 1, ay + 2, RP(C)[2]); f.px(ax, ay + 2, RP(C)[2]);
+  f.bone(bx - 1.2, by, ax + 2.4, ay, 1.2, RP(B), true); f.ell(bx + 2.8, by - .6 - rear * 1.4, 3.3, 3, RP('#5f9a34'), true);
+  const hx = bx + 5.6, hy = by - 1.2 - rear * 1.6; f.ell(hx, hy, 2.4, 2.2, RP('#5f9a34'), true);
+  for (let i = 0; i < 3; i++) eye(f, hx + .4 + i * .9, hy - 1.2 + (i === 1 ? -.6 : 0), '#ff3a3a', 1); f.px(hx + .6, hy - .2, '#ff9a8a');
+  const o = s === 'attack' && at > 0 ? 1 : 0; f.bone(hx + 1.2, hy + .8, hx + 1.8 + o, hy + 3.4 + o, .6, '#f0e8d0', true); f.bone(hx + 2.8, hy + .6, hx + 2.6 + o, hy + 3.4 + o, .6, '#f0e8d0', true);
+  for (let i = 0; i < 4; i++) leg(i, true);
+  if (s === 'cast') { const t = P.i; f.px(hx + 4 + t * 2.5, hy + 3 - t * .6, C); f.px(hx + 5 + t * 2.5, hy + 3 - t * .6, RP(C)[2]); f.px(hx + 4 + t * 2.5, hy + 4 - t * .6, C); }
+}
+function styleBrute() {
+  const [A, B, C] = EP('flame_brute', ['#d35400', '#6e2c00', '#f9e79f']);
+  return {
+    sc: 1.38, atk: 'slam', tw: 1.38, th: 1.05, hr: .78, hdy: 2, hdx: .8, lean0: 1.5, skin: '#2e1810', legs: '#241410', boots: '#1a0e0a', arm: '#3a1e12', arm2: '#4a2616', glove: '#e66a1a', torso: '#34190f', ar: 1.9, lr: 2, al: 1.05,
+    pose(o, P, k) { if (P.s === 'idle') { o.hF[1] += 1; o.hB[1] += 1; } },
+    back(f, J) { for (let i = 0; i < 5; i++) flame(f, round(J.shbX - 3 + i * 1.5), round(J.shY - 1 - (i === 2 ? 3 : i % 2)), 4 + (i === 2 ? 2 : 0), J.P.u + i * .21, [RP(A)[1], RP(A)[2], RP(C)[3], RP(C)[4]], i); },
+    torsoDeco(f, J) {
+      const fl = hash(J.P.i, J.P.s.length, 3) > .5 ? C : '#ffc04a', cx = J.shX, cy = J.shY + 3.2;
+      f.ell(cx + .5, cy + 1.5, 3.3, 3.4, '#3a1a0c', false); f.ell(cx + .5, cy + 1.5, 2.3, 2.4, RP(A), false); f.ell(cx + .5, cy + 1.2, 1.1, 1.2, fl, false);
+      for (const [x1, y1, x2, y2] of [[-4.5, -1, -2.5, 2], [4.5, -1, 2.6, 2], [-3.4, 5.4, -2, 4], [-1, 7.4, 0, 6]]) f.line(cx + x1, cy + y1, cx + x2, cy + y2, J.P.i % 2 ? A : RP(A)[3]); belt(f, J, A, C);
+      f.rect(round(J.hipX - 3), round(J.hipY + 1), 6, 5, '#3a2014'); f.rect(round(J.hipX - 1), round(J.hipY + 2), 2, 3, RP(A)[2]);
+    },
+    head(f, J) { const hx = J.hcx, hy = J.hcy, hr = J.hr; f.bone(hx - 2, hy - hr + 1.4, hx - 5.4, hy - hr - .4, 1.4, '#d9cdb0', true); f.bone(hx - 5.4, hy - hr - .4, hx - 6.6, hy - hr - 4.6, 1, '#e8dcc0', true); f.bone(hx + 3, hy - hr + 1.4, hx + 6.2, hy - hr - 0, 1.3, '#cfc2a0', true); f.bone(hx + 6.2, hy - hr - 0, hx + 6.8, hy - hr - 4, .9, '#e0d4b4', true); f.ell(hx, hy, hr * 1.1, hr, '#34190f', true); f.box(hx - 1, hy + 1.4, 5.5, 2.4, '#2a140c', true, .8); f.rect(round(hx + 1), round(hy + 2.4), 4, 1, A); eye(f, hx + 2, hy - 1, C, 1.4); eye(f, hx + 4, hy - 1, C, 1.4); f.rect(round(hx + 1), round(hy - 2), 4, 1, '#14090a'); },
+    front(f, J) { shoulder(f, J.shX + .6, J.shY + 1.4, RP('#4a2616'), 1.3, 3.4, 2.8); f.px(J.shX - 1, J.shY - 1.4, C); f.px(J.shX + 3, J.shY - 2.2, '#d9cdb0'); f.px(J.shX + 3.4, J.shY - 3.6, '#d9cdb0'); flame(f, round(J.hf[0] + 1), round(J.hf[1] - 2), 4, J.P.u + .3, [RP(A)[2], RP(C)[3], RP(C)[4]], 4); flame(f, round(J.hb[0]), round(J.hb[1] - 2), 3, J.P.u, [RP(A)[1], RP(C)[3]], 2); }
+  };
+}
+const EN = (k, cell, o) => def(k, cell, Object.assign({ sh: [5, 1.8] }, o));
+EN('ash_imp', [28, 28], { H: 15, sh: [4, 1.5], alias: { dodge: 'idle' }, draw: (f, P) => rig(f, P, styleImp()) });
+EN('bone_archer', [28, 28], { H: 18, death: 'pile', sh: [5, 1.8], alias: { dodge: 'idle', cast: 'attack' }, draw: (f, P) => rig(f, P, styleArcher2()) });
+EN('cinder_hound', [28, 28], { H: 13, sh: [8, 2], alias: { dodge: 'idle', cast: 'attack' }, draw: drawHound });
+EN('mire_ogre', [40, 40], { H: 29, sh: [9, 2.8], alias: { dodge: 'idle', cast: 'attack' }, draw: (f, P) => rig(f, P, styleOgre()) });
+EN('frost_wraith', [28, 28], { H: 22, death: 'fade', fly: 7, sh: [4, 1.4], shy: 2, fps: { idle: 6, walk: 8 }, alias: { dodge: 'idle' }, draw: drawWraith });
+EN('bone_knight', [40, 40], { H: 29, death: 'pile', sh: [8, 2.6], alias: { dodge: 'idle', cast: 'attack' }, draw: (f, P) => rig(f, P, styleKnight()) });
+EN('spark_bat', [28, 28], { H: 14, death: 'drop', fly: 8, sh: [3.5, 1.3], shy: 2, fps: { idle: 9, walk: 12 }, alias: { dodge: 'idle' }, draw: drawBat });
+EN('dark_cultist', [28, 28], { H: 19, sh: [5, 1.8], alias: { dodge: 'idle' }, draw: (f, P) => rig(f, P, styleCultist()) });
+EN('venom_spider', [28, 28], { H: 12, sh: [8, 1.9], alias: { dodge: 'idle' }, draw: drawSpider });
+EN('flame_brute', [40, 40], { H: 31, sh: [10, 3], alias: { dodge: 'idle', cast: 'attack' }, draw: (f, P) => rig(f, P, styleBrute()) });
+
+
+/* =========================== bosses =========================== */
+function bigFlame(f, x, y, h, w, u, seed, A, C) { // layered teardrop flame
+  const sw = sin(u * TAU + seed) * w * .5;
+  f.poly([x - w, y, x - w * .6, y - h * .5, x + sw, y - h, x + w * .5 + sw * .3, y - h * .55, x + w, y], RP(A), true);
+  f.poly([x - w * .6, y, x - w * .3, y - h * .4, x + sw * .6, y - h * .72, x + w * .4, y - h * .35, x + w * .6, y], RP(C, .25), false);
+  f.poly([x - w * .3, y, x + sw * .3, y - h * .45, x + w * .3, y], RP(C), false);
+}
+function spike(f, x, y, dx, dy, w, rp) { f.poly([x - dy * w / (abs(dx) + abs(dy) || 1), y + dx * w / (abs(dx) + abs(dy) || 1), x + dx, y + dy, x + dy * w / (abs(dx) + abs(dy) || 1), y - dx * w / (abs(dx) + abs(dy) || 1)], rp, true); }
+function styleTitan() {
+  const [A, B, C] = BP('wrath_titan', ['#8b1a1a', '#3b0a0a', '#ff9d2e']), k = 2.85, plate = '#2c2630', pulse = P => P.s === 'cast' ? [.5, .8, 1, .8][P.i] : P.s === 'attack' ? .6 : .35 + .25 * sin(P.u * TAU);
+  return {
+    sc: k, atk: 'slam', tw: 1.6, th: 1.12, hr: .85, hdy: 3, hdx: 2.5, lean0: 1.3, skin: '#5a1812', legs: '#3a1210', boots: '#1c0a0c', arm: '#5a1812', arm2: plate, glove: '#5a1812', torso: '#3e1411', ar: 1.8, lr: 1.9,
+    pose(o, P, kk) { if (P.s === 'cast') { o.hF = [[3, -7, -13, -9][P.i] * kk * .7, [-3, -14, -16, -12][P.i] * kk * .7]; o.hB = [[-2, 0, -4, -3][P.i] * kk * .7, [-2, -13, -17, -11][P.i] * kk * .7]; } },
+    back(f, J) { for (let i = 0; i < 5; i++) bigFlame(f, J.hcx - 12 + i * 5.5, J.shY - 4 - (i === 2 ? 3 : i % 2 * 2), 14 + (i === 2 ? 5 : 0) + hash(i, J.P.i, 1) * 4, 4.5, J.P.u + i * .13, i, A, C); },
+    mid(f, J) { const x = J.shbX - 2, y = J.shY + 3; f.ell(x, y, 8, 6.5, plate, true); for (let i = 0; i < 3; i++) spike(f, x - 5 + i * 5, y - 5, -2 + i * 2, -7 - (i === 1 ? 3 : 0), 3, plate); },
+    torsoDeco(f, J) {
+      const cx = J.shX + 1, cy = J.shY + 11, p = pulse(J.P), kk = k;
+      f.poly([J.shX - 12, J.shY + 3, J.shX + 12, J.shY + 3, J.shX + 9, J.hipY - 8, J.shX - 9, J.hipY - 8], RP('#3a1a18'), false);
+      for (const [x1, y1, x2, y2] of [[-10, -3, -5, 3], [10, -3, 5, 3], [-8, 12, -4, 8], [8, 11, 4, 7], [-11, 5, -8, 8], [11, 5, 8, 8], [0, 22, 0, 15]]) f.line(cx + x1, cy + y1, cx + x2, cy + y2, J.P.i % 2 ? A : RP(C)[2]);
+      f.ell(cx, cy, 7.5, 8, '#1a0a0a', true); f.ell(cx, cy, 5.8 + p * 1.4, 6.4 + p * 1.4, RP(A), false); f.ell(cx, cy, 3.8 + p * 1.2, 4.4 + p * 1.2, RP(C, .2), false); f.ell(cx - .4, cy - .6, 2 + p, 2.6 + p, '#fff2c0', false);
+      f.rect(round(J.shX - 9), round(J.hipY - 9), 18, 3, '#1a0a0a'); for (let i = 0; i < 6; i++) { f.rect(round(J.shX - 8 + i * 3), round(J.hipY - 8.4), 2, 2, '#e8dcc8'); f.px(J.shX - 8 + i * 3, J.hipY - 8, '#1a0a0a'); }
+      f.rect(round(J.shX - 3), round(J.hipY - 5), 8, 14, RP(plate)); for (let i = 0; i < 3; i++) f.rect(round(J.shX - 3), round(J.hipY - 5 + i * 5), 8, 1, RP(plate)[0]);
+    },
+    head(f, J) {
+      const hx = J.hcx, hy = J.hcy, hr = J.hr, hb = RP('#6a1a14');
+      f.bone(hx - 3, hy - hr + 3, hx - 12, hy - hr - 4, 2.6, '#d8ccb0', true); f.bone(hx - 12, hy - hr - 4, hx - 10, hy - hr - 14, 1.8, '#e8dcc0', true); f.bone(hx + 4, hy - hr + 3, hx + 11, hy - hr - 3, 2.4, '#cfc2a0', true); f.bone(hx + 11, hy - hr - 3, hx + 13, hy - hr - 12, 1.6, '#e0d4b4', true);
+      f.ell(hx, hy, hr * 1.1, hr, '#5a1812', true); f.box(hx - 3, hy + 3, 12, 6, '#4a120e', true, 1.5); f.rect(round(hx - 1), round(hy + 5), 10, 1, '#1a0606'); for (let i = 0; i < 5; i++) { f.rect(round(hx + i * 2 - 1), round(hy + 4), 1, 2, '#f0e6cc'); f.px(hx + i * 2 - 1, hy + 7, '#f0e6cc'); }
+      f.poly([hx - 2, hy - 2, hx + 11, hy - 1, hx + 11, hy + 1, hx - 2, hy], '#1a0606', true); f.rect(round(hx + 2), round(hy - .4), 3, 2, '#fff2c0'); f.rect(round(hx + 7), round(hy - .4), 3, 2, '#fff2c0'); f.rect(round(hx + 1), round(hy), 5, 1, C); f.rect(round(hx + 6), round(hy), 5, 1, C);
+    },
+    handF(f, J) { const x = J.armF[2] + 1, y = J.armF[3] + 1; f.ell(x, y, 6, 5.4, '#4a1612', true); f.line(x - 3, y - 2, x, y + 1, C); f.line(x + 1, y - 3, x + 2, y + 2, A); for (let i = 0; i < 3; i++) f.rect(round(x - 3 + i * 3), round(y + 4), 2, 2, '#1a0a0a'); bigFlame(f, x + 2, y - 4, 9, 3, J.P.u, 2, A, C); },
+    handB(f, J) { const x = J.armB[2], y = J.armB[3] + 1; f.ell(x, y, 5.6, 5, RP('#4a1612', .3), true); f.line(x - 2, y - 2, x + 1, y + 1, RP(A)[1]); },
+    front(f, J) { const x = J.shX + 1, y = J.shY + 3; f.ell(x, y, 9.5, 7.4, plate, true); f.ell(x - 1.5, y - 1.5, 5, 3.8, RP(plate), false); for (let i = 0; i < 4; i++) spike(f, x - 7 + i * 4.6, y - 6, -1 + i * .9, -8 - (i % 2) * 3, 3, plate); f.line(x - 5, y + 2, x + 6, y + 3, RP(C)[2]); f.line(x + 4, y - 2, x + 7, y + 3, C); }
+  };
+}
+function styleArchon() {
+  const [A, B, C] = BP('pride_archon', ['#d4af37', '#7a5c00', '#ffffff']), k = 2.9, cloth = '#f0e8d4', gold = A;
+  return {
+    sc: k, atk: 'stab', robe: cloth, hem: 5.8, tw: 1.1, th: 1.15, hr: .72, hdy: 3, hdx: 1, skin: gold, torso: gold, boots: gold, arm: gold, arm2: '#fff6dc', glove: '#fff6dc', ar: 1.5, lr: 1.7,
+    pose(o, P, kk) { if (P.s === 'cast') { o.hF = [[4, 7, 9, 7][P.i] * kk * .8, [-1, -8, -13, -9][P.i] * kk * .8]; o.hB = [[0, 2, 4, 3][P.i] * kk * .8, [2, -6, -12, -8][P.i] * kk * .8]; } },
+    back(f, J) {
+      const u = J.P.s === 'cast' ? .2 : sin(J.P.u * TAU) * .4, x = J.shbX - 3, y = J.shY + 2;
+      for (const [dk, sx, sy, sc2] of [[.4, -3, -2, .85], [0, 0, 0, 1]]) for (let t = 0; t < 4; t++) { const L = (46 - t * 7) * sc2, an = -2.35 + t * .22 - u * .5 + (dk ? .1 : 0); const tx = x + sx + cos(an) * L * .9, ty = y + sy + sin(an) * L * (1 - t * .05); f.poly([x + sx - 2, y + sy - t * 3, tx, ty, x + sx + cos(an + .2) * L * .72 - 4, y + sy + sin(an + .45) * L * .6 + 14 - t * 3, x + sx + 2, y + sy + 7 - t * 2], RP(t % 2 ? gold : cloth, dk), true); }
+    },
+    torsoDeco(f, J) {
+      const cx = J.shX + 1, cy = J.shY + 10; f.poly([J.shX - 10, J.shY + 2, J.shX + 10, J.shY + 2, J.shX + 8, J.hipY - 2, J.shX - 8, J.hipY - 2], gold, true); f.line(J.shX - 8, J.shY + 3, J.shX + 7, J.shY + 3, RP(gold)[4]);
+      f.poly([cx, cy - 6, cx + 4, cy, cx, cy + 6, cx - 4, cy], '#7ad0ff', true); f.poly([cx, cy - 3, cx + 1.8, cy, cx, cy + 3, cx - 1.8, cy], '#ffffff', false);
+      f.rect(round(J.shX - 8), round(J.hipY - 4), 16, 3, '#7a5c00'); for (let i = 0; i < 5; i++) f.rect(round(J.shX - 7 + i * 3.4), round(J.hipY - 3.4), 2, 2, RP(gold)[4]);
+      f.poly([J.hipX - 5, J.hipY - 2, J.hipX + 5, J.hipY - 2, J.hipX + 7, -4, J.hipX, 0 + 1, J.hipX - 7, -4], RP('#ffffff', .1), false); f.line(J.hipX, J.hipY - 2, J.hipX, -2, gold); f.line(J.hipX - 6, -5, J.hipX + 6, -5, gold);
+    },
+    mid(f, J) { f.ell(J.shbX - 1, J.shY + 3, 7.5, 5.8, RP(gold, .3), true); },
+    head(f, J) {
+      const hx = J.hcx, hy = J.hcy, hr = J.hr, u = J.P.u * TAU;
+      for (let a = 0; a < 40; a++) { const an = a / 40 * TAU, x = hx - 3 + cos(an) * 12, y = hy - hr - 7 + sin(an) * 3.2; f.px(x, y, sin(an) > 0 ? '#fff3a0' : C); if (a % 2) f.px(x, y + 1, A); }
+      for (let i = 0; i < 5; i++) spike(f, hx - 4 + i * 3.4, hy - hr + 1.5, -1 + i * .5, -5 - (i === 2 ? 4 : i % 2 ? 0 : 2), 2, gold);
+      f.ell(hx, hy, hr * 1.1, hr * 1.05, gold, true); f.rect(round(hx - 1), round(hy - 2), 11, 2, '#10080a'); f.rect(round(hx + 2), round(hy - 1.6), 8, 1, '#ffffff'); f.rect(round(hx + 3), round(hy - 2), 4, 3, '#ffffff'); f.line(hx + 4, hy, hx + 4, hy + 9, RP(gold)[1]); f.line(hx - 4, hy + 1, hx - 4, hy + 8, RP(gold)[3]);
+    },
+    front(f, J) { shoulder(f, J.shX + 1, J.shY + 3, RP(gold), k * .95, 4.2, 3); for (let i = 0; i < 3; i++) spike(f, J.shX - 7 + i * 5, J.shY - 1, -.5 + i * .4, -7, 2.4, gold); held(f, J.hf[0] + 1, J.hf[1], J.P.s === 'cast' ? -PI / 2 : J.P.s === 'attack' ? J.o.wa * .35 - 1.2 : -PI / 2 + .12, 'staff', 2.5, '#9ae6ff'); }
+  };
+}
+def('wrath_titan', [96, 96], { H: 76, death: 'crumble', sh: [26, 6], alias: { dodge: 'idle' }, fps: { idle: 3, walk: 6 }, draw: (f, P) => rig(f, P, styleTitan()) });
+def('pride_archon', [96, 96], { H: 70, death: 'crumble', sh: [22, 5], shy: 2, fly: 5, lift: P => 5 + (P.s === 'idle' || P.s === 'walk' ? sin(P.u * TAU) * 1.8 : 0), fps: { idle: 3, walk: 6 }, alias: { dodge: 'idle' }, draw: (f, P) => rig(f, P, styleArchon()) });
+
 })();

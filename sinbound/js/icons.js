@@ -505,6 +505,357 @@ def('con:mp_m', b => {
 G('con:scroll', ['#e8d9a8', '#b0894a', '#c0392b'], [
   '.hhhhhhhhhh.', 'hcbbbbbbbbbh', 'hbfbbbbbbbbh', '.hbbbbbbbbh.', '..bcbbbbbb..', '..bbibbbbb..', '..bbbbbbbb..', '..bbbbbbbb..', '.hbbbbbbbbh.', 'hcbbbbbbbbbh', '.hhhhhhhhhh.'].map(r => r), {});
 
+
+/* ---- food ---- */
+function bowl(b, B, Lq) {
+  b.each((x, y) => {
+    if (y < 8) return null;
+    const dx = (x + 0.5 - 8) / 6.6, dy = (y - 8 + 0.5) / 5.6;
+    if (dx * dx + dy * dy > 1) return null;
+    return dx < -0.45 ? B[2] : dx < 0.35 ? B[1] : B[0];
+  });
+  b.each((x, y) => {
+    const dx = (x + 0.5 - 8) / 6.8, dy = (y + 0.5 - 7.6) / 2.4, d = dx * dx + dy * dy;
+    if (d > 1) return null;
+    if (d > 0.62) return x < 8 ? B[2] : B[1];
+    return x < 7 ? Lq[2] : x < 10 ? Lq[1] : Lq[0];
+  });
+  b.rect(5, 13, 6, 1, B[0]);
+}
+def('con:broth', b => {
+  bowl(b, R('#a07850'), R('#efe6cc'));
+  b.line(10, 7, 13, 3, '#e8e0c8'); b.line(11, 7, 14, 3, '#cfc6a8'); b.ball(13, 3, 1.5, R('#e8e0c8'), false); b.ball(15, 4, 1.5, R('#cfc6a8'), false);
+  b.set(5, 7, '#b8a888'); b.set(6, 7, '#c9b99a'); b.set(7, 8, '#b8a888');
+  b.set(4, 2, '#ffffff'); b.set(4, 3, '#cfd6de'); b.set(5, 4, '#ffffff'); b.set(7, 1, '#ffffff'); b.set(7, 2, '#cfd6de'); b.set(6, 3, '#ffffff');
+  b.outline();
+});
+def('con:stew', b => {
+  bowl(b, R('#6a7690'), R('#7fc4ff'));
+  b.ball(7, 4, 2.5, R('#e8f6ff'), false); b.set(7, 6, '#bde6ff'); b.set(9, 6, '#9fd0f0');
+  b.set(6, 3, '#26405a'); b.set(8, 3, '#26405a'); b.set(7, 5, '#26405a');
+  b.set(11, 3, '#bfe6ff'); b.set(12, 2, '#ffffff'); b.set(3, 4, '#bfe6ff');
+  b.outline(); 
+});
+def('con:tea', b => {
+  const C = R('#e6dcc4'), T = R('#6fd34a');
+  b.each((x, y) => {
+    if (y < 6 || y > 13) return null;
+    const dx = (x + 0.5 - 7.5);
+    if (Math.abs(dx) > 5 - (y > 11 ? 1 : 0)) return null;
+    if (y === 6) return Math.abs(dx) < 4.6 ? T[1] : C[2];
+    return dx < -2.2 ? C[2] : dx < 2 ? C[1] : C[0];
+  });
+  b.rect(3, 6, 9, 1, C[2]); b.rect(4, 6, 7, 1, T[1]); b.set(5, 6, T[2]); b.set(6, 6, T[2]);
+  b.rect(12, 8, 2, 1, C[1]); b.rect(13, 9, 1, 2, C[1]); b.rect(12, 11, 2, 1, C[0]); b.set(12, 8, C[2]);
+  b.set(5, 8, '#c24a3a'); b.set(6, 9, '#c24a3a'); b.set(7, 8, '#c24a3a'); b.set(6, 10, '#a83a2c');
+  b.set(5, 3, T[2]); b.set(5, 4, T[1]); b.set(6, 2, T[2]); b.set(9, 3, T[2]); b.set(9, 4, T[1]); b.set(8, 1, T[2]);
+  b.rect(4, 14, 8, 1, C[0]);
+  b.outline();
+});
+def('con:pie', b => {
+  const Cr = R('#c98a46'), Em = R('#ff7a3d');
+  b.each((x, y) => {   // underside
+    const dx = (x + 0.5 - 8) / 7, dy = (y + 0.5 - 10.5) / 4;
+    return (dx * dx + dy * dy <= 1 && y >= 10) ? (dx < -0.2 ? Cr[1] : Cr[0]) : null;
+  });
+  b.each((x, y) => {
+    const dx = (x + 0.5 - 8) / 7, dy = (y + 0.5 - 8.5) / 4.6, d = dx * dx + dy * dy;
+    if (d > 1) return null;
+    if (d > 0.58) return (x + y) < 15 ? Cr[2] : Cr[1];
+    if ((x + y) % 4 === 0 || (x - y + 16) % 4 === 0) return (x + y) < 15 ? Cr[2] : Cr[1];
+    return ((x * 3 + y * 5) % 7 < 3) ? Em[2] : Em[1];
+  });
+  b.set(4, 6, '#fff0b0'); b.set(11, 7, '#ffd23f'); b.set(8, 3, '#ffb060'); b.set(9, 2, '#ffd23f'); b.set(7, 2, '#ff9a4a'); b.set(8, 1, '#ffd23f');
+  b.outline();
+});
+def('con:roast', b => {
+  const Mt = R('#b8622c'), Bn = R('#ece4cc');
+  b.diag(14, 15, 9, 12, [Bn[2], Bn[1]]);
+  b.ball(3, 13, 1.8, Bn, false); b.ball(5, 14, 1.4, Bn, false);
+  b.ball(10, 6, 4.9, Mt);
+  for (const q of [[7, 5], [8, 6], [9, 7], [10, 3], [11, 4], [12, 5]]) b.set(q[0], q[1], Mt[0]);
+  b.set(10, 8, Mt[0]); b.set(11, 9, Mt[0]); b.set(13, 7, '#ffd9a0'); b.set(8, 3, '#ffd9a0');
+  b.outline();
+});
+def('con:steak', b => {
+  const Mt = R('#b3332e');
+  b.each((x, y) => {
+    const dx = (x + 0.5 - 8) / 6.6, dy = (y + 0.5 - 8.6) / 5.2, th = Math.atan2(dy, dx);
+    const d = Math.sqrt(dx * dx + dy * dy) / (1 + 0.09 * Math.sin(3 * th + 1));
+    if (d > 1) return null;
+    if (d > 0.8) return (x + y) < 16 ? '#f6dcc8' : '#d9b8a2';
+    if (Math.abs(dx - 0.05) < 0.1 && dy > -0.55) return '#f2ead4';
+    if (Math.abs(dy + 0.25) < 0.11 && dx > -0.55 && dx < 0.55) return '#f2ead4';
+    if ((x - y + 16) % 4 === 0) return Mt[0];
+    return d < 0.45 && (x + y) < 15 ? Mt[2] : d < 0.75 ? Mt[1] : Mt[0];
+  });
+  b.set(5, 6, '#ff9a8a'); b.set(6, 5, '#ff9a8a'); b.outline(mix('#ffd24d', OL, 0.4)); b.spark(13, 2, '#ffffff', '#ffd24d'); b.set(1, 11, '#ffd24d');
+});
+
+/* ---- materials ---- */
+def('mat:bone', b => {
+  const Bn = R('#ece4cc');
+  b.diag(15, 16, 5, 10, [Bn[2], Bn[1]]); b.diag(17, 17, 5, 9, [Bn[0]]);
+  b.ball(12, 3, 1.9, Bn, false); b.ball(14, 5, 1.9, Bn, false); b.ball(3, 12, 1.9, Bn, false); b.ball(5, 14, 1.9, Bn, false);
+  b.set(11, 2, '#ffffff'); b.set(2, 11, '#ffffff'); b.outline();
+});
+G('mat:hide', ['#a8693a', '#6a3f22', '#e9c9a0'], [
+  '...cbbbb.....', '..cbbbbbbb.b.', '.cbbbbbbbbbb.', 'cbbbfbbbbbbba', 'cbbbbbbbbbbba', 'bbfbbbbbbbbba', 'bbbbbbbbbbba.', '.bbbbbbbbbba.', '.abbbbbbbaa..', '..aabbbbaa...', '....aaaa.....'].map(r => r), {});
+G('mat:meat', ['#c7473f', '#7a2420', '#f6d9c4'], [
+  '...ccbbbb....', '..cbbbbbbbb..', '.cbfbbbbbbbb.', '.cbbbbbbfbbba', 'cbbbbbbbbbbba', 'cbbbbfbbbbbba', '.bbbbbbbbbba.', '.abbbbbbbbaa.', '..aabbbbbaa..', '....aaaaa....'], {});
+def('mat:ember', b => {
+  const Rk = R('#4a3a3a'), Em = R('#ff7a3d');
+  b.ball(8, 9, 5.4, Rk, false);
+  for (const q of [[5, 7], [6, 8], [7, 9], [8, 10], [9, 11], [10, 9], [9, 8], [8, 7], [7, 6]]) b.set(q[0], q[1], Em[1]);
+  for (const q of [[6, 8], [8, 10], [9, 8]]) b.set(q[0], q[1], '#ffd23f');
+  b.set(8, 9, '#fff4b0'); b.set(7, 8, Em[2]); b.set(4, 5, Rk[2]); b.set(5, 4, Rk[2]);
+  b.set(5, 2, '#ffb060'); b.set(11, 3, '#ffd23f'); b.set(9, 1, '#ff9a4a'); b.set(3, 10, '#ff7a3d');
+  b.outline(mix('#ff7a3d', OL, 0.55));
+});
+G('mat:frost', ['#6fc9ff', '#2d78c8', '#ffffff'], [
+  '.......cc.....', '......ccb.....', '..c...cbb..c..', '..cc..cbb.cc..', '..ccb.cbbbcb..', '..cbb.cbbbcb..', '..cbbbcbbbbb..', '...bbbcbbbba..', '...abbbbbbba..', '....abbbbba...', '.....abbba....', '......aba.....'].map(r => r), {});
+def('mat:spark', b => {
+  const Y = R('#ffd93a');
+  b.ball(8, 8, 5.2, Y, false);
+  b.disc(8, 8, 3.3, '#fff3a0');
+  const bolt = [[9, 4], [8, 4], [7, 5], [7, 6], [8, 7], [7, 7], [6, 8], [7, 9], [8, 10], [7, 11]];
+  b.set(9, 4, '#fff'); b.set(8, 5, '#fff'); b.set(7, 6, '#fff'); b.set(8, 7, '#fff'); b.set(9, 7, '#fff'); b.set(7, 8, '#fff'); b.set(8, 9, '#fff'); b.set(7, 10, '#fff');
+  b.set(10, 5, Y[0]); b.set(10, 4, Y[2]); b.set(10, 10, Y[0]);
+  b.outline(mix('#ffe94d', OL, 0.55)); b.spark(14, 2, '#ffffff', '#ffe94d');
+});
+G('mat:venom', ['#58b22e', '#245a12', '#d7ff7a'], [
+  '.....bb.....', '....cbba....', '....bbbb....', '...cbbbba...', '..cbfbbbbba.', '.cbfbbbbbbba', '.cbbbbbbbbba', '.cbbbbbfbbba', '.bbbbbbbbbba', '..abbbbbbba.', '...aabbbaa..', '.....aaa....'].map(r => r), {});
+def('mat:essence', b => {
+  const V = R('#9a5cf0');
+  b.ball(8, 9, 5, V);
+  b.set(6, 8, '#e8d0ff'); b.set(7, 7, '#e8d0ff'); b.set(8, 7, '#e8d0ff'); b.set(9, 8, '#d9b8ff'); b.set(9, 9, '#d9b8ff'); b.set(8, 10, '#d9b8ff'); b.set(7, 11, '#c89cff'); b.set(6, 10, '#b080f0');
+  b.set(7, 3, V[2]); b.set(7, 2, V[1]); b.set(8, 1, '#e8d0ff'); b.set(9, 2, V[2]); b.set(8, 3, V[1]);
+  b.set(13, 5, '#e8d0ff'); b.set(2, 6, '#c89cff'); b.set(12, 13, '#c89cff');
+  b.outline(mix('#9a5cf0', OL, 0.5));
+});
+def('mat:sinshard', b => {
+  const C = R('#b3204f'), Dk = R('#2a1030');
+  const px = [
+    '......c.......', '.....cbb......', '....cbbb......', '....cfbbb.....', '...cbfbbbb....', '...cbbbbbba...', '..cbbbfbbbba..', '..cbbbbbbbba..', '..bbbbbbbbaa..', '...bbbbbbaa...', '...abbbbba....', '....abbaa.....', '.....aaa......'];
+  b.grid(px, [C, '#ff5c8a'].map(R), { oy: 1 });
+  b.set(7, 8, '#ffd0e0'); b.set(6, 6, '#ff9ab5');
+  b.set(2, 3, '#b3204f'); b.set(12, 11, '#ff5c8a'); b.set(13, 5, '#ff9ab5'); b.set(3, 12, '#ff5c8a');
+  b.outline(mix('#c2185b', OL, 0.45));
+});
+
+
+/* ---- uniques: titan (red/black wrath) & archon (gold/white pride) ---- */
+def('unique:titan_blade', b => {
+  dweapon(b, { w: 3, ty: 3, gy: 11, G: 3, k: 3, gl: 2, bl: ['#2a0e12', '#9a1e26', '#ff5a3a'], gd: R('#34303c'), hd: R('#2f2640'), pm: ['#5a0f16', '#d62f2f', '#ff7a5a'] });
+  for (let y = 4; y < 11; y++) if (y % 2 === 0) { b.set(13 - y, y, '#ff9a2e'); if (y % 4 === 0) b.set(12 - y, y, '#ffd23f'); }
+  b.set(6, 11, '#ffd23f'); b.set(5, 11, '#ff7a3d');
+  b.set(15 - 11 + 1, 11, null); b.set(4, 11, '#ff5a3a'); b.set(5, 11, '#ffb060');
+  b.outline(mix('#ff5a1f', OL, 0.4));
+  b.spark(13, 2, '#fff4b0', '#ff7a3d'); b.set(2, 9, '#ff7a3d'); b.set(1, 12, '#ff9a2e');
+});
+def('unique:archon_staff', b => {
+  const Gd = R('#e6b73a');
+  haft(b, 6, Gd);
+  for (const y of [8, 11]) { b.set(15 - y, y, '#fff4b0'); }
+  b.set(9, 5, Gd[1]); b.set(10, 5, Gd[1]); b.set(11, 5, Gd[0]);
+  const cx = 12, cy = 3.5;
+  b.each((x, y) => { const d = Math.hypot(x + 0.5 - cx, y + 0.5 - cy); return (d <= 4.6 && d >= 3.4) ? ((x + y) < 15 ? Gd[2] : Gd[1]) : null; });
+  b.ball(cx, cy, 2.6, R('#fff6d8'), '#ffffff');
+  b.set(12, 3, '#ffffff'); b.set(13, 4, '#ffe9a8');
+  b.outline(mix('#ffe27a', OL, 0.4));
+  b.spark(15, 0, '#ffffff', '#ffe27a'); b.spark(8, 1, '#ffffff', '#ffe27a');
+});
+G('unique:titan_helm', ['#33303c', '#a3202a', '#ff8a2a'], [
+  'c......', 'cb..ccb', 'cbbccbb', '.cbbbbb', '.bbbbbb', '.bhhbbb', '.bbbbba', '.babbab', '..babab', '...aaaa'].map(r => r), { mir: true, glow: '#ff6a1f', sp: [[2, 1, '#ffe27a', '#ff7a3d']] });
+G('unique:titan_plate', ['#34303c', '#a3202a', '#ff8a2a'], [
+  'f......', 'ff.cbb.', 'ecbbbbb', 'cbbbbbb', 'cbbbbfe', 'cbbbfhe', 'cbbbbhi', '.bbbbfe', '.abbbbb', '.ebbbbb', '.fddddd', '.eeeeee', '..aaaaa'].map(r => r), { mir: true, glow: '#ff6a1f' });
+G('unique:titan_greaves', ['#34303c', '#a3202a', '#ff8a2a'], [
+  'fddddhh', 'cbbbbbe', 'cbbbbbe', 'eeeeeeh', 'cbbbba.', 'cbbbba.', 'fwbbba.', 'cbbba..', 'cbbba..', 'eeeea..', 'cbbba..', 'bbbba..'].map(r => r), { mir: true, glow: '#ff6a1f' });
+G('unique:archon_crown', ['#e6b73a', '#fff4d6', '#4aa3ff'], [
+  '......i', '.i..i.c', '.fi.fcb', 'ccb.bbb', 'cbbbbbb', 'cbbbbbb', 'cdbbbbb', 'ihhhhhh', 'cbbfbfb', 'ddddddd'].map(r => r).slice(0, 10), { mir: true, glow: '#ffe27a', sp: [[13, 1, '#ffffff', '#ffe27a'], [2, 1, '#ffffff', '#ffe27a']] });
+G('unique:archon_robe', ['#f2ecde', '#e6b73a', '#a9c4ee'], [
+  '..ffe..', '.cbbfe.', 'cbbbbfe', 'cbbbbbf', 'cbbbbef', 'cbbbeee', 'cbbbbef', 'ebbabbf', 'ebbabbf', 'fbbabbf', 'cbbbabf', 'cbbbbbf', 'eeeeeee'].map(r => r), { mir: true, glow: '#ffe27a' });
+def('unique:archon_ring', b => {
+  const M = R('#f0c64a');
+  ringBand(b, 10, 5.5, 4.5, 2, M);
+  b.ball(8, 5, 3.2, R('#fffbe8'), '#ffffff'); b.set(8, 5, '#ffffff'); b.set(9, 6, '#e8d9a0'); b.set(7, 6, '#fff3c0');
+  b.set(5, 6, M[1]); b.set(11, 6, M[0]); b.set(5, 4, M[2]); b.set(11, 4, M[1]);
+  b.outline(mix('#ffe27a', OL, 0.35));
+  b.spark(13, 1, '#ffffff', '#ffe27a'); b.spark(2, 2, '#ffffff', '#ffe27a'); b.set(14, 8, '#ffe27a');
+});
+
+
+/* ---------------------------------------------------------------- skills (glyph on tinted plate) */
+const CLS_COL = { swordsman: '#d9534f', archer: '#5cb85c', mage: '#5b8def' };
+function skillCol(id) {
+  const S = (D().SKILLS || {})[id] || {};
+  if (S.ele) return eleCol(S.ele);
+  if (S.sin) return sinCol(S.sin);
+  if (id.indexOf('sin_') === 0) return sinCol(id.slice(4));
+  const cc = ((D().CLASSES || {})[S.cls] || {}).color || CLS_COL[S.cls] || '#d9534f';
+  return mix(eleCol('phys'), cc, 0.5);
+}
+function SKF(id, fn) {
+  def('skill:' + id, b => {
+    const c = skillCol(id);
+    plate(b, c);
+    const g = new Buf();
+    fn(g, { c, r: ramp(mix(c, '#ffffff', 0.12)), a: ramp(mix(c, '#ffffff', 0.45)), s: ramp('#cfd6e2'), y: ramp('#ffd23f'), o: ramp('#ff7a3d'), w: '#fff8e8', k: ramp('#7a5230') });
+    g.outline(mix(c, '#000000', 0.8));
+    for (let y = 2; y < 14; y++) for (let x = 2; x < 14; x++) { const v = g.get(x, y); if (v) b.set(x, y, v); }
+  });
+}
+SKF('cleave', (g, T) => {
+  g.each((x, y) => {
+    const d1 = Math.hypot(x + 0.5 - 8, y + 0.5 - 13.2), d2 = Math.hypot(x + 0.5 - 8, y + 0.5 - 15.6);
+    if (d1 > 9.6 || d2 < 8.6 || y < 3) return null;
+    return d1 > 8.4 ? T.s[2] : d2 < 9.4 ? T.r[0] : T.s[1];
+  });
+  g.set(11, 10, T.w); g.set(12, 11, T.s[1]); g.set(3, 11, T.s[1]); g.set(4, 12, T.s[0]);
+});
+SKF('blade_dash', (g, T) => {
+  for (let x = 5; x <= 10; x++) { g.set(x, 6, T.s[2]); g.set(x, 8, T.s[0]); }
+  for (let x = 4; x <= 12; x++) g.set(x, 7, T.s[1]);
+  g.set(11, 7, T.s[2]); g.set(12, 7, T.s[2]); g.set(11, 6, T.s[1]);
+  for (let y = 5; y <= 9; y++) g.set(3, y, y === 5 ? T.y[2] : T.y[1]); g.set(2, 7, T.k[1]); g.set(2, 8, T.k[0]); g.set(2, 6, T.k[1]);
+  for (let x = 4; x <= 9; x++) g.set(x, 3, T.a[1]); for (let x = 7; x <= 12; x++) g.set(x, 11, T.a[1]); for (let x = 3; x <= 6; x++) g.set(x, 12, T.r[1]);
+  g.set(10, 4, T.w); g.set(12, 6, T.w);
+});
+SKF('earthsplit', (g, T) => {
+  for (let x = 2; x < 14; x++) { g.set(x, 10, '#9a7a52'); g.set(x, 11, '#6b4a2a'); g.set(x, 12, '#4a3220'); g.set(x, 13, '#3a2616'); }
+  const cr = [[7, 3], [6, 4], [7, 5], [6, 6], [7, 7], [6, 8], [7, 9], [6, 10], [7, 11], [6, 12]];
+  for (const q of cr) { g.set(q[0], q[1], T.a[2]); g.set(q[0] + 1, q[1], T.r[1]); }
+  for (const q of cr.slice(5)) g.set(q[0] - 1, q[1], T.r[0]);
+  g.set(7, 10, T.w); g.set(6, 11, T.w);
+  g.ball(4, 8, 1.6, ramp('#8a8070'), false); g.ball(10, 6, 2, ramp('#8a8070'), false); g.ball(11, 9, 1.4, ramp('#7a7060'), false);
+  g.set(3, 5, '#b8a888'); g.set(12, 3, '#b8a888'); g.set(10, 3, '#8a8070');
+});
+SKF('warcry', (g, T) => {
+  const C = ramp('#efe6cc');
+  g.bez([3, 11], [3, 2], [10, 4], (x, y, t) => { g.disc(x + 0.5, y + 0.5, 0.9 + 1.9 * t * t, t < 0.5 ? C[1] : C[2]); });
+  g.ball(10.5, 4.5, 2.8, C, false); g.disc(11, 4.5, 1.6, T.k[0]); g.set(11, 4, T.k[1]);
+  g.rect(3, 10, 2, 2, T.y[1]); g.set(3, 10, T.y[2]); g.set(6, 6, T.y[1]); g.set(5, 7, T.y[1]);
+  g.set(13, 8, T.a[2]); g.set(13, 9, T.a[2]); g.set(12, 10, T.a[1]); g.set(12, 11, T.a[1]); g.set(11, 12, T.r[1]); g.set(10, 13, T.r[1]);
+  g.set(13, 5, T.a[2]); g.set(13, 6, T.a[1]);
+});
+SKF('power_shot', (g, T) => {
+  for (let x = 3; x <= 10; x++) g.set(x, 7, T.s[1]);
+  for (let x = 4; x <= 9; x++) g.set(x, 6, T.s[2]);
+  g.set(10, 5, T.w); g.set(10, 6, T.s[2]); g.set(11, 6, T.s[2]); g.set(10, 8, T.s[0]); g.set(11, 8, T.s[0]); g.set(11, 9, T.s[0]); g.set(11, 5, T.s[2]);
+  for (let x = 10; x <= 13; x++) g.set(x, 7, T.w); g.set(12, 6, T.w); g.set(12, 8, T.s[1]);
+  g.set(3, 5, T.r[2]); g.set(4, 5, T.r[2]); g.set(2, 4, T.r[1]); g.set(3, 4, T.r[1]); g.set(3, 9, T.r[0]); g.set(4, 9, T.r[0]); g.set(2, 10, T.r[0]); g.set(3, 10, T.r[0]);
+  for (let x = 4; x <= 7; x++) g.set(x, 11, T.a[1]); for (let x = 6; x <= 11; x++) g.set(x, 3, T.a[1]);
+});
+SKF('multishot', (g, T) => {
+  for (const deg of [-64, -32, 0, 32, 64]) {
+    const a = deg * Math.PI / 180, ox = 7.5, oy = 12.5, L = 9.5;
+    const ex = ox + Math.sin(a) * L, ey = oy - Math.cos(a) * L;
+    g.line(Math.round(ox), Math.round(oy), Math.round(ex), Math.round(ey), T.s[1]);
+    const hx = Math.round(ox + Math.sin(a) * (L + 0.6)), hy = Math.round(oy - Math.cos(a) * (L + 0.6));
+    g.set(hx, hy, T.w); g.set(Math.round(ex), Math.round(ey), T.s[2]);
+    g.set(Math.round(ox + Math.sin(a) * 2), Math.round(oy - Math.cos(a) * 2), T.r[2]);
+  }
+  g.set(7, 12, T.y[2]); g.set(8, 12, T.y[1]); g.set(7, 13, T.y[0]); g.set(8, 13, T.y[0]);
+});
+SKF('trap', (g, T) => {
+  const cx = 7.5, cy = 7.5;
+  g.each((x, y) => { const d = Math.hypot(x + 0.5 - cx, y + 0.5 - cy); if (d > 5.7) return null; if (d > 4.3) return (x + y) < 14 ? T.s[2] : T.s[0]; return '#1e1410'; });
+  for (let i = 0; i < 6; i++) {
+    const a = (-165 + i * 26) * Math.PI / 180, a2 = a + Math.PI + 0.22;
+    for (let k = 0; k < 3; k++) { g.set(Math.round(cx - 0.5 + Math.cos(a) * (4.3 - k)), Math.round(cy - 0.5 + Math.sin(a) * (4.3 - k)), k ? T.s[2] : T.w); g.set(Math.round(cx - 0.5 + Math.cos(a2) * (4.3 - k)), Math.round(cy - 0.5 + Math.sin(a2) * (4.3 - k)), k ? T.s[1] : T.w); }
+  }
+  g.disc(cx, cy + 0.2, 1.4, T.y[1]); g.set(7, 7, T.y[2]);
+  g.set(12, 11, T.s[1]); g.set(13, 12, T.s[0]); g.set(12, 13, T.s[1]);
+});
+SKF('arrow_rain', (g, T) => {
+  const ar = (x, y0, L) => { for (let y = y0; y < y0 + L; y++) g.set(x, y, T.s[1]); g.set(x, y0 + L, T.w); g.set(x - 1, y0 + L - 1, T.s[2]); g.set(x + 1, y0 + L - 1, T.s[0]); g.set(x - 1, y0, T.r[2]); g.set(x + 1, y0, T.r[1]); g.set(x, y0 - 1, T.r[2]); };
+  ar(4, 3, 4); ar(8, 2, 5); ar(12, 4, 4);
+  for (let a = 0; a < 360; a += 24) { const x = Math.round(7.5 + Math.cos(a * Math.PI / 180) * 6), y = Math.round(11.5 + Math.sin(a * Math.PI / 180) * 1.7); g.set(x, y, a < 180 ? T.a[1] : T.r[0]); }
+  g.set(5, 11, T.w); g.set(10, 12, T.w);
+});
+SKF('fireball', (g, T) => {
+  const F = ramp('#ff7a3d');
+  g.line(8, 8, 3, 3, F[0]); g.line(8, 9, 2, 6, F[1]); g.line(9, 8, 6, 2, F[1]); g.line(7, 7, 3, 4, F[2]); g.line(7, 7, 5, 3, F[2]); g.line(8, 9, 4, 8, F[0]); g.line(9, 8, 8, 4, F[0]);
+  g.set(2, 3, '#ffd23f'); g.set(5, 2, '#ffd23f'); g.set(3, 8, F[2]);
+  g.ball(9, 9, 3.9, ramp('#ff9a3d'), false); g.disc(8.7, 8.7, 2, '#ffd23f'); g.disc(8.4, 8.4, 1, '#fff6c8');
+  g.set(11, 11, F[0]); g.set(12, 10, F[0]); g.set(10, 12, F[0]);
+});
+SKF('frost_nova', (g, T) => {
+  for (let k = 0; k <= 5; k++) for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const x = sx < 0 ? 7 - k : 8 + k, y = sy < 0 ? 7 : 8; g.set(x, y, k < 4 ? T.a[2] : T.w); g.set(y, x, k < 4 ? T.a[2] : T.w); }
+  for (let k = 1; k <= 4; k++) { g.set(7 - k, 7 - k, T.a[1]); g.set(8 + k, 7 - k, T.a[1]); g.set(7 - k, 8 + k, T.a[1]); g.set(8 + k, 8 + k, T.a[1]); }
+  for (const [x, y] of [[4, 6], [4, 9], [11, 6], [11, 9], [6, 4], [9, 4], [6, 11], [9, 11]]) g.set(x, y, T.a[2]);
+  g.rect(7, 7, 2, 2, T.w);
+});
+SKF('chain_light', (g, T) => {
+  const Y = ramp('#ffe94d');
+  const bolt = (pts, c) => { for (let i = 0; i < pts.length - 1; i++) g.line(pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1], c); };
+  bolt([[11, 2], [6, 6], [9, 7], [4, 12]], Y[1]); bolt([[9, 7], [13, 10]], Y[1]); bolt([[6, 6], [3, 4]], Y[1]);
+  bolt([[11, 2], [7, 5]], T.w); bolt([[9, 7], [6, 10]], T.w); g.set(13, 11, Y[2]); g.set(2, 3, Y[2]); g.set(11, 3, Y[2]);
+});
+SKF('meteor', (g, T) => {
+  for (let k = 0; k < 7; k++) { const cx = 8 + k, cy = 7 - k, w = 3.3 - k * 0.42; g.disc(cx + 0.5, cy + 0.5, Math.max(0.6, w), k < 2 ? '#ffd23f' : k < 4 ? '#ff9a2e' : '#e0431f'); }
+  g.set(13, 2, '#ffd23f'); g.set(12, 7, '#ff9a2e'); g.set(9, 3, '#ff9a2e');
+  g.ball(6, 9, 3.6, ramp('#8a6a5a'), false); g.set(5, 8, '#ffd23f'); g.set(7, 10, '#ff7a3d'); g.set(6, 11, '#ff7a3d'); g.set(4, 10, '#4a3228');
+  g.set(3, 12, '#ff7a3d'); g.set(2, 13, '#ffd23f');
+});
+SKF('sin_pride', (g, T) => {
+  const C = [[7, 7], [8, 7], [7, 8], [8, 8]];
+  for (let k = 3; k <= 5; k++) { for (const [x, y] of [[7 - k, 7], [7 - k, 8], [8 + k, 7], [8 + k, 8], [7, 7 - k], [8, 7 - k], [7, 8 + k], [8, 8 + k]]) g.set(x, y, k < 5 ? T.y[2] : T.y[1]); }
+  for (let k = 3; k <= 4; k++) { g.set(7 - k, 7 - k, T.a[2]); g.set(8 + k, 7 - k, T.a[2]); g.set(7 - k, 8 + k, T.a[1]); g.set(8 + k, 8 + k, T.a[1]); }
+  g.ball(8, 8, 2.8, ramp('#fff4b0'), '#ffffff');
+});
+SKF('sin_greed', (g, T) => {
+  g.line(2, 12, 6, 8, T.y[0]); g.line(3, 10, 5, 8, T.y[1]); g.line(4, 13, 8, 10, T.y[0]);
+  g.ball(9, 7, 4.3, T.y, false); g.disc(9, 7, 3.1, T.y[0]); g.disc(9, 7, 2.6, T.y[1]);
+  g.set(9, 5, T.y[0]); g.set(10, 5, T.y[0]); g.set(8, 6, T.y[0]); g.set(9, 7, T.y[0]); g.set(10, 8, T.y[0]); g.set(8, 9, T.y[0]); g.set(9, 9, T.y[0]);
+  g.set(9, 4, T.y[2]); g.set(7, 5, '#fff3a0'); g.set(6, 6, '#ffffff'); g.set(5, 7, T.y[2]);
+});
+SKF('sin_lust', (g, T) => {
+  const L = ramp('#ff5a9a');
+  g.grid(['..bb....bb..', '.bbbb..bbbb.', 'cbbbbbbbbbbb', 'aaaaaaaaaaaa', 'bbbbbbbbbbbb', '.bcbbbbbbbb.', '..bbbbbbbb..', '....bbbb....'], [L], { ox: 2, oy: 4 });
+  g.set(11, 6, T.w); g.set(5, 7, '#ffc0d8'); g.set(6, 8, '#ffc0d8'); g.set(12, 3, T.w); g.set(13, 2, '#ffc0d8');
+  g.line(3, 12, 12, 3, null);
+});
+SKF('sin_envy', (g, T) => {
+  const E = ramp('#3fe0c0');
+  g.each((x, y) => {
+    const dx = (x + 0.5 - 8) / 6.2, dy = (y + 0.5 - 8) / (3.9 * (1 - dx * dx * 0.95));
+    if (Math.abs(dy) > 1) return null;
+    const d = Math.hypot(x + 0.5 - 8, y + 0.5 - 8);
+    if (d < 1.1) return '#101820'; if (d < 3) return d < 2.2 ? E[1] : E[0];
+    return y < 8 ? '#f4fff8' : '#cfe8e0';
+  });
+  g.set(7, 6, T.w); g.set(8, 7, E[2]); g.set(7, 8, '#101820'); g.set(8, 6, '#101820'); g.set(8, 9, '#101820'); g.set(7, 7, '#101820');
+  g.set(3, 8, '#8fc8b8'); g.set(12, 8, '#8fc8b8');
+  g.set(4, 3, E[1]); g.set(7, 2, E[1]); g.set(10, 2, E[1]); g.set(12, 3, E[1]);
+});
+SKF('sin_gluttony', (g, T) => {
+  const O = ramp('#ff8a3d');
+  g.rect(2, 3, 12, 2, O[1]); g.rect(2, 3, 12, 1, O[2]); g.rect(2, 11, 12, 2, O[0]); g.rect(2, 12, 12, 1, ramp('#a83a10')[0]);
+  g.rect(3, 5, 10, 6, '#3a0f0a'); g.rect(5, 9, 6, 2, '#c0392b'); g.rect(6, 9, 3, 1, '#e0594a');
+  for (let x = 3; x <= 12; x += 3) { g.set(x, 5, '#fff8e8'); g.set(x, 6, '#fff8e8'); g.set(x + 1, 5, '#cfc8b0'); g.set(x + 1, 6, '#bfb8a0'); g.set(x, 7, '#dfd8c0'); }
+  for (let x = 4; x <= 12; x += 3) { g.set(x, 10, '#fff8e8'); g.set(x, 9, '#cfc8b0'); }
+  g.set(2, 5, O[1]); g.set(13, 5, O[1]); g.set(2, 10, O[0]); g.set(13, 10, O[0]);
+});
+SKF('sin_wrath', (g, T) => {
+  const H = (cx, top, w) => { for (let y = top; y <= 12; y++) { const hw = Math.min(w, Math.round((y - top) * 0.75 + 0.5)); for (let x = cx - hw; x <= cx + hw; x++) g.set(x, y, x < cx - hw * 0.4 ? '#e0431f' : x > cx + hw * 0.5 ? '#a8260f' : '#ff7a3d'); } };
+  H(4, 6, 2); H(11, 5, 2); H(7, 2, 3);
+  for (let y = 7; y <= 12; y++) for (let x = 6; x <= 8; x++) g.set(x, y, y > 9 ? '#ffd23f' : '#ff9a2e');
+  g.set(7, 10, '#fff4b0'); g.set(7, 11, '#fff4b0'); g.set(8, 11, '#ffe27a');
+  for (let x = 2; x < 14; x++) g.set(x, 13, '#6a1a0a');
+  g.set(2, 3, '#ffd23f'); g.set(13, 2, '#ff9a2e'); g.set(9, 1, '#ffd23f'); g.set(3, 9, '#ff9a2e');
+});
+SKF('sin_sloth', (g, T) => {
+  const S = ramp('#aab4b5');
+  g.rect(4, 2, 6, 6, S[1]); g.rect(4, 2, 6, 1, S[2]); g.rect(4, 2, 1, 6, S[2]); g.rect(9, 3, 1, 5, S[0]);
+  g.rect(5, 8, 4, 2, S[0]);
+  for (const x of [6, 8]) for (let y = 4; y <= 7; y++) g.set(x, y, S[0]); g.set(6, 4, S[1]);
+  g.rect(10, 4, 2, 3, S[0]);
+  for (let x = 2; x < 14; x++) { g.set(x, 11, T.r[2]); }
+  for (let x = 3; x < 13; x += 2) g.set(x, 12, T.r[1]); for (let x = 2; x < 14; x += 3) g.set(x, 13, T.r[0]);
+  g.set(2, 9, T.a[1]); g.set(13, 9, T.a[1]); g.set(3, 10, T.a[1]); g.set(12, 10, T.a[1]);
+});
+
 /*@@ICONS_TEST@@*/
 
 /*@@ICONS_END@@*/
