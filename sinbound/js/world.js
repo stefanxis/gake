@@ -82,11 +82,19 @@ SB.makeMap = function (zone, o) {
     for (let i = 0; i < cnt; i++) for (let t = 0; t < 30; t++) { const x = rr(10, w - 5), y = rr(3, h - 4); if (m.t[y * w + x] === 0) { m.spawns.push({ x: x * TS + 8, y: y * TS + 8, f: 0.5 }); break; } }
     if (zone !== 'arena') m.portals.push({ x: 3 * TS, y: (cy - 3) * TS, to: 'town', label: 'exit', hidden: kind !== 'boss' ? true : false });
   }
+  // connectivity guarantee: every NPC / spawn must be reachable from the player spawn (no sealed pockets)
+  const flood = () => { const seen = new Uint8Array(w * h); if (!m.spawn) return seen; const sx = Math.floor(m.spawn.x / TS), sy = Math.floor(m.spawn.y / TS), st = [[sx, sy]]; seen[sy * w + sx] = 1;
+    while (st.length) { const [x, y] = st.pop(); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = x + dx, Y = y + dy; if (X < 0 || Y < 0 || X >= w || Y >= h || seen[Y * w + X]) continue; const v = m.t[Y * w + X]; if (v !== 0 && v !== 2 && v !== 4) continue; seen[Y * w + X] = 1; st.push([X, Y]); } } return seen; };
+  if (zone === 'town') {
+    m.npcs.forEach(n => clearAround(n.x, n.y + 1, 2));
+    let seen = flood();
+    for (const n of m.npcs) if (!seen[(n.y + 1) * w + n.x]) { const tx = Math.floor(m.spawn.x / TS), ty = Math.floor(m.spawn.y / TS); const yy = n.y + 1; for (let x = Math.min(n.x, tx); x <= Math.max(n.x, tx); x++) set(x, yy, 0); for (let y = Math.min(yy, ty); y <= Math.max(yy, ty); y++) set(tx, y, 0); seen = flood(); }
+  } else if (m.spawns.length && m.spawn) { const seen = flood(); m.spawns = m.spawns.filter(sp => seen[Math.floor(sp.y / TS) * w + Math.floor(sp.x / TS)]); }
   SB.bakeMap(m);
   return m;
 };
 
-SB.bakeMap = function (m) {
+SB.bakeFlat = function (m) {
   const th = TH[m.theme] || TH.ash;
   const cv = document.createElement('canvas'); cv.width = m.w * TS; cv.height = m.h * TS;
   const c = cv.getContext('2d');
@@ -115,6 +123,77 @@ SB.bakeMap = function (m) {
     else { c.fillStyle = '#0b0807'; c.fillRect(x + w / 2 - 5, y + h - 14, 10, 14); }
   }
   m.cache = cv;
+};
+
+/* ------------ tileset-driven bake (SB.Tiles from tiles.js); falls back to the flat renderer if unavailable ------------ */
+SB.bakeMap = function (m) {
+  const T = SB.Tiles;
+  if (!T || !T.floor || !T.wall || !T.hazard) return SB.bakeFlat(m);
+  try { bakeArt(m, T); } catch (e) { m.decor = []; m.flatAnim = []; m.hz = []; SB.bakeFlat(m); }
+};
+function bakeArt(m, T) {
+  const th = T.themes.includes(m.theme) ? m.theme : 'ash', W = m.w, H = m.h;
+  const cv = document.createElement('canvas'); cv.width = W * TS; cv.height = H * TS; const c = cv.getContext('2d'); c.imageSmoothingEnabled = false;
+  const vAt = (x, y) => (x < 0 || y < 0 || x >= W || y >= H) ? 1 : m.t[y * W + x];
+  const flr = (x, y) => { const v = vAt(x, y); return v === 0 || v === 2 || v === 4; };
+  const border = (x, y) => x < 2 || y < 2 || x >= W - 2 || y >= H - 2;
+  const field = m.id === 'plains' || m.id === 'ruins' || m.id === 'town';
+  const inBld = (x, y) => m.blds.some(b => x >= b.x0 && x <= b.x1 && y >= b.y0 && y <= b.y1);
+  const decor = m.decor = [], flat = m.flatAnim = [], hz = m.hz = [];
+  const H1 = (x, y, k) => hash(x * 31 + (k || 0) * 17, y * 57 + (k || 0) * 5);
+  const solidSets = { plains: ['tree_ash', 'tree_dead', 'boulder', 'tree_ash', 'rock_c'], ruins: ['tree_pine', 'tree_gnarled', 'pillar_broken', 'tree_pine', 'rubble'], town: ['crate_stack', 'barrel_pair', 'rock_b', 'hay_bale', 'crate_stack'] };
+  const smallSets = { ash: ['grass_ash', 'grass_ash', 'rock_a', 'bones_pile', 'scorch_decal', 'cracks_decal', 'ash_pile'], ruin: ['grass_tuft_a', 'mushrooms', 'rubble', 'puddle', 'bones_pile', 'blood_decal_a', 'grass_tuft_b'], town: ['flowers_pale', 'puddle', 'grass_tuft_b'], keep: ['blood_decal_a', 'blood_decal_b', 'bones_pile', 'skull_pile', 'cracks_decal', 'rubble'], lair: ['rubble', 'cracks_decal', 'bones_pile', 'gold_pile'], arena: ['blood_decal_a', 'blood_decal_b', 'bones_pile', 'rock_a', 'cracks_decal'] };
+  // keep decorations away from interactive points
+  const pts = []; if (m.spawn) pts.push([m.spawn.x, m.spawn.y]); for (const p of m.portals) pts.push([p.x, p.y]); for (const n of m.npcs) pts.push([(n.x + 0.5) * TS, (n.y + 0.5) * TS]); for (const ch of m.chests) pts.push([ch.x, ch.y]); for (const sp of m.spawns) pts.push([sp.x, sp.y]); if (m.bossSpawn) pts.push([m.bossSpawn.x, m.bossSpawn.y]);
+  const near = (x, y, r) => pts.some(q => Math.abs(q[0] - (x * TS + 8)) < r && Math.abs(q[1] - (y * TS + 8)) < r);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const v = vAt(x, y), r = H1(x, y), vr = Math.floor(r * 64);
+    if (v === 1 || v === 3) {
+      if (!border(x, y) && field && v === 1 && !inBld(x, y)) {
+        c.drawImage(T.floor(th, vr), x * TS, y * TS);
+        const set = solidSets[m.id], k = H1(x, y, 3), nWall = [[1, 0], [-1, 0], [0, 1], [0, -1]].reduce((a, d) => a + (flr(x + d[0], y + d[1]) ? 0 : 1), 0);
+        const key = nWall >= 4 && k < 0.6 ? set[Math.floor(H1(x, y, 4) * 2)] : set[2 + Math.floor(H1(x, y, 5) * (set.length - 2))];
+        decor.push({ key: key || set[0], x: x * TS + 8, y: y * TS + 15, ph: r * 9 });
+        continue;
+      }
+      if (inBld(x, y)) { c.drawImage(T.floor(th, vr), x * TS, y * TS); continue; }
+      const mask = (flr(x, y - 1) ? 1 : 0) | (flr(x + 1, y) ? 2 : 0) | (flr(x, y + 1) ? 4 : 0) | (flr(x - 1, y) ? 8 : 0);
+      c.drawImage(T.wall(th, mask, vr), x * TS, y * TS);
+      if (v === 3 && T.door) c.drawImage(T.door(th, false), x * TS, y * TS);
+      if ((mask & 4) && th !== 'town' && th !== 'ash' && H1(x, y, 9) < 0.07 && T.obj('torch_wall')) flat.push({ key: 'torch_wall', x: x * TS + 8, y: y * TS + 15 });
+      continue;
+    }
+    c.drawImage(T.floor(th, vr), x * TS, y * TS);
+    if (v === 2) { c.drawImage(T.hazard(th, 0), x * TS, y * TS); hz.push({ x: x * TS, y: y * TS }); continue; }
+    const wm = (!flr(x, y - 1) ? 1 : 0) | (!flr(x + 1, y) ? 2 : 0) | (!flr(x, y + 1) ? 4 : 0) | (!flr(x - 1, y) ? 8 : 0);
+    if (wm && T.floorShade) c.drawImage(T.floorShade(th, wm), x * TS, y * TS);
+    if (v === 4 && T.door) { c.drawImage(T.door(th, true), x * TS, y * TS); continue; }
+    // small deterministic ground decor (visual only)
+    const dens = th === 'town' ? 0.012 : 0.045;
+    if (v === 0 && r < dens && !wm && !near(x, y, 36)) { const set = smallSets[th] || smallSets.ash, key = set[Math.floor(H1(x, y, 7) * set.length)]; if (T.obj(key)) { const o = T.obj(key); if (o.frames > 1) flat.push({ key, x: x * TS + 8, y: y * TS + 13 }); else T.drawObj(c, key, x * TS + 8, y * TS + 13, 0); } }
+  }
+  // town: facades, fountain, props
+  if (m.id === 'town') {
+    const bk = ['shop', 'smith', 'stash', 'portalhall', 'guild']; let bi = 0;
+    for (const b of m.blds) {
+      const bw = b.x1 - b.x0 + 1, bh = b.y1 - b.y0 + 1;
+      if (b.fountain) { if (T.obj('fountain')) { const o = T.obj('fountain'); if (o.frames > 1) flat.push({ key: 'fountain', x: (b.x0 + bw / 2) * TS, y: (b.y1 + 1) * TS - 2 }); else T.drawObj(c, 'fountain', (b.x0 + bw / 2) * TS, (b.y1 + 1) * TS - 2, 0); } }
+      else if (T.building) { const cvb = T.building(bk[bi++ % bk.length], bw, bh, b.col); if (cvb) c.drawImage(cvb, b.x0 * TS, b.y0 * TS); }
+    }
+    const P = (key, tx, ty, ox, oy) => { if (T.obj(key)) decor.push({ key, x: tx * TS + 8 + (ox || 0), y: ty * TS + 15 + (oy || 0), ph: tx }); };
+    P('tent', 8, 16); P('arena_post', 34, 17); P('arena_post', 38, 17); P('signpost', 25, 15); P('market_stall_red', 33, 20); P('obelisk', 14, 16);
+    P('weapon_rack', 14, 22); P('torch_stand', 18, 16); P('torch_stand', 26, 16); P('lantern_post', 17, 13); P('lantern_post', 25, 13); P('well', 30, 12); P('campfire', 10, 13); P('banner_red', 6, 9); P('banner_blue', 36, 9);
+    P('barrel_pair', 4, 10); P('crate_stack', 38, 11); P('market_stall_blue', 29, 18); P('market_stall_green', 5, 20); P('hay_bale', 36, 22); P('water_trough', 3, 15); P('tombstone_a', 39, 26);
+  }
+  for (const p of m.portals) if (T.obj('portal_pad')) flat.push({ key: 'portal_pad', x: p.x, y: p.y + 10 });
+  decor.sort((a, b) => a.y - b.y);
+  m.cache = cv;
+}
+// animated floor pieces (hazards, torches, pads): drawn right after the baked map, camera-culled
+SB.drawMapAnim = function (ctx, m, cx, cy, vw, vh, t) {
+  const T = SB.Tiles; if (!T || !T.hazard) return; const th = T.themes.includes(m.theme) ? m.theme : 'ash';
+  if (m.hz && m.hz.length) { const fr = Math.floor(t * 5) % 4, tile = T.hazard(th, fr); for (const h of m.hz) if (h.x > cx - TS && h.x < cx + vw && h.y > cy - TS && h.y < cy + vh) ctx.drawImage(tile, h.x, h.y); }
+  if (m.flatAnim) for (const f of m.flatAnim) if (f.x > cx - 32 && f.x < cx + vw + 32 && f.y > cy - 32 && f.y < cy + vh + 48) T.drawObj(ctx, f.key, f.x, f.y, t);
 };
 
 /* ------------ pixel sprites ------------ */

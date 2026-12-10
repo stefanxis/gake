@@ -377,4 +377,185 @@ T.door = function (theme, open) {
   } catch (e) { return null; }
 };
 
+/* =========================== OBJECTS =========================== */
+const OB = {}, OBK = [];
+/* def: w,h frame size; anchor defaults bottom-centre with 3px under baseline for shadow; fn(P,f,n) paints in anchor-relative coords */
+function def(key, w, h, n, fps, fn, o) { o = o || {}; OBK.push(key); OB[key] = { key, w, h, n, fps, fn, ax: o.ax !== undefined ? o.ax : w >> 1, ay: o.ay !== undefined ? o.ay : h - 3, nol: !!o.nol, cv: null }; }
+function gs(P, rx, ry, a) { P.shadow(0, 1, rx, ry, a || .4); }
+function lump(P, cx, cy, rx, ry, rp, s, dt, nz) { nz = nz === undefined ? .3 : nz; P.fill(cx - rx - 1, cy - ry - 1, cx + rx + 1, cy + ry + 1, (x, y) => { const nx = (x - cx) / rx, ny = (y - cy) / ry, q = nx * nx + ny * ny + (H(floor(x), floor(y), s) - .5) * nz; return q > 1 ? null : lit(nx, ny, sqrt(max(0, 1 - q))); }, rp, dt); }
+/* flat-bottomed rock */
+function rock(P, cx, by, rx, ry, rp, s, mossc) {
+  rp = RP(rp);
+  P.fill(cx - rx - 1, by - ry - 1, cx + rx + 1, by + 1, (x, y) => { const nx = (x - cx) / rx, ny = (y - (by - ry * .55)) / (ry * .62), q = nx * nx + ny * ny + (H(floor(x), floor(y), s) - .5) * .22 + (abs(nx) > .6 ? .12 : 0); if (q > 1 || y > by) return null; let l = lit(nx, ny, sqrt(max(0, 1 - q))); if (y > by - 1.5) l -= .45; return l; }, rp, .25);
+  for (let i = 0; i < 3; i++) { const x = round(cx - rx * .5 + H(i, 1, s) * rx), y = round(by - ry * .7 + H(i, 2, s) * ry * .5); if (P.has(x, y)) { P.px(x, y, rp[1]); if (i === 0 && P.has(x + 1, y + 1)) P.px(x + 1, y + 1, rp[1]); } }
+  if (mossc) for (let x = -rx; x <= rx; x++) { const X = cx + x, Y = round(by - ry * 1.15 + abs(x) * .5); for (let j = 0; j < 2; j++) if (P.has(X, Y + j) && H(X, j, s + 4) < .75 - j * .3) P.px(X, Y + j, mossc[(X + j) & 1]); }
+}
+function pois(P, x, y, c) { P.px(x, y, c); }
+
+/* ---- nature ---- */
+def('tree_dead', 26, 34, 1, 0, (P) => {
+  gs(P, 8, 3); const rp = '#4d4036', rd = RP('#3c3129');
+  P.cyl(-2, -16, 4, 17, rp); P.cyl(-3, -3, 6, 4, rp); P.cap(-3, -1, -5, 1, 1, rp); P.cap(3, -1, 5, 1, 1, rp);
+  P.cap(0, -14, -8, -25, 1, rd); P.cap(-5, -20, -11, -22, .8, rd); P.cap(-7, -23, -6, -29, .8, rd);
+  P.cap(0, -16, 6, -27, 1, rd); P.cap(4, -22, 10, -23, .8, rd); P.cap(5, -25, 4, -30, .8, rd); P.cap(0, -18, 0, -30, 1, rd);
+  P.px(-1, -9, '#2a211b'); P.px(-1, -8, '#2a211b'); P.px(1, -12, '#2a211b');
+});
+def('tree_ash', 26, 34, 2, 3, (P, f) => {
+  gs(P, 8, 3); const rp = '#2c2624', rd = RP('#221d1c');
+  P.cyl(-2, -15, 4, 16, rp); P.cyl(-3, -3, 6, 4, rp);
+  P.cap(0, -13, -8, -22, 1, rd); P.cap(-5, -17, -11, -19, .8, rd); P.cap(0, -15, 7, -24, 1, rd); P.cap(4, -20, 10, -20, .8, rd); P.cap(-6, -20, -5, -27, .8, rd); P.cap(0, -16, 1, -29, 1, rd); P.cap(5, -23, 6, -29, .8, rd);
+  P.outline();
+  const em = [[-1, -9], [1, -12], [-7, -21], [6, -24], [0, -24], [-1, -5], [8, -21], [-5, -25]];
+  em.forEach(([x, y], i) => { const q = (f + i) % 2; P.px(x, y, q ? '#ff8a2a' : '#c0481a'); if (q && i % 3 === 0) P.px(x, y - 1, '#ffd060'); });
+});
+def('tree_pine', 24, 36, 1, 0, (P) => {
+  gs(P, 7, 3); P.cyl(-1, -6, 3, 7, '#4a3524');
+  const tiers = [[-5, 11, 10], [-12, 9, 9], [-19, 7, 8], [-25, 5, 7], [-30, 3, 6]];
+  tiers.forEach(([b, hw, h], i) => { P.fill(-hw - 1, b - h, hw + 1, b + 1, (x, y) => { const t = (y - (b - h)) / h; if (t < 0 || t > 1) return null; const wd = (hw + .6) * t + (H(floor(y), i, 7) < .5 ? .6 : -.2); if (abs(x) > wd) return null; let l = lit(x / hw * .9, (t - .5) * .5, .55); if (t > .86) l -= .5; else if (((floor(y) + i) & 1) && t > .4) l -= .12; return l; }, '#2a4a38', .2); });
+});
+def('tree_gnarled', 34, 44, 1, 0, (P) => {
+  gs(P, 11, 3.5); const rp = '#4a3a2c', rd = RP('#3a2e24');
+  P.cap(0, -1, -1, -8, 3, rp); P.cap(-1, -8, 2, -17, 2.4, rp); P.cap(2, -17, 0, -24, 2, rp); P.cyl(-5, -3, 10, 4, rp, 2);
+  P.cap(-2, -12, -10, -21, 1.4, rd); P.cap(2, -18, 10, -26, 1.4, rd); P.cap(0, -22, -4, -30, 1.2, rd);
+  const lp = '#44552e', lp2 = '#586a38', lp3 = '#33411f';
+  lump(P, -11, -26, 7, 5, lp3, 3, .3); lump(P, 11, -29, 7, 5, lp3, 4, .3); lump(P, 0, -32, 9, 6, lp, 5, .35); lump(P, -9, -33, 7, 5, lp, 6, .35); lump(P, 8, -35, 7, 5, lp2, 7, .35); lump(P, -2, -38, 7, 4, lp2, 8, .35); lump(P, 14, -24, 3, 2, lp3, 9, .2);
+  P.px(-1, -9, '#241c16'); P.px(0, -10, '#241c16'); P.px(1, -4, '#241c16');
+});
+def('bush_dry', 18, 14, 1, 0, (P) => {
+  gs(P, 7, 2); lump(P, -3, -5, 5, 4, '#6a5a3a', 1, .4); lump(P, 3, -5, 5, 4, '#6a5a3a', 2, .4); lump(P, 0, -7, 5, 4, '#8a7848', 3, .4);
+  P.px(-4, -9, '#3a2e1c'); P.px(2, -4, '#3a2e1c'); P.px(5, -9, '#a8985c'); P.px(-1, -11, '#a8985c'); P.px(-6, -5, '#3a2e1c'); P.line(-2, -3, -3, -1, '#3a2e1c');
+});
+def('bush_thorn', 20, 15, 1, 0, (P) => {
+  gs(P, 8, 2); lump(P, -3, -5, 5, 4, '#2c3a2a', 11, .4); lump(P, 4, -5, 5, 4, '#2c3a2a', 12, .4); lump(P, 0, -7, 6, 4, '#3c4a34', 13, .4);
+  for (const [x, y] of [[-7, -7], [-5, -11], [0, -12], [5, -11], [8, -7], [-2, -2], [3, -2], [7, -4]]) { P.px(x, y, '#d8d0c0'); }
+  for (const [x, y] of [[-2, -9], [4, -8]]) P.px(x, y, '#9a3a5a');
+});
+function blades(P, x0, n, hmax, cols, s, spread) {
+  for (let i = 0; i < n; i++) { const dx = round((i - (n - 1) / 2) * spread), hh = hmax - floor(H(i, s, 5) * 3), lean = (i - (n - 1) / 2) / n * 1.6; for (let j = 0; j < hh; j++) P.px(x0 + dx + round(lean * j * .5), -j, cols[j > hh * .6 ? 2 : j > 1 ? 1 : 0]); }
+}
+def('grass_tuft_a', 12, 9, 1, 0, (P) => { P.done = true; blades(P, 0, 5, 6, ['#2c4224', '#486a34', '#6e9448'], 1, 1.4); P.shadow(0, 0, 3, 1, .3); }, { nol: 1 });
+def('grass_tuft_b', 12, 9, 1, 0, (P) => { P.done = true; blades(P, 0, 4, 5, ['#4a4a24', '#7a7a38', '#a8a458'], 2, 1.6); P.px(-3, 0, '#4a4a24'); P.px(3, 0, '#4a4a24'); }, { nol: 1 });
+def('grass_ash', 12, 9, 1, 0, (P) => { P.done = true; blades(P, 0, 5, 6, ['#3a3432', '#625a56', '#8a827a'], 3, 1.3); P.px(2, -1, '#a8461a'); }, { nol: 1 });
+def('flowers_pale', 12, 10, 1, 0, (P) => {
+  P.done = true; blades(P, 0, 4, 4, ['#2c4224', '#486a34', '#6e9448'], 4, 1.8);
+  for (const [x, y, c] of [[-3, -6, '#dcd8ec'], [0, -8, '#e8e4f4'], [3, -5, '#dcd8ec'], [-1, -5, '#c8c0e0']]) { P.px(x, y, c); P.px(x + 1, y, c); P.px(x, y - 1, c); P.px(x, y + 1, '#8a82a8'); }
+  P.px(0, -7, '#e8c860');
+}, { nol: 1 });
+def('mushrooms', 18, 14, 2, 3, (P, f) => {
+  const g = f ? .5 : .38; P.glow(0, -5, 8, '#30e0c0', g); P.glow(4, -5, 5, '#a060ff', g * .8); gs(P, 7, 2, .35);
+  const m = (x, h, w, rp, st) => { P.cyl(x, -h, 2, h, '#c8c8b8'); P.fill(x - w + 1, -h - 3, x + w + 1, -h + 1, (X, Y) => { const nx = (X - x - 1) / w, ny = (Y + h + .5) / 2.2, q = nx * nx + ny * ny; return q > 1 ? null : lit(nx, ny, sqrt(1 - q)); }, rp); P.px(x - 1, -h - 1, '#e8fff8'); if (st) P.px(x + 1, -h - 2, '#e8fff8'); };
+  m(-4, 4, 4, '#26b098', 1); m(2, 6, 3, '#8a50d0', 0); m(5, 3, 2, '#26b098', 0); m(-6, 2, 2, '#8a50d0', 0);
+});
+def('rock_a', 14, 10, 1, 0, (P) => { gs(P, 6, 2); rock(P, 0, 0, 5, 7, '#5e5c64', 1); });
+def('rock_b', 16, 12, 1, 0, (P) => { gs(P, 7, 2); rock(P, -1, 0, 6, 9, '#6a6258', 2, ['#3f6b3a', '#56874a']); rock(P, 4, 0, 3, 4, '#5a5a62', 3); });
+def('rock_c', 12, 9, 1, 0, (P) => { gs(P, 5, 2); rock(P, 0, 0, 4, 5, '#4e4a56', 4); P.px(-3, -1, '#2a2630'); });
+def('boulder', 26, 22, 1, 0, (P) => { gs(P, 11, 3); rock(P, 0, 0, 10, 16, '#64626a', 5, ['#3f6b3a', '#56874a']); P.line(-4, -10, -2, -6, '#2c2a32'); P.line(-2, -6, -3, -3, '#2c2a32'); P.line(4, -12, 6, -9, '#2c2a32'); });
+def('rubble', 20, 10, 1, 0, (P) => {
+  gs(P, 8, 2); rock(P, -5, 0, 3, 4, '#5e5c64', 6); rock(P, 3, 0, 4, 5, '#6a6258', 7); rock(P, -1, 0, 3, 3, '#4e4a56', 8); rock(P, 7, 0, 2, 2, '#5e5c64', 9); P.px(-8, 0, '#8a867e'); P.px(9, 0, '#8a867e'); P.px(-2, 1, '#3a3640');
+});
+function crystal(P, f, base, hi, glow) {
+  P.glow(0, -7, 10, glow, .3 + (f === 1 ? .08 : 0)); gs(P, 7, 2, .35);
+  const sh = (cx, h, w, lean) => { const rp = RP(base); P.fill(cx - w - 1, -h - 1, cx + w + 1, 1, (x, y) => { const t = (-y) / h; if (t < 0 || t > 1.02) return null; const wd = w * (t < .7 ? 1 : (1 - t) / .3) + .3; const xl = x - cx - lean * t * h * .25; if (abs(xl) > wd) return null; return xl < -wd * .2 ? .7 : xl < wd * .3 ? .2 : -.35; }, rp); };
+  sh(-4, 10, 2.6, -1); sh(3, 15, 3, 1); sh(7, 8, 2.2, 1); sh(-1, 7, 2, 0);
+}
+def('crystal_blue', 20, 24, 3, 4, (P, f) => { crystal(P, f, '#3a78d0', '#cfe8ff', '#5aa8ff'); P.outline(); const sp = [[2, -12], [3, -6], [-5, -8]][f]; P.px(sp[0], sp[1], '#fff'); P.px(sp[0], sp[1] - 1, '#bfe0ff'); P.px(4, -13 + f, '#9fd0ff'); });
+def('crystal_red', 20, 24, 3, 4, (P, f) => { crystal(P, f, '#c0303c', '#ffd0d0', '#ff5060'); P.outline(); const sp = [[2, -12], [3, -6], [-5, -8]][(f + 1) % 3]; P.px(sp[0], sp[1], '#fff'); P.px(sp[0], sp[1] - 1, '#ffc0c8'); P.px(4, -13 + f, '#ff9aa4'); });
+def('stalagmite', 14, 22, 1, 0, (P) => {
+  gs(P, 5, 2); P.fill(-7, -20, 7, 1, (x, y) => { const t = -y / 18; if (t < 0 || t > 1.02) return null; const w = 5.2 * (1 - t) + .4; if (abs(x) > w) return null; let l = lit(x / 5, 0, .6); if ((floor(-y) % 5) === 0) l -= .35; return l; }, '#5a5660', .2);
+});
+def('log_fallen', 32, 14, 1, 0, (P) => {
+  gs(P, 13, 3); const rp = RP('#5a4230');
+  P.fill(-14, -9, 12, 0, (x, y) => { const ny = (y + 4.5) / 4.5; if (abs(ny) > 1) return null; return lit(0, ny * 1.1, .6); }, rp, .1);
+  for (let i = 0; i < 6; i++) { const x = -12 + floor(H(i, 1, 4) * 22), y = -7 + floor(H(i, 2, 4) * 6); P.hl(x, y, 2, rp[1]); }
+  P.ell(13, -4, 3, 4.5, '#8a6a46'); P.ell(13, -4, 1.5, 2.5, '#6e5236'); P.px(13, -4, '#4a3624');
+  P.cap(-4, -8, -6, -12, 1, '#4a3626'); P.px(-8, -3, '#3f6b3a'); P.px(-9, -3, '#56874a'); P.px(-7, -3, '#3f6b3a');
+});
+def('stump', 16, 14, 1, 0, (P) => {
+  gs(P, 6, 2); const rp = RP('#5a4230'); P.fill(-5, -9, 5, 1, (x, y) => { if (y > 0 || abs(x) > 5 - (y < -6 ? 0 : 0)) return null; if (y < -8) return null; return lit(x / 5, .3, .5); }, rp, .1);
+  P.cap(-5, 0, -7, 1, 1, rp); P.cap(5, 0, 7, 1, 1, rp); P.ell(0, -8, 5.5, 2.6, '#8a6a46'); P.ell(0, -8, 3.4, 1.5, '#6e5236'); P.px(0, -8, '#4a3624'); P.hl(-2, -9, 2, '#b08a5c');
+});
+def('puddle', 20, 10, 1, 0, (P) => {
+  P.done = true; for (let y = -3; y <= 3; y++) for (let x = -8; x <= 8; x++) { const q = (x * x) / 64 + (y * y) / 10 + (H(x, y, 3) - .5) * .25; if (q < 1) P.bl(x, y, q < .6 ? '#1c2c3c' : '#26384a', q < .6 ? .8 : .55); }
+  P.px(-3, -1, '#8ab0c8'); P.px(-2, -1, '#6a90a8'); P.px(3, 1, '#6a90a8');
+}, { ay: 5, nol: 1 });
+function bone(P, ax, ay, bx, by, r) { P.cap(ax, ay, bx, by, r || 1, '#cfc7ae'); P.px(ax, ay - 1, '#e8e2cc'); }
+function skull(P, cx, cy, r) { P.ell(cx, cy, r, r * .9, '#d6ceb4'); P.rect(cx - 1 - (r > 3 ? 1 : 0), cy, 2, 2, '#1c1612'); P.rect(cx + 1 + (r > 3 ? 0 : 0), cy, 2, 2, '#1c1612'); P.px(cx, cy + 2 + (r > 3 ? 1 : 0), '#2a2420'); P.hl(cx - 1, cy + 3, 3, '#b8b098'); }
+def('bones_pile', 20, 12, 1, 0, (P) => { gs(P, 8, 2); bone(P, -7, -2, 6, -3, 1.2); bone(P, -5, -5, 5, -1, 1); bone(P, -2, -7, 3, 0, 1); skull(P, -1, -4, 3); bone(P, 5, -5, 8, -1, .8); P.px(7, -6, '#e8e2cc'); P.px(-8, -1, '#e8e2cc'); });
+def('skull_pile', 20, 14, 1, 0, (P) => { gs(P, 8, 2); skull(P, -5, -3, 3); skull(P, 2, -3, 3); skull(P, 7, -2, 2); skull(P, -2, -8, 3); skull(P, 4, -8, 2); bone(P, -8, -1, 8, -1, .8); });
+def('ribcage', 24, 18, 1, 0, (P) => {
+  gs(P, 9, 2); P.cap(-9, -3, 9, -3, 1, '#cfc7ae');
+  for (let i = 0; i < 5; i++) { const x = -7 + i * 3.5; for (let j = 0; j < 9; j++) { const t = j / 8, yy = -3 - sin(t * PI * .9) * (7 - i * .3), xx = x + (t - .3) * 2.5 * (i % 2 ? 1 : 1); P.px(xx, yy, j < 3 ? '#e8e2cc' : '#cfc7ae'); } }
+  P.cap(-10, -4, -12, 0, 1, '#cfc7ae'); skull(P, -12, -3, 2);
+});
+def('rune_circle', 34, 24, 4, 5, (P, f) => {
+  P.done = true; const cs = ['#3a2a78', '#6a50d0', '#9a80ff', '#6a50d0'], c = cs[f], c2 = cs[(f + 2) % 4];
+  for (let a = 0; a < 120; a++) { const t = a / 120 * TAU; P.px(cos(t) * 14, sin(t) * 7, c); if (a % 2) P.px(cos(t) * 11.5, sin(t) * 5.6, c2); }
+  for (let i = 0; i < 8; i++) { const t = i / 8 * TAU + PI / 8; const x = cos(t) * 12.5, y = sin(t) * 6.3; P.px(x, y - 1, c2); P.px(x, y, '#d8c8ff'); P.px(x, y + 1, c2); }
+  P.line(-4, -2, 4, 2, c2); P.line(4, -2, -4, 2, c2); P.px(0, 0, f % 2 ? '#fff' : '#c8b8ff');
+  for (let y = -6; y <= 6; y++) for (let x = -13; x <= 13; x++) { if (x * x / 169 + y * y / 42 < 1 && (x + y) % 2 === 0 && (x * 3 + y) % 5 === f) P.bl(x, y, '#8a6aff', .12); }
+}, { ay: 12, nol: 1 });
+def('cracks_decal', 18, 18, 1, 0, (P) => { P.done = true; const c = '#120c0e', h = '#4a4046'; for (const [x, y, dx, n] of [[-7, -2, 1, 11], [0, -1, 1, 7], [-3, 3, 1, 8]]) { let X = x, Y = y; for (let i = 0; i < n; i++) { P.px(X, Y, c); P.px(X, Y + 1, h); X += dx; const q = H(i, x, 9); Y += q < .35 ? 1 : q > .75 ? -1 : 0; if (i === 4 && x === -7) P.line(X, Y, X + 2, Y - 3, c); } } }, { ay: 9, nol: 1 });
+function bloodSplat(P, s, pts) { P.done = true; for (const [cx, cy, r] of pts) for (let y = -r - 1; y <= r + 1; y++) for (let x = -r - 1; x <= r + 1; x++) { const d = sqrt(x * x + y * y) + (H(x + cx, y + cy, s) - .5) * 2.4; if (d < r) P.bl(cx + x, cy + y, d < r * .5 ? '#5a0a0c' : '#7a1214', d < r * .5 ? .85 : .65); } }
+def('blood_decal_a', 18, 14, 1, 0, (P) => { bloodSplat(P, 1, [[-1, 0, 4], [-6, 1, 2], [5, -1, 2.6], [2, 3, 1.6]]); P.px(-2, -1, '#b01c1c'); P.px(4, -2, '#b01c1c'); P.px(8, 2, '#7a1214'); }, { ay: 7, nol: 1 });
+def('blood_decal_b', 18, 14, 1, 0, (P) => { bloodSplat(P, 2, [[0, 0, 3], [-4, -2, 1.6], [-7, 2, 1.5], [4, 2, 2], [7, -2, 1.3], [1, -4, 1.2]]); P.px(0, -1, '#b01c1c'); P.px(5, 1, '#b01c1c'); }, { ay: 7, nol: 1 });
+def('scorch_decal', 20, 16, 1, 0, (P) => { P.done = true; for (let y = -6; y <= 6; y++) for (let x = -9; x <= 9; x++) { const q = x * x / 81 + y * y / 36 + (H(x, y, 5) - .5) * .4; if (q < 1) P.bl(x, y, q < .5 ? '#0c0808' : '#1c1412', q < .5 ? .8 : .5 - (bay(x, y) < .5 ? .15 : 0)); } for (const [x, y] of [[-2, 0], [3, 1], [-5, -2]]) P.px(x, y, '#a8461a'); }, { ay: 8, nol: 1 });
+def('ash_pile', 18, 10, 1, 0, (P) => { gs(P, 7, 2, .3); lump(P, -2, -2, 6, 3.5, '#6a6460', 1, .5); lump(P, 4, -2, 4, 2.5, '#5a5450', 2, .5); P.px(-3, -4, '#9a948c'); P.px(1, -3, '#9a948c'); P.px(5, -1, '#a8461a'); P.px(-5, -1, '#3a3430'); });
+
+/* =========================== PUBLIC API: objects / sheets =========================== */
+function bakeObj(d) {
+  const c = cv(d.w * d.n, d.h);
+  for (let f = 0; f < d.n; f++) { const P = new Pn(d.w, d.h, d.ax, d.ay); d.fn(P, f, d.n); if (!d.nol && !P.done) P.outline(); blit(c, P, f * d.w, 0); }
+  return c;
+}
+T.obj = function (key) {
+  try {
+    const d = OB[key]; if (!d) return null;
+    if (!d.info) { d.info = { cv: bakeObj(d), w: d.w, h: d.h, frames: d.n, fps: d.fps, ax: d.ax, ay: d.ay }; }
+    return d.info;
+  } catch (e) { (T._errs = T._errs || {})[key] = String(e && e.stack || e); return null; }
+};
+T.objKeys = function () { return OBK.slice(); };
+function flashCv(d, o) {
+  if (d.fl) return d.fl; const c = cv(o.cv.width, o.cv.height), g = c.getContext('2d'); g.drawImage(o.cv, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); return d.fl = c;
+}
+T.drawObj = function (ctx, key, x, y, t, opts) {
+  try {
+    const o = T.obj(key); if (!o || !ctx) return false; const d = OB[key];
+    const n = o.frames, f = n > 1 && o.fps ? ((floor((t || 0) * o.fps) % n) + n) % n : 0, op = opts || {};
+    x = floor(x); y = floor(y);
+    const al = op.alpha === undefined ? 1 : op.alpha, sv = ctx.globalAlpha;
+    const dr = (img, a) => {
+      ctx.globalAlpha = sv * a;
+      if (op.flip) { ctx.save(); ctx.translate(x, 0); ctx.scale(-1, 1); ctx.drawImage(img, f * o.w, 0, o.w, o.h, -(o.w - o.ax), y - o.ay, o.w, o.h); ctx.restore(); }
+      else ctx.drawImage(img, f * o.w, 0, o.w, o.h, x - o.ax, y - o.ay, o.w, o.h);
+    };
+    dr(o.cv, al); if (op.flash > 0) dr(flashCv(d, o), min(1, op.flash) * al);
+    ctx.globalAlpha = sv; return true;
+  } catch (e) { return false; }
+};
+
+/* debug contact sheets */
+function labelCv(c, txt, x, y) { const g = c.getContext('2d'); g.font = '9px monospace'; g.fillStyle = '#cfc8e0'; g.fillText(txt, x, y); }
+T.sheet = function (kind, theme) {
+  try {
+    const S = 3;
+    if (kind === 'objs') {
+      const keys = Array.isArray(theme) ? theme : T.objKeys(), W = 1500, pad = 6; let x = pad, y = pad, rowH = 0; const pos = [];
+      for (const k of keys) { const o = T.obj(k); if (!o) continue; const cw = max(o.w * S, k.length * 6 + 4) + pad; if (x + cw > W) { x = pad; y += rowH + pad; rowH = 0; } pos.push([k, o, x, y]); x += cw; rowH = max(rowH, o.h * S + 12); }
+      const c = cv(W, y + rowH + pad), g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.fillStyle = '#3a3640'; g.fillRect(0, 0, W, c.height);
+      for (const [k, o, px, py] of pos) { g.fillStyle = '#4a4650'; g.fillRect(px - 2, py - 2, o.w * S + 4, o.h * S + 4); g.drawImage(o.cv, 0, 0, o.w, o.h, px, py, o.w * S, o.h * S); labelCv(c, k, px, py + o.h * S + 9); g.fillStyle = '#f0f'; g.fillRect(px + o.ax * S, py + o.ay * S, 2, 2); }
+      return c;
+    }
+    if (kind === 'blds') {
+      const ks = ['shop', 'smith', 'stash', 'guild', 'portalhall', 'merc', 'arena', 'quest', 'rewards', 'awaken', 'house'], c = cv(3 * 80 * 2 + 40, 4 * (48 * 2 + 14) + 10), g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.fillStyle = '#4c4439'; g.fillRect(0, 0, c.width, c.height);
+      ks.forEach((k, i) => { const b = T.building(k, 5, 3), X = (i % 3) * 180 + 10, Y = floor(i / 3) * 110 + 4; if (b) g.drawImage(b, X, Y, 160, 96); labelCv(c, k, X, Y + 106); });
+      return c;
+    }
+    const th = theme && TD[theme] ? [theme] : THEMES, c = cv(16 * 16 * S / 2 + 20, th.length * (16 * S * 5 + 20)), g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.fillStyle = '#222'; g.fillRect(0, 0, c.width, c.height);
+    let y = 4; const s2 = S / 1.5;
+    for (const t of th) { for (let v = 0; v < 12; v++) g.drawImage(T.floor(t, v), v * 16 * s2, y, 16 * s2, 16 * s2); y += 16 * s2 + 3; for (let m = 0; m < 16; m++) g.drawImage(T.wall(t, m, 0), m * 16 * s2, y, 16 * s2, 16 * s2); y += 16 * s2 + 3; for (let f = 0; f < 4; f++) g.drawImage(T.hazard(t, f), f * 16 * s2, y, 16 * s2, 16 * s2); g.drawImage(T.door(t, 0), 5 * 16 * s2, y, 16 * s2, 16 * s2); g.drawImage(T.door(t, 1), 6 * 16 * s2, y, 16 * s2, 16 * s2); y += 16 * s2 + 14; }
+    return c;
+  } catch (e) { return null; }
+};
+
 })();

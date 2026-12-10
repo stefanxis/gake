@@ -82,13 +82,13 @@ UI.open = function (name, arg) {
   if (!G.c) return; UI.modal = name; UI.arg = arg; UI.sel = null; $('modal').classList.add('on'); UI.render();
   if (name === 'inv' && SB.tut) SB.tut('inv');
 };
-UI.close = function () { UI.modal = null; $('modal').classList.remove('on'); $('tip').style.display = 'none'; SB.Game.persist(); };
+UI.close = function (force) { if (UI.modal === 'death' && !force) return; UI.modal = null; $('modal').classList.remove('on'); $('tip').style.display = 'none'; SB.Game.persist(); };
 UI.refresh = function () { UI.dirty = true; if (UI.modal) UI.render(); };
 UI.render = function () {
   const m = UI.modal; if (!m) return; const w = $('win'); const sc = w.querySelector('.body'); const st = sc ? sc.scrollTop : 0;
   const fn = panels[m]; if (!fn) { UI.close(); return; }
   const out = fn(UI.arg);
-  w.innerHTML = `<div class="hd"><span>${E(out.title)}</span><span class="gold">${IC('ui:gold', 's')} ${U.fmt(C0().gold)}</span><button data-a="close">✕</button></div><div class="body">${out.html}</div>`;
+  w.innerHTML = `<div class="hd"><span>${E(out.title)}</span><span class="gold">${IC('ui:gold', 's')} ${U.fmt(C0().gold)}</span>${m === "death" ? "" : `<button data-a="close">✕</button>`}</div><div class="body">${out.html}</div>`;
   const nb = w.querySelector('.body'); if (nb) nb.scrollTop = st;
 };
 const acts = {};
@@ -373,7 +373,8 @@ acts.dsetp = d => { const e = UI.arg; e.st.def = +d.d; e.st.mdef = +d.d; for (co
 acts.dreset = () => { const e = UI.arg; e.total = 0; e.log.length = 0; UI.render(); };
 acts.dsave = () => { const e = UI.arg; const dps = Math.round(e.log.reduce((a, b) => a + b.d, 0) / 5); if (dps > 0) { SB.rankAdd('dps', { v: dps }, false); UI.toast(T('saved'), '#7f7'); } };
 panels.death = function () { return { title: T('you_died'), html: `<div class="center"><h2 style="color:#e55">${T('you_died')}</h2><div class="dim">${T('death_note')}</div>${btn('respawn', T('respawn'), '')}</div>` }; };
-acts.respawn = () => { UI.close(); SB.Game.respawn(); };
+acts.respawn = () => { UI.close(true); SB.Game.respawn(); };
+acts.close = () => UI.close();
 
 /* ---- pause menu & settings ---- */
 panels.menu = function () {

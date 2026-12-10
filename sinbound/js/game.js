@@ -584,6 +584,7 @@ function render() {
   ctx.save(); ctx.translate(-cx, -cy);
   ctx.drawImage(m.cache, 0, 0);
   const T = G.time;
+  if (SB.drawMapAnim) SB.drawMapAnim(ctx, m, cx, cy, W, H, T);
   const FX = SB.FX, SP = SB.Sprites;
   // portals / chests / loot
   for (const pt of m.portals) { if (pt.hidden) continue; FX.drawPortal(ctx, pt, T); }
@@ -595,8 +596,10 @@ function render() {
   // entities sorted by y
   const list = G.ents.slice();
   for (const n of m.npcs) if (!n.dummy) list.push({ kind: 'npc', n, y: (n.y + 0.5) * TS, x: (n.x + 0.5) * TS });
+  if (m.decor && SB.Tiles) for (const d of m.decor) if (d.x > cx - 40 && d.x < cx + W + 40 && d.y > cy - 8 && d.y < cy + H + 64) list.push({ kind: 'deco', d, x: d.x, y: d.y });
   list.sort((a, b) => a.y - b.y);
   for (const e of list) {
+    if (e.kind === 'deco') { SB.Tiles.drawObj(ctx, e.d.key, e.d.x, e.d.y, T + e.d.ph); continue; }
     if (e.x < cx - 48 || e.x > cx + W + 48 || e.y < cy - 48 || e.y > cy + H + 48) continue;
     if (e.kind === 'npc') { if (SP) SP.draw(ctx, 'npc_' + e.n.id, 'idle', T + e.n.x, e.x, e.y + 6, false, false); else SB.drawNpc(ctx, e.n, e.x, e.y, T); continue; }
     ctx.globalAlpha = 1;
