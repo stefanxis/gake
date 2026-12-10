@@ -106,6 +106,7 @@ function humPose(P, S, k) {
 }
 /* style S: sc, legs, boots, arm, glove, torso, skin, hair, tw, th, hr, robe, atk, back(f,J), mid(f,J), head(f,J), front(f,J), nolegs */
 function rig(f, P, S) {
+  if (P.dir === 'd' || P.dir === 'u') return rigFB(f, P, S);
   const k = S.sc || 1, o = humPose(P, S, k); if (S.pose) S.pose(o, P, k); o.lean += (S.lean0 || 0) * k; const leg = 3.6 * k, tw = 3.1 * (S.tw || 1) * k, th = 6.3 * k * (S.th || 1), hr = 3.3 * k * (S.hr || 1);
   const hipY = -(2 * leg * .96 + 1.3 * k) + o.dy * (o.dy < 0 ? 1 : 1), hipX = S.hipx || 0;
   const shY = hipY - th, lean = o.lean, shX = lean + .7 * k, shbX = lean - 1.6 * k;
@@ -156,8 +157,9 @@ function face(f, J, o) {
 
 /* =========================== post transforms =========================== */
 /* xf: lean (top shifts right), sq (vertical squash about ground), sx, flipY, rot (lie down, head left), dx, dy */
+let CURDIR = 'r';
 function xf(fr, o, H) {
-  const lean = o.lean || 0, sq = o.sq || 1, sx = o.sx || 1, dx = o.dx || 0, dy = o.dy || 0;
+  const lean = CURDIR === 'r' ? (o.lean || 0) : 0, sq = o.sq || 1, sx = o.sx || 1, dx = o.dx || 0, dy = o.dy || 0;
   return warp(fr, (x, y) => {
     x -= dx; y -= dy;
     if (o.rot) { W.y = x - H * .5; W.x = (o.rotY || -8) - y; return; }
@@ -205,41 +207,63 @@ const DEFS = {};
 const KEYS = [];
 function def(key, cell, o) { KEYS.push(key); DEFS[key] = Object.assign({ key, cell, anchor: [cell[0] >> 1, cell[1] - (cell[0] > 60 ? 6 : 3)], fps: { idle: 4, walk: 10 }, sh: [6, 2], shy: 0, death: 'fall', fly: 0, H: 22, dodge: false, alias: {} }, o); return DEFS[key]; }
 const mkCanvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
-function renderFrame(D, st, i, n) {
+function renderFrame(D, st, i, n, dir) {
+  dir = dir || 'r'; CURDIR = dir;
   const [cw, ch] = D.cell, fr = new Frame(cw, ch, D.anchor[0], D.anchor[1]);
   const ps = st === 'death' ? 'hurt' : st, pi = st === 'death' ? (i < 3 ? 0 : 1) : i, pn = st === 'death' ? 2 : n;
-  const P = { s: ps, i: pi, n: pn, u: LOOP[st] ? i / n : i / max(1, n - 1), k: D.key, st, di: i, D };
+  const P = { s: ps, i: pi, n: pn, u: LOOP[st] ? i / n : i / max(1, n - 1), k: D.key, st, di: i, D, dir };
   if (st === 'death' && D.deathPose) P.s = D.deathPose;
-  D.draw(fr, P);
+  (dir === 'd' ? D.drawD || D.draw : dir === 'u' ? D.drawU || D.draw : D.draw)(fr, P);
   const out0 = D.lift ? xf(fr, { dy: -D.lift(P) }, D.H) : fr;
-  const out = post(out0, D, st, i, n); out.outline(); return out;
+  const out = post(out0, D, st, i, n); out.outline(); CURDIR = 'r'; return out;
 }
-function bakeKey(key) {
-  const D = DEFS[key]; if (!D || D.sheet) return D;
-  const f0 = renderFrame(D, 'idle', 0, 4); let tp = 1e9; for (let i = 0; i < f0.d.length; i++) if (f0.d[i]) tp = min(tp, floor(i / f0.w)); D.H = max(10, D.anchor[1] - tp);
+function bakeDir(D, dir) {
+  D.S = D.S || {}; if (D.S[dir]) return D.S[dir];
   const [cw, ch] = D.cell, cols = 6, cv = mkCanvas(cols * cw, ORDER.length * ch), cx = cv.getContext('2d'), cw2 = mkCanvas(cols * cw, ORDER.length * ch), cx2 = cw2.getContext('2d');
-  D.counts = {}; let top = 1e9, bot = -1e9, lx = 1e9, rx = -1e9, hand = null;
+  D.counts = {}; let top = 1e9, bot = -1e9, lx = 1e9, rx = -1e9;
   ORDER.forEach((st, row) => {
     const n = CNT[st], src = D.alias[st]; D.counts[st] = n;
     for (let i = 0; i < n; i++) {
       let fr;
-      if (src) { const sn = CNT[src], si = src === 'idle' ? i % sn : src === 'attack' && st === 'cast' ? [0, 1, 2, 4][i] : min(sn - 1, round(i * (sn - 1) / max(1, n - 1))); fr = renderFrame(D, src, si, sn); }
-      else fr = renderFrame(D, st, i, n);
-      const id = new ImageData(new Uint8ClampedArray(fr.d.buffer), cw, ch); cx.putImageData(id, i * cw, row * ch);
+      if (src) { const sn = CNT[src], si = src === 'idle' ? i % sn : src === 'attack' && st === 'cast' ? [0, 1, 2, 4][i] : min(sn - 1, round(i * (sn - 1) / max(1, n - 1))); fr = renderFrame(D, src, si, sn, dir); }
+      else fr = renderFrame(D, st, i, n, dir);
+      cx.putImageData(new ImageData(new Uint8ClampedArray(fr.d.buffer), cw, ch), i * cw, row * ch);
       const wd = new Uint32Array(fr.d.length); for (let q = 0; q < wd.length; q++) wd[q] = fr.d[q] ? 0xffffffff : 0;
       cx2.putImageData(new ImageData(new Uint8ClampedArray(wd.buffer), cw, ch), i * cw, row * ch);
-      if (st === 'idle' && i === 0) for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) if (fr.d[y * cw + x]) { top = min(top, y); bot = max(bot, y); lx = min(lx, x); rx = max(rx, x); }
+      if (dir === 'r' && st === 'idle' && i === 0) for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) if (fr.d[y * cw + x]) { top = min(top, y); bot = max(bot, y); lx = min(lx, x); rx = max(rx, x); }
     }
   });
-  D.sheet = cv; D.white = cw2; D.height = bot - top + 1; D.width = rx - lx + 1; return D;
+  if (dir === 'r') { D.height = bot - top + 1; D.width = rx - lx + 1; }
+  return D.S[dir] = { sheet: cv, white: cw2 };
+}
+function bakeKey(key) {
+  const D = DEFS[key]; if (!D) return D; if (D.sheet) return D;
+  const f0 = renderFrame(D, 'idle', 0, 4, 'r'); let tp = 1e9; for (let i = 0; i < f0.d.length; i++) if (f0.d[i]) tp = min(tp, floor(i / f0.w)); D.H = max(10, D.anchor[1] - tp);
+  const r = bakeDir(D, 'r'); D.sheet = r.sheet; D.white = r.white; return D;
+}
+function mirrorSheet(D) {
+  if (D.S.l) return D.S.l; const r = D.S.r, [cw, ch] = D.cell, ax = D.anchor[0], out = {};
+  for (const k of ['sheet', 'white']) {
+    const cv = mkCanvas(r[k].width, r[k].height), c = cv.getContext('2d'); c.imageSmoothingEnabled = false;
+    for (let row = 0; row < 7; row++) for (let col = 0; col < 6; col++) { c.save(); c.beginPath(); c.rect(col * cw, row * ch, cw, ch); c.clip(); c.translate(col * cw + 2 * ax + 1, row * ch); c.scale(-1, 1); c.drawImage(r[k], col * cw, row * ch, cw, ch, 0, 0, cw, ch); c.restore(); }
+    out[k] = cv;
+  }
+  return D.S.l = out;
 }
 const clampT = t => t > 0 ? t : 0;
 SP.ready = true;
 SP.keys = () => KEYS.slice();
 SP.sheet = key => { const D = bakeKey(key); return D ? D.sheet : null; };
+/* 4 direction blocks (r,l,d,u), 6 columns each = 24 columns, 7 state rows */
+SP.sheet4 = key => {
+  const D = bakeKey(key); if (!D) return null; if (D.sheet4) return D.sheet4;
+  const [cw, ch] = D.cell, cv = mkCanvas(24 * cw, 7 * ch), c = cv.getContext('2d');
+  [D.S.r.sheet, mirrorSheet(D).sheet, bakeDir(D, 'd').sheet, bakeDir(D, 'u').sheet].forEach((sh, i) => c.drawImage(sh, i * 6 * cw, 0));
+  return D.sheet4 = cv;
+};
 SP.info = key => {
   const D = bakeKey(key); if (!D) return null;
-  return { cell: D.cell.slice(), anchor: D.anchor.slice(), height: D.height, width: D.width, states: Object.assign({}, D.counts), fps: { idle: D.fps.idle, walk: D.fps.walk }, dur: Object.assign({}, DUR), alias: Object.assign({}, D.alias), fly: D.fly, hand: D.hand || null, shadow: D.sh.slice() };
+  return { cell: D.cell.slice(), anchor: D.anchor.slice(), height: D.height, width: D.width, dirs: ['r', 'l', 'd', 'u'], states: Object.assign({}, D.counts), fps: { idle: D.fps.idle, walk: D.fps.walk }, dur: Object.assign({}, DUR), alias: Object.assign({}, D.alias), fly: D.fly, hand: D.hand || null, shadow: D.sh.slice() };
 };
 function shadow(ctx, x, y, rx, ry, a) {
   ctx.fillStyle = '#05030a';
@@ -250,6 +274,7 @@ function shadow(ctx, x, y, rx, ry, a) {
 }
 SP.draw = function (ctx, key, state, t, x, y, flip, flash, opts) {
   const D = bakeKey(key); if (!D) return; opts = opts || {};
+  let dir = opts.dir || 'r'; if (dir === 'l') { dir = 'r'; flip = true; } if (dir !== 'd' && dir !== 'u') dir = 'r';
   let st = D.counts[state] ? state : 'idle'; const n = CNT[st]; let fi;
   if (LOOP[st]) { const fps = D.fps[st] || 6; fi = floor(((t || 0) + (opts.phase || 0)) * fps); fi = ((fi % n) + n) % n; }
   else { const dur = opts.dur || DUR[st] || .5; fi = min(n - 1, max(0, floor(clampT(t) / dur * n))); }
@@ -257,7 +282,7 @@ SP.draw = function (ctx, key, state, t, x, y, flip, flash, opts) {
   const a0 = ctx.globalAlpha, sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false;
   if (opts.alpha != null) ctx.globalAlpha = a0 * opts.alpha;
   if (!opts.noShadow) { const ga = ctx.globalAlpha; shadow(ctx, x, y + D.shy, D.sh[0], D.sh[1], .5 * ga); ctx.globalAlpha = ga; }
-  const row = ORDER.indexOf(st), [cw, ch] = D.cell, ax = D.anchor[0], ay = D.anchor[1], src = flash ? D.white : D.sheet;
+  const row = ORDER.indexOf(st), [cw, ch] = D.cell, ax = D.anchor[0], ay = D.anchor[1], bd = dir === 'r' ? D.S.r : bakeDir(D, dir), src = flash ? bd.white : bd.sheet;
   ctx.save();
   if (flip) { ctx.translate(x + 1, y); ctx.scale(-1, 1); } else ctx.translate(x, y);
   ctx.drawImage(src, fi * cw, row * ch, cw, ch, -ax, -ay, cw, ch);
@@ -318,6 +343,94 @@ SP.drawWeapon = function (ctx, wtype, color, ang, x, y, swing, flash, dirn) {
   ctx.drawImage(weaponCanvas(wtype, color, ang, swing, flash), x - 44, y - 44);
   ctx.imageSmoothingEnabled = sm; ctx.globalAlpha = a0;
 };
+
+
+/* =========================== front / back humanoid views =========================== */
+function wingPair(f, x, y, w, L, mem, bn, dk) { batWing(f, -x, y, w, L, mem, bn, dk, 1); batWing(f, x, y, w, L, mem, bn, dk, -1); }
+function headFB(f, J, back) {
+  const { k, hr, S, v, hy } = J, hd = v.hd, hc = v.hc || '#777', sk = S.skin, ey = v.eye, e1 = max(1, round(k * .9)), ex = round(hr * .4);
+  const eyes = (col, sz) => { f.rect(-ex - 1, round(hy - .1 * k), sz || e1, sz || e1, col); f.rect(ex, round(hy - .1 * k), sz || e1, sz || e1, col); };
+  if (v.horn) for (const sg of [-1, 1]) { f.bone(sg * hr * .6, hy - hr * .6, sg * hr * 1.5, hy - hr * 1.0, k * .9 + .3, v.horn, true); f.bone(sg * hr * 1.5, hy - hr * 1.0, sg * hr * 1.7, hy - hr * 1.9, k * .6 + .2, v.horn, true); }
+  if (v.plume && !back) f.poly([-1.4 * k, hy - hr * .9, 1.4 * k, hy - hr * .9, 2.4 * k + J.sw * .3, hy - hr - 4 * k, -1.2 * k + J.sw * .3, hy - hr - 3 * k], v.plume, true);
+  if (hd === 'hood') {
+    f.ell(0, hy - .3 * k, hr + 1.1 * k, hr + .8 * k, hc, true);
+    if (back) { f.line(0, hy - hr, 0, hy + hr * .8, RP(hc)[0]); f.poly([-2 * k, hy + hr * .6, 2 * k, hy + hr * .6, 0, hy + hr * 1.5], hc, true); }
+    else { f.ell(0, hy + .6 * k, hr * .7, hr * .8, v.face || sk, true); eyes(ey || '#1a0f18'); if (v.hc2) f.rect(round(-hr * .9), round(hy - hr * .8), round(hr * 1.8), 1, v.hc2); }
+  } else if (hd === 'helm' || hd === 'greathelm' || hd === 'crest') {
+    if (hd === 'helm' && !back) { f.ell(0, hy, hr, hr * .95, sk, true); eyes('#1a0f18'); if (v.beard) f.poly([-hr * .7, hy + 1.2 * k, hr * .7, hy + 1.2 * k, 0, hy + hr + 2 * k], v.beard, true); }
+    const cap = hd === 'helm' && !back;
+    if (cap) f.fill(-hr - 1, hy - hr - 1, hr + 1, hy - .9 * k, (x, y) => { const nx = x / (hr + .6), ny = (y - hy) / (hr + .5), q = nx * nx + ny * ny; return q <= 1 ? lit(nx, ny, sqrt(1 - q)) : null; }, hc, true);
+    else f.ell(0, hy, hr + .7, hr + .4, hc, true);
+    if (!cap && !back) { f.rect(round(-hr * .8), round(hy - .6 * k), round(hr * 1.6), max(1, round(k * 1.2)), '#0a0610'); f.rect(-1, round(hy), max(1, round(k * .7)), round(hr * .9), '#0a0610'); if (ey) eyes(ey, e1); }
+    if (back) { f.line(0, hy - hr, 0, hy + hr * .7, RP(hc)[0]); f.px(-hr * .5, hy, RP(hc)[4]); f.px(hr * .5, hy, RP(hc)[4]); if (v.plume) f.poly([-1.3 * k, hy - hr, 1.3 * k, hy - hr, 2 * k, hy + hr * 1.3 + J.sw * .4, -2 * k, hy + hr * 1.3 - J.sw * .4], v.plume, true); }
+    if (hd === 'crest') f.poly([-3 * k, hy - hr, 3 * k, hy - hr, 2 * k, hy - hr - 5 * k, -2 * k, hy - hr - 5.5 * k], v.plume, true);
+  } else if (hd === 'hat') {
+    if (back) f.ell(0, hy, hr, hr * .95, v.hair || sk, true); else { f.ell(0, hy, hr, hr * .95, sk, true); eyes('#1a0f18'); if (v.beard) f.poly([-hr * .8, hy + 1 * k, hr * .8, hy + 1 * k, 0, hy + hr + 3 * k], v.beard, true); }
+    const sw = J.sw * .8; f.poly([-hr + .4, hy - hr * .5, hr - .4, hy - hr * .5, .6 * k - sw * .4, hy - hr - 4.8 * k, -.8 * k - sw, hy - hr - 6.2 * k, -2.2 * k - sw, hy - hr - 4], v.hc, true);
+    f.ell(0, hy - hr * .5, hr + 2.2 * k, 1.4 * k, v.hc, true); if (v.hc2) f.rect(round(-hr), round(hy - hr * .6), round(hr * 2), 1, v.hc2);
+  } else if (hd === 'bandana') {
+    f.ell(0, hy, hr, hr * .95, back ? v.hair || sk : sk, true);
+    if (!back) { eyes('#1a0f18'); f.poly([-hr, hy - hr * .6, hr, hy - hr * .6, hr * .8, hy - hr * .1, -hr * .8, hy - hr * .1], hc, true); }
+    else { f.fill(-hr, hy - hr, hr, hy + hr, (x, y) => (x * x / (hr * hr) + (y - hy) * (y - hy) / (hr * hr) <= 1 && y < hy - hr * .1) ? .1 : null, hc, true); f.line(0, hy - hr * .2, -2 * k - J.sw, hy + 2.5 * k, hc); f.line(.5, hy - hr * .2, 2.4 * k + J.sw, hy + 2.5 * k, hc); }
+  } else if (hd === 'skull') {
+    f.ell(0, hy - .3 * k, hr, hr * .95, hc, true);
+    if (!back) { for (const sg of [-1, 1]) { f.ell(sg * hr * .42, hy - .2 * k, 1.2 * k, 1.3 * k, '#14101a', false); f.px(sg * hr * .42, hy - .2 * k, ey || '#d33'); } f.px(0, hy + 1 * k, '#14101a'); f.box(-hr * .6, hy + 1.6 * k, hr * 1.2, 1.6 * k, RP(hc, .1), true); f.rect(-1, round(hy + 2 * k), 1, 1, '#14101a'); f.rect(1, round(hy + 2 * k), 1, 1, '#14101a'); }
+    else { f.line(-1, hy - hr, 1, hy - hr * .3, RP(hc)[0]); f.line(1, hy - hr * .3, -1, hy + 1, RP(hc)[0]); f.box(-hr * .5, hy + 1.8 * k, hr, 1.4 * k, RP(hc, .1), true); }
+  } else if (hd === 'imp' || hd === 'horned') {
+    f.ell(0, hy, hr, hr * .92, hc, true);
+    if (hd === 'imp') for (const sg of [-1, 1]) f.poly([sg * hr * .9, hy - .3 * k, sg * (hr + 2.4 * k), hy - 1.6 * k, sg * hr * .95, hy + .8 * k], hc, true);
+    if (!back) { eyes(ey || '#ffd040', max(1, round(k * 1.5))); f.rect(round(-hr * .5), round(hy - hr * .5), round(hr), 1, '#2a0a0a'); f.px(-ex, hy + 1.6 * k, '#f4ecd8'); f.px(ex, hy + 1.6 * k, '#f4ecd8'); f.rect(-1, round(hy + 1.3 * k), 2, 1, '#3a0a0a'); }
+  } else {
+    f.ell(0, hy, hr, hr * .95, back ? v.hair || sk : sk, true);
+    if (!back) { eyes(ey || '#1a0f18'); f.px(0, hy + .9 * k, RP(sk)[1]); f.rect(-1, round(hy + 1.8 * k), 2, 1, RP(sk)[0]); if (v.hair) f.fill(-hr - 1, hy - hr - 1, hr + 1, hy + hr, (x, y) => { const nx = x / (hr + .5), ny = (y - hy) / (hr + .5), q = nx * nx + ny * ny; return q <= 1 && (y < hy - hr * .35 || abs(x) > hr * .8) ? lit(nx, ny, sqrt(1 - q)) : null; }, v.hair, true); if (v.beard) f.poly([-hr * .8, hy + 1 * k, hr * .8, hy + 1 * k, 0, hy + hr + 2.4 * k], v.beard, true); }
+    else if (v.hair) f.line(-hr * .5, hy - hr * .5, hr * .3, hy - hr * .7, RP(v.hair)[4]);
+  }
+  if (v.crown) for (let i = 0; i < 3; i++) f.px(-2 + i * 2, hy - hr - (i % 2 ? 1.6 : .6) * k, v.crown);
+  if (v.halo) for (let a = 0; a < 24; a++) { const an = a / 24 * TAU; f.px(cos(an) * hr * 1.5, hy - hr - 4 * k + sin(an) * 1.6, sin(an) > 0 ? '#fff6b0' : '#e8c060'); }
+}
+function rigFB(f, P, S) {
+  const back = P.dir === 'u', k = S.sc || 1, v = S.v || {}, s = P.s, i = P.i, ph = P.u * TAU;
+  const leg = 3.6 * k, tw = 3.1 * (S.tw || 1) * k, th = 6.3 * k * (S.th || 1), hr = 3.3 * k * (S.hr || 1);
+  let dy = 0, lf = [0, 0], hR = [1.4, 7], hL = [-1.4, 7], sx = 0;
+  if (s === 'idle') { const br = [0, .55, 1, .55][i]; dy = br * .6; hR[1] -= br * .3; hL[1] -= br * .3; }
+  else if (s === 'walk') { lf = [max(0, sin(ph)) * 2.6 * k, max(0, -sin(ph)) * 2.6 * k]; dy = -abs(sin(ph)) * 1.1 + .6; hR[1] += sin(ph) * 1.6; hL[1] -= sin(ph) * 1.6; sx = sin(ph) * .5; }
+  else if (s === 'attack') { const T = { r: [[1, -5], [1.5, -11], [-1.5, 6], [-1, 7], [1, 7]], l: [[-1, 4], [-1, 2], [1.5, 6], [1, 7], [-1, 7]] }; hR = T.r[i]; hL = T.l[i]; dy = [0, .5, 1.6, 1.2, .5][i]; if (S.atk === 'bow') { hR = [[0, -1], [0, -1], [0, -1], [0, -1], [1, 5]][i]; hL = [[0, -1], [-2, -1], [-4, -1], [-2, 1], [-1, 5]][i]; } }
+  else if (s === 'cast') { const y = [-1, -6, -11, -8][i]; hR = [[1, 2, 2, 2][i], y]; hL = [-[1, 2, 2, 2][i], y]; dy = [.3, .8, -.4, 0][i]; }
+  else if (s === 'hurt') { hR = [3.5, 2]; hL = [-3.5, 2]; dy = .8; }
+  else if (s === 'dodge') { dy = [3.2, 5.5, 3][i] * k; hR = [2, 4]; hL = [-2, 4]; }
+  if (S.pose2) S.pose2({ hR, hL }, P, k);
+  const hipY = -(2 * leg * .96 + 1.3 * k) + dy, shY = hipY - th, sw = tw * 1.05 + .3 * k, hy = shY - hr * .8 + (S.hdy || 0) * .6 + (s === 'attack' && i > 1 ? 1 : 0);
+  const J = { k, hr, S, v, hy, sw: sin(ph) * (s === 'walk' ? 1.5 : .7), hipY, shY, tw, P, back, sh: sw };
+  const lr = (S.lr || 1.6) * k, ar = (S.ar || 1.35) * k, hand = (x, y, rp) => f.ell(x, y, 1.45 * k, 1.45 * k, rp, true);
+  const hxR = sw + hR[0] * k, hyR = shY + 1.5 * k + hR[1] * k, hxL = -sw + hL[0] * k, hyL = shY + 1.5 * k + hL[1] * k; J.hR = [hxR, hyR]; J.hL = [hxL, hyL];
+  if (S.pre) S.pre(f, J, back);
+  if (v.wings) wingPair(f, 2 * k, shY + 3 * k, .55 + sin(ph) * .5, v.wings[2] || 12 * k, v.wings[0], v.wings[1], back ? 0 : .25);
+  if (v.pack === 'banner') { f.line(-4 * k, shY + 8 * k, -4 * k, shY - 10 * k, '#a06a3a'); f.poly([-4 * k, shY - 10 * k, 3 * k + J.sw, shY - 9 * k, 3 * k + J.sw, shY - 5 * k, -4 * k, shY - 4 * k], v.pc, true); }
+  if (v.tail) { f.bone(0, hipY + 2 * k, -4 * k + J.sw, hipY + 7 * k, .8 * k, v.tail, true); f.bone(-4 * k + J.sw, hipY + 7 * k, -2 * k, -2 * k, .8 * k, v.tail, true); f.poly([-3.5 * k, -3 * k, -.5 * k, -3 * k, -2 * k, 0], v.tail2 || '#f5b041', true); }
+  const hasLegs = !S.robe && !S.nolegs;
+  const foot = (sg, l) => { const fx = sg * 2.4 * k, fy = -1.3 * k - l, hx = sg * 1.5 * k; f.bone(hx, hipY, fx, fy, lr, RP(S.legs, sg > 0 ? 0 : .12), true); f.ell(fx + sg * .3, fy + .1, 2.2 * k, 1.5 * k, RP(S.boots || '#2b2230', sg > 0 ? 0 : .12), true); };
+  if (hasLegs) { foot(-1, lf[0]); foot(1, lf[1]); }
+  if (S.robe) { const hem = (S.hem || 5) * k, sg = J.sw * .8; f.poly([-3 * k, hipY, 3 * k, hipY, hem + sg * .5, -1.2 * k, hem * .4, -.4 * k, -hem * .3, -1.2 * k, -hem + sg * .3, -1.4 * k], S.robe, true); f.ell(-1.6 * k, -.8 * k - lf[0] * .3, 1.5 * k, 1 * k, S.boots || '#2b2230', true); f.ell(1.6 * k, -.8 * k - lf[1] * .3, 1.5 * k, 1 * k, S.boots || '#2b2230', true); if (!back) f.line(0, hipY + 2 * k, 0, -2 * k, RP(S.robe)[0]); }
+  f.poly([-tw * 1.05, shY + .5 * k, tw * 1.05, shY + .5 * k, tw * .8, hipY + 1.2 * k, -tw * .8, hipY + 1.2 * k], S.torso, true);
+  if (!back) {
+    if (v.chest) f.poly([-1.3 * k, shY + 1 * k, 1.3 * k, shY + 1 * k, 1.5 * k, hipY + 3.4 * k, -1.5 * k, hipY + 3.4 * k], v.chest, true);
+    if (v.chest2) { f.rect(round(-tw * .8), round(shY + 2.6 * k), round(tw * 1.6), 1, v.chest2); f.rect(round(-tw * .8), round(shY + 4.4 * k), round(tw * 1.6), 1, RP(S.torso)[1]); }
+    if (v.belly) f.ell(0, hipY - 2 * k, tw * .75, tw * .7, v.belly, false);
+  } else {
+    if (v.cape) { const cw = v.capeW || 1, sg = J.sw; f.poly([-tw * 1.1 * cw, shY, tw * 1.1 * cw, shY, tw * 1.5 * cw + sg, hipY + 6 * k, tw * .4 + sg * .5, hipY + 7 * k, -tw * .4 + sg * .3, hipY + 6.4 * k, -tw * 1.5 * cw + sg * .6, hipY + 7 * k], v.cape, true); f.line(0, shY + 1, 0, hipY + 4 * k, RP(v.cape)[0]); }
+    else f.line(0, shY + 1, 0, hipY, RP(S.torso)[0]);
+    if (v.pack === 'quiver') { f.line(-tw * .9, shY + .5 * k, tw * .8, hipY + 1, '#2f2218'); f.bone(tw * .5, shY + 1, -.5 * k, hipY + 1.5 * k, 1.7 * k, v.pc, true); for (let a = 0; a < 3; a++) { f.line(-.8 * k + a * 1.2, shY + .5, -.8 * k + a * 1.2, shY - 2 * k, '#c9b080'); f.px(-.8 * k + a * 1.2, shY - 2.4 * k, v.fl || '#5cb85c'); } }
+    if (v.pack === 'pack') { f.box(-3.6 * k, shY + .6 * k, 7.2 * k, 7.6 * k, v.pc, true, 1.2); f.ell(0, shY + .2 * k, 4 * k, 1.6 * k, '#a06a3a', true); f.rect(round(-3.6 * k), round(shY + 3.4 * k), round(7.2 * k), 1, '#3a2a1c'); }
+    if (v.pack === 'sword') { f.line(-tw, hipY + 2 * k, tw * .6, shY - 2 * k, '#aab2c0'); f.rect(round(tw * .6 - 1), round(shY - 3 * k), 3, 1, '#c9a227'); }
+  }
+  if (v.belt) f.rect(round(-tw * .85), round(hipY - .4 * k), round(tw * 1.7), max(1, round(k * .9)), v.belt); if (v.buckle && !back) f.px(0, hipY - .2 * k, v.buckle);
+  if (S.deco) S.deco(f, J, back);
+  const arm = (sg, hx, hyy, rp, rp2) => { const sx0 = sg * sw, sy0 = shY + 1.5 * k, mx = (sx0 + hx) / 2 + sg * 1.1 * k, my = (sy0 + hyy) / 2; f.bone(sx0, sy0, mx, my, ar, rp, true); f.bone(mx, my, hx, hyy, ar * .9, rp2, true); hand(hx, hyy, RP(S.glove || S.skin)); };
+  arm(-1, hxL, hyL, RP(S.arm, .12), RP(S.arm2 || S.arm, .12)); arm(1, hxR, hyR, RP(S.arm), RP(S.arm2 || S.arm));
+  if (v.paul) for (const sg of [-1, 1]) f.ell(sg * sw, shY + 1.2 * k, 3 * k, 2.4 * k, v.paul, true);
+  headFB(f, J, back);
+  if (S.post) S.post(f, J, back);
+}
 
 /* =========================== characters =========================== */
 const DATA = () => (SB.DATA || {});
@@ -513,11 +626,12 @@ function flame(f, x, y, h, u, cols, seed) { // little animated flame tuft rising
   for (let j = 0; j < h; j++) { const w = h - j > 2 ? 1 : 0, sw = round(sin(u * TAU + seed + j * .8) * (j > 1 ? 1 : 0)); f.px(x + sw, y - j, cols[min(cols.length - 1, floor(j / h * cols.length))]); if (w) { f.px(x + sw - 1, y - j, cols[0]); } }
 }
 /* scalloped bat wing: shoulder (sx,sy), flap w (radians above horizontal-back), length L; mem membrane, bn bone colour */
-function batWing(f, sx, sy, w, L, mem, bn, dk) {
+function batWing(f, sx, sy, w, L, mem, bn, dk, sg) {
+  sg = sg || 1;
   const lens = [1, .93, .8, .6], angs = [0, -.42, -.84, -1.22], tip = [], pts = [sx, sy];
-  for (let i = 0; i < 4; i++) { const a = PI + w + angs[i] * (1 - w * .12); tip[i] = [sx + cos(a) * L * lens[i], sy + sin(a) * L * lens[i]]; }
-  for (let i = 0; i < 4; i++) { pts.push(tip[i][0], tip[i][1]); if (i < 3) pts.push((tip[i][0] + tip[i + 1][0]) / 2 * .8 + sx * .2, (tip[i][1] + tip[i + 1][1]) / 2 * .8 + sy * .2 + .8); }
-  pts.push(sx - 1, sy + 4); f.poly(pts, RP(mem, dk), true);
+  for (let i = 0; i < 4; i++) { const a = PI + w + angs[i] * (1 - w * .12); tip[i] = [sx + sg * cos(a) * L * lens[i], sy + sin(a) * L * lens[i]]; }
+  for (let i = 0; i < 4; i++) { pts.push(tip[i][0], tip[i][1]); if (i < 3) pts.push((tip[i][0] + tip[i + 1][0]) / 2 * .8 + sx * .2 - sg * .0, (tip[i][1] + tip[i + 1][1]) / 2 * .8 + sy * .2 + .8); }
+  pts.push(sx - sg, sy + 4); f.poly(pts, RP(mem, dk), true);
   for (let i = 0; i < 4; i++) f.line(sx, sy, tip[i][0], tip[i][1], RP(bn, dk)[i ? 2 : 3]);
 }
 function styleImp() {
