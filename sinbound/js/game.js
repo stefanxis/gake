@@ -591,7 +591,7 @@ function render() {
   for (const l of G.loot) FX.drawLoot(ctx, l, T);
   // telegraphs
   for (const tl of G.tele) { if (tl.silent) continue; FX.drawTele(ctx, tl, T); }
-  FX.drawSheets(ctx, 'back'); FX.drawGhosts(ctx, G.dtv || 0.016);
+  FX.drawSkill(ctx, 'floor'); FX.drawSheets(ctx, 'back'); FX.drawGhosts(ctx, G.dtv || 0.016);
   // entities sorted by y
   const list = G.ents.slice();
   for (const n of m.npcs) if (!n.dummy) list.push({ kind: 'npc', n, y: (n.y + 0.5) * TS, x: (n.x + 0.5) * TS });
@@ -662,6 +662,7 @@ function render() {
     else if (f.k === 'line') { if (!f.bolted) { f.bolted = true; if (FX.q() > 0) FX.bolt(f.x, f.y, f.x2, f.y2, f.col, f.max); else { ctx.strokeStyle = f.col; ctx.beginPath(); ctx.moveTo(f.x, f.y); ctx.lineTo(f.x2, f.y2); ctx.stroke(); } } }
   }
   FX.drawBolts(ctx, G.dtv || 0.016);
+  FX.drawSkill(ctx, 'top');
   FX.drawSheets(ctx, 'top');
   FX.drawParts(ctx);
   FX.drawTexts(ctx);

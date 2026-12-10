@@ -123,7 +123,7 @@ C.hit = function (att, tgt, o) {
   C.text(tgt.x, tgt.y - tgt.r - 2, (crit ? '' : '') + String(d), tc, crit);
   if (reaction) { C.text(tgt.x, tgt.y - tgt.r - 12, SB.t('re_' + reaction), '#ffb86b', true); if (isPl) stat('reactions'); C.burst(tgt.x, tgt.y, '#ffb86b', 10, 70);
     if (reaction === 'overload') C.aoe(att, tgt.x, tgt.y, 30, { mul: o.mul * 0.6, ele: 'lightning', mag: true, noReact: true }, tgt); }
-  SB.FX.onHit(att, tgt, ele, crit, reaction, d);
+  SB.FX.onHit(att, tgt, ele, crit, reaction, d, o && o.sk);
   if (isPl) { C.stop(crit ? 0.06 : 0.03); C.shake(crit ? 2 : 1); }
   if (o.kb && !tgt.noKb) { const f = tgt.kind === 'boss' ? 0.08 : (tgt.poiseMax ? Math.max(0.3, 1 - tgt.poiseMax / 400) : 1); const a = Math.atan2(tgt.y - att.y, tgt.x - att.x); tgt.kx += Math.cos(a) * o.kb * 6 * f; tgt.ky += Math.sin(a) * o.kb * 6 * f; }
   if (tgt.poiseMax && tgt.kind !== 'player') {
@@ -289,7 +289,7 @@ C.updateProj = function (dt) {
       }
     }
     if (dead) {
-      if (p.explode) { C.fxRing(p.x, p.y, p.explode, D.ELE_COLOR[p.o.ele] || '#fa5', 0.3); SB.FX.skill(p.own, 'nova', p.o.ele || 'fire', p.x, p.y, 0, p.explode); C.aoe(p.own, p.x, p.y, p.explode, p.o); C.shake(1.5); }
+      if (p.explode) { C.fxRing(p.x, p.y, p.explode, D.ELE_COLOR[p.o.ele] || '#fa5', 0.3); SB.FX.explode(p); C.aoe(p.own, p.x, p.y, p.explode, p.o); C.shake(1.5); }
       G.proj.splice(i, 1);
     }
   }
@@ -321,12 +321,12 @@ C.execSkill = function (a, id, lv, ang, tx, ty) {
   const col = D.ELE_COLOR[o.ele] || '#fff';
   switch (q.kind) {
     case 'arc': {
-      C.fxArc(a.x, a.y, ang, q.r, q.arc, col, 0.22);
+      C.fxArc(a.x, a.y, ang, q.r, q.arc, col, 0.22); SB.FX.cast(a, id, q, ang);
       for (const e of G.ents) if (!e.dead && e.team !== a.team && !e.nohit && inCone(a, e, ang, q.arc, q.r)) C.hit(a, e, o);
       a.kx += Math.cos(ang) * 40; a.ky += Math.sin(ang) * 40; break;
     }
     case 'nova': {
-      C.fxRing(a.x, a.y, q.r, col, 0.35); SB.FX.skill(a, 'nova', o.ele, a.x, a.y, ang, q.r, id);
+      C.fxRing(a.x, a.y, q.r, col, 0.35); SB.FX.cast(a, id, q, ang);
       C.aoe(a, a.x, a.y, q.r, o); C.shake(2); break;
     }
     case 'proj': {
@@ -335,33 +335,35 @@ C.execSkill = function (a, id, lv, ang, tx, ty) {
         const an = n === 1 ? ang : ang - sp / 2 + sp * i / (n - 1);
         C.shoot(a, a.x + Math.cos(an) * 6, a.y + Math.sin(an) * 6, an, o, { speed: q.speed, pierce: q.pierce || 0, explode: q.explode || 0, col, kind: a.cls === 'archer' || def.cls === 'archer' ? 'arrow' : 'orb', life: 1.1 });
       }
+      SB.FX.cast(a, id, q, ang);
       break;
     }
     case 'dash': {
       a.dash = { t: 0.2, vx: Math.cos(ang) * q.dist / 0.2, vy: Math.sin(ang) * q.dist / 0.2, o, hit: new Set(), r: 14 };
-      if (q.inv) a.iframes = Math.max(a.iframes, 0.22); break;
+      if (q.inv) a.iframes = Math.max(a.iframes, 0.22); SB.FX.cast(a, id, q, ang); break;
     }
     case 'ground': {
       let gx, gy;
       if (def.self) { gx = a.x; gy = a.y; } else { const dd = Math.min(Math.hypot(tx - a.x, ty - a.y), q.rng || 100); gx = a.x + Math.cos(ang) * dd; gy = a.y + Math.sin(ang) * dd; }
-      C.tele(a, 'circle', gx, gy, q.r, q.delay, o, { ticks: q.ticks || 1, gap: q.gap || 0.3, trap: def.trap, col }); if (!def.trap) C.delay(q.delay, () => SB.FX.skill(a, 'ground', o.ele, gx, gy, ang, q.r, id));
+      C.tele(a, 'circle', gx, gy, q.r, q.delay, o, { ticks: q.ticks || 1, gap: q.gap || 0.3, trap: def.trap, col }); SB.FX.cast(a, id, q, ang, { gx, gy });
       break;
     }
     case 'chain': {
       let cur = null, bd = 1e9; const used = new Set();
       for (const e of G.ents) { if (e.dead || e.team === a.team || e.nohit) continue; const dd = Math.hypot(e.x - tx, e.y - ty); const dd2 = Math.hypot(e.x - a.x, e.y - a.y); if (dd < 70 && dd2 < 150 && dd < bd) { bd = dd; cur = e; } }
       if (!cur) { C.fxLine(a.x, a.y, a.x + Math.cos(ang) * 60, a.y + Math.sin(ang) * 60, col, 0.15); break; }
-      let from = a, n = q.n;
+      let from = a, n = q.n; const pts = [{ x: a.x, y: a.y }];
       while (cur && n-- > 0) {
-        used.add(cur); C.fxLine(from.x, from.y, cur.x, cur.y, col, 0.2); C.hit(a, cur, o);
+        used.add(cur); pts.push({ x: cur.x, y: cur.y }); C.hit(a, cur, o);
         from = cur; let nx = null, nd = q.range;
         for (const e of G.ents) { if (e.dead || e.team === a.team || e.nohit || used.has(e)) continue; const dd = Math.hypot(e.x - from.x, e.y - from.y); if (dd < nd) { nd = dd; nx = e; } }
         cur = nx;
       }
+      SB.FX.cast(a, id, q, ang, { pts });
       break;
     }
     case 'buff': {
-      if (a.kind === 'player') SB.Game.addTBuff(id, q.buff, q.dur); C.fxRing(a.x, a.y, 22, '#ffd23f', 0.5); SB.FX.skill(a, 'buff', o.ele, a.x, a.y, ang, 22, id); break;
+      if (a.kind === 'player') SB.Game.addTBuff(id, q.buff, q.dur); C.fxRing(a.x, a.y, 22, '#ffd23f', 0.5); SB.FX.cast(a, id, q, ang); break;
     }
   }
 };

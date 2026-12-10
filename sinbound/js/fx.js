@@ -32,7 +32,7 @@ const ready = k => { const im = FX.imgs[k]; return im && im.complete && im.natur
 FX.sheet = function (name, x, y, o) {
   o = o || {}; if (!ready(name)) return null;
   if (FX.list.length > 28) FX.list.shift();
-  const m = SB.FXMAN[name], f = { name, m, x, y, t: -(o.delay || 0), flip: !!o.flip, add: o.add !== false, speed: o.speed || 1, follow: o.follow, ox: o.ox || 0, oy: o.oy || 0, hold: o.hold || 0, alpha: o.alpha == null ? 1 : o.alpha, layer: o.layer || 'top' };
+  const m = SB.FXMAN[name], f = { name, m, x, y, t: -(o.delay || 0), flip: !!o.flip, add: o.add !== false, speed: o.speed || 1, follow: o.follow, ox: o.ox || 0, oy: o.oy || 0, hold: o.hold || 0, alpha: o.alpha == null ? 1 : o.alpha, layer: o.layer || 'top', scale: o.scale || 1, rot: o.rot || 0 };
   FX.list.push(f); return f;
 };
 FX.update = function (dt) {
@@ -51,8 +51,8 @@ FX.drawSheets = function (ctx, layer) {
     const m = f.m, im = FX.imgs[f.name]; let fr = Math.floor(f.t * m.fps); if (m.loop) fr %= m.n; else fr = Math.min(m.n - 1, fr);
     const sx = (fr % m.cols) * m.w, sy = Math.floor(fr / m.cols) * m.h;
     ctx.save(); if (f.add) ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = f.alpha;
-    ctx.translate(Math.round(f.x), Math.round(f.y)); if (f.flip) ctx.scale(-1, 1);
-    ctx.drawImage(im, sx, sy, m.w, m.h, -m.px, -m.py, m.w, m.h);
+    ctx.translate(Math.round(f.x), Math.round(f.y)); if (f.rot) ctx.rotate(f.rot); else if (f.flip) ctx.scale(-1, 1);
+    const sc = f.scale; ctx.drawImage(im, sx, sy, m.w, m.h, -m.px * sc, -m.py * sc, m.w * sc, m.h * sc);
     ctx.restore();
   }
 };
@@ -120,8 +120,9 @@ FX.drawTexts = function (ctx) {
 };
 
 /* ---------- hit / kill / skill hooks (called from combat.js) ---------- */
-FX.onHit = function (att, tgt, ele, crit, reaction, d) {
+FX.onHit = function (att, tgt, ele, crit, reaction, d, sk) {
   const q = FX.q(); if (!q) return;
+  if (sk && FX.skillHit) FX.skillHit(att, tgt, ele, crit, sk);
   const pl = tgt.kind === 'player';
   const nm = pl ? 'hit_phys' : 'hit_' + (PALNAME[ele] || 'phys');
   const flip = att && att.x > tgt.x;
