@@ -856,6 +856,142 @@ SKF('sin_sloth', (g, T) => {
   g.set(2, 9, T.a[1]); g.set(13, 9, T.a[1]); g.set(3, 10, T.a[1]); g.set(12, 10, T.a[1]);
 });
 
+
+/* ---------------------------------------------------------------- sins, classes, elements, status */
+const U = (key, fn) => def(key, b => { fn(b); b.outline(); });
+const sinI = (id, fn) => def('sin:' + id, b => { const c = sinCol(id); fn(b, { c, r: ramp(c), w: '#fff8e8', y: ramp('#ffd23f'), k: ramp('#4a3a3a') }); b.outline(mix(c, OL, 0.55)); });
+sinI('pride', (b, T) => {
+  b.grid(['c.....c.....c', 'cc...ccc...cc', 'cbc.cbbbc.cbc', 'cbbcbbbbbcbbc', 'cbbbbbbbbbbbc', 'cbbbbbbbbbbba', 'ddddddddddddd', 'dedddeeedddea', 'ddddddddddddd'], [T.r, ramp('#8a6a10')], { ox: 1, oy: 3 });
+  b.set(1, 2, T.w); b.set(14, 2, T.w); b.set(8, 1, T.w); b.set(8, 2, T.r[2]); b.set(7, 8, T.w);
+});
+sinI('greed', (b, T) => {
+  b.ball(6, 11, 3.2, ramp('#e6b73a'), false); b.ball(11, 11, 3.2, ramp('#e6b73a'), false); b.ball(8.5, 7, 4.2, ramp('#ffd23f'), false);
+  b.disc(8.5, 7, 2.6, '#b8860b'); b.disc(8.5, 7, 2, '#e6b73a'); b.rect(8, 5, 1, 5, '#8a6a10'); b.set(9, 5, '#8a6a10'); b.set(7, 9, '#8a6a10'); b.set(9, 7, '#8a6a10'); b.set(7, 6, '#8a6a10');
+  b.rect(4, 14, 9, 1, T.c); b.set(5, 9, '#fff3a0'); b.set(3, 10, '#fff3a0');
+});
+sinI('lust', (b, T) => {
+  b.grid(['.bbb..', 'cwbbbb', 'cbbbbb', 'cbbbbb', '.bbbbb', '..bbbb', '...bbb', '....bb', '.....b'], [T.r], { mir: true, oy: 4 });
+  for (const [x, y] of [[2, 3], [13, 3], [1, 9], [14, 9], [8, 14]]) { b.set(x, y, '#3a1a2a'); }
+  b.set(1, 2, '#7a2a4a'); b.set(14, 2, '#7a2a4a'); b.set(0, 8, '#7a2a4a'); b.set(15, 8, '#7a2a4a');
+  b.set(5, 6, '#ffd0e4'); b.set(4, 7, '#ffd0e4');
+});
+sinI('envy', (b, T) => {
+  b.each((x, y) => { const dx = (x + 0.5 - 8) / 7, dy = (y + 0.5 - 8) / (4.6 * (1 - dx * dx * 0.9)); if (Math.abs(dy) > 1) return null; const d = Math.hypot(x + 0.5 - 8, y + 0.5 - 8); if (d < 1.2) return '#0a1a18'; if (d < 3.4) return d < 2.6 ? T.r[1] : T.r[0]; return y < 8 ? '#f0fff8' : '#bfe0d6'; });
+  b.set(7, 6, T.w); b.set(8, 7, T.r[2]); b.set(8, 5, T.r[2]); b.set(3, 4, T.r[0]); b.set(13, 4, T.r[0]); b.set(8, 12, T.r[0]);
+});
+sinI('gluttony', (b, T) => {
+  b.rect(2, 3, 12, 2, T.r[1]); b.rect(2, 3, 12, 1, T.r[2]); b.rect(2, 12, 12, 2, T.r[0]);
+  b.rect(3, 5, 10, 7, '#2a0c06'); b.rect(5, 9, 6, 3, '#c0392b'); b.rect(6, 9, 3, 1, '#e0594a');
+  for (let x = 3; x <= 12; x += 3) { b.set(x, 5, '#fff8e8'); b.set(x, 6, '#fff8e8'); b.set(x, 7, '#cfc8b0'); }
+  for (let x = 4; x <= 11; x += 3) { b.set(x, 11, '#fff8e8'); b.set(x, 10, '#cfc8b0'); }
+  b.set(2, 1, T.r[1]); b.set(13, 1, T.r[1]); b.set(3, 2, T.r[2]);
+});
+sinI('wrath', (b, T) => {
+  b.grid(['.....cc.....', '....cbb..c..', '...cbbbb.bc.', '..ccbbbbbbb.', '.ccbbeebbbba', '.cbbbeeebbba', '.cbbeeeeebba', '.bbbeeeeebba', '..bbbeeebbaa', '...bbbbbbaa.', '....aaaaaa..'], [ramp('#e0431f'), ramp('#ffd23f')].map((r, i) => i ? ['#ff9a2e', '#ffd23f', '#fff4b0'] : r), { oy: 2 });
+  b.set(4, 3, T.c); b.set(11, 3, '#ff9a2e'); b.set(13, 6, '#ffd23f');
+});
+sinI('sloth', (b, T) => {
+  const S = ramp('#aab4b5');
+  b.ball(7, 9, 4.5, S, false); b.disc(7.4, 9.4, 3.2, S[0]); b.disc(7.4, 9.4, 2.4, S[1]); b.disc(7.4, 9.4, 1.4, S[0]);
+  b.rect(9, 12, 6, 2, S[1]); b.rect(9, 12, 6, 1, S[2]); b.set(14, 10, S[1]); b.set(14, 9, S[1]); b.set(15, 9, T.w);
+  b.set(12, 8, '#101820'); b.line(11, 8, 13, 8, '#101820'); b.set(14, 7, S[1]);
+  b.set(10, 2, T.c); b.set(11, 2, T.c); b.set(11, 3, T.c); b.set(10, 4, T.c); b.set(11, 4, T.c); b.set(6, 1, T.c); b.set(7, 1, T.c); b.set(7, 2, T.c);
+});
+const clsI = (id, fn) => def('class:' + id, b => {
+  const c = ((D().CLASSES || {})[id] || {}).color || CLS_COL[id];
+  b.disc(8, 8, 7.5, mix(c, '#0a0605', 0.7)); b.each((x, y) => { const d = Math.hypot(x + 0.5 - 8, y + 0.5 - 8); return d > 6 && d <= 7.5 ? ((x + y) < 15 ? mix(c, '#ffffff', 0.3) : c) : null; });
+  const g = new Buf(); fn(g, { r: ramp(c), s: ramp('#cfd6e2'), y: ramp('#ffd23f'), w: '#fff8e8', k: ramp('#7a5230') }); g.outline(mix(c, '#000', 0.8));
+  for (let y = 1; y < 15; y++) for (let x = 1; x < 15; x++) { const v = g.get(x, y); if (v) b.set(x, y, v); }
+  b.outline();
+});
+clsI('swordsman', (g, T) => {
+  g.diag(14, 15, 3, 11, [T.s[2], T.s[1]]); g.set(11, 2, T.w); g.adiag(-2, -1, 3, 8, [T.y[2], T.y[1]]);
+  g.ball(10, 10, 3.6, ramp('#7a8aa8'), false); g.set(10, 8, T.y[2]); g.set(10, 12, T.y[1]); g.rect(9, 9, 3, 1, T.y[1]);
+  g.set(4, 11, T.k[1]); g.set(3, 12, T.k[0]);
+});
+clsI('archer', (g, T) => {
+  g.bez([5, 3], [0, 8], [5, 13], (x, y) => { g.set(x, y, T.k[2]); g.set(x + 1, y, T.k[1]); });
+  g.line(5, 3, 5, 13, '#e6dcc2'); g.line(6, 8, 13, 8, T.s[1]); g.set(13, 8, T.w); g.set(12, 7, T.s[2]); g.set(12, 9, T.s[0]); g.set(7, 7, T.r[2]); g.set(7, 9, T.r[1]); g.set(6, 7, T.r[2]);
+});
+clsI('mage', (g, T) => {
+  g.diag(14, 15, 6, 13, [T.k[2], T.k[1]]); g.ball(11, 4, 2.6, ramp('#6a8dff'), '#ffffff'); g.set(8, 6, T.y[1]); g.set(9, 5, T.y[2]); g.set(9, 6, T.y[1]);
+  g.set(3, 3, T.w); g.set(13, 11, T.w); g.set(4, 4, T.r[2]); g.set(12, 12, T.r[2]);
+});
+const eleI = (id, fn) => def('ele:' + id, b => { const c = eleCol(id); fn(b, { c, r: ramp(c), w: '#fff8e8' }); b.outline(mix(c, OL, 0.6)); });
+eleI('phys', (b, T) => { b.ball(8, 8, 5.5, ramp('#b8bec8'), false); b.line(4, 12, 12, 4, '#4a5060'); b.line(5, 12, 12, 5, '#d8dce6'); b.set(5, 5, T.w); b.set(6, 4, T.w); });
+eleI('fire', (b, T) => { b.grid(['.....b......', '....bb.b....', '...bbbbb..b.', '..bbbbbbb.bb', '.bbbbbbbbbbb', '.bbbeeebbbbb', '.bbeefeebbb.', '.bbefffeebb.', '..beffffeb..', '...befeeb...', '....bbbb....'], [T.r, ['#ff9a2e', '#ffd23f', '#fff4b0']], { oy: 2 }); });
+eleI('ice', (b, T) => { b.grid(['.....cc.....', '....cbbb....', '.c.cbwbbb.c.', '.cc.bwbb.cc.', '..cbbwbbbb..', 'cbbbbwbbbbbb', '..cbbbbbbb..', '.cc.bbbb.cc.', '.c.cbbbbb.c.', '....cbbb....', '.....bb.....'], [T.r], { oy: 2 }); });
+eleI('lightning', (b, T) => { b.grid(['.....cccc...', '....ccbb....', '...ccbb.....', '..ccbbbbbb..', '...bbbbbbb..', '......bbb...', '.....bbb....', '....bbb.....', '...bb.......', '..b.........'], [T.r], { ox: 2, oy: 3 }); b.set(11, 3, T.w); b.set(5, 5, T.w); });
+eleI('dark', (b, T) => { b.disc(8, 8, 6, T.r[1]); b.disc(10.5, 6.5, 5, null); b.each((x, y) => { const d1 = Math.hypot(x + 0.5 - 8, y + 0.5 - 8), d2 = Math.hypot(x + 0.5 - 10.8, y + 0.5 - 6.2); if (d1 > 6.2 || d2 < 5) return null; return (x + y) < 12 ? T.r[2] : (d1 > 5 ? T.r[1] : T.r[0]); }); b.set(12, 11, T.w); b.set(13, 3, T.r[2]); b.set(11, 12, T.r[2]); });
+eleI('light', (b, T) => { for (let k = 4; k <= 6; k++) for (const [x, y] of [[8 - k, 8], [7 + k, 8], [8, 8 - k], [8, 7 + k]]) { b.set(x, y, T.r[1]); } for (const [x, y] of [[3, 3], [12, 3], [3, 12], [12, 12], [4, 4], [11, 4], [4, 11], [11, 11]]) b.set(x, y, T.r[1]); b.ball(8, 8, 3.8, ramp('#ffe27a'), '#ffffff'); });
+eleI('poison', (b, T) => { b.grid(['.....bb.....', '....cbbb....', '....cbbb....', '...cbbbbb...', '..cbbbbbba..', '.cbwbbbbbba.', '.cbwbbbbbba.', '.cbbbbbbbba.', '..bbbbbbba..', '...aabbaa...'], [T.r], { oy: 3 }); b.set(7, 9, '#143a08'); b.set(9, 9, '#143a08'); b.set(8, 11, '#143a08'); b.set(11, 3, T.r[2]); });
+const stI = (id, fn) => def('status:' + id, b => { fn(b); b.outline(); });
+stI('burn', b => b.grid(['....b.....', '...bb.b...', '..bbbbb.b.', '.bbbbbbbbb', '.bbeebbbbb', 'bbbefeebbb', 'bbefffebbb', '.beffffeb.', '..befeeb..', '...bbbb...'], [['#c0331a', '#ff7a2e', '#ffb04a'], ['#ff9a2e', '#ffd23f', '#fff4b0']], { oy: 3 }));
+stI('freeze', b => { const I = ramp('#7fd8ff'); for (let k = 0; k <= 5; k++) { b.set(8, 8 - k, I[2]); b.set(8, 8 + k, I[2]); b.set(8 - k, 8, I[2]); b.set(8 + k, 8, I[2]); } for (let k = 1; k <= 4; k++) { b.set(8 - k, 8 - k, I[1]); b.set(8 + k, 8 - k, I[1]); b.set(8 - k, 8 + k, I[1]); b.set(8 + k, 8 + k, I[1]); } for (const q of [[7, 3], [9, 3], [7, 13], [9, 13], [3, 7], [3, 9], [13, 7], [13, 9]]) b.set(q[0], q[1], I[2]); b.set(8, 8, '#ffffff'); });
+stI('shock', b => b.grid(['.....cccc.', '....ccbb..', '...ccbb...', '..ccbbbbb.', '...bbbbb..', '.....bb...', '....bb....', '...bb.....', '..b.......'], [['#c9a010', '#ffe94d', '#fff8b0']], { ox: 3, oy: 4 }));
+stI('poison', b => { b.grid(['....bb....', '...cbbb...', '..cbbbba..', '.cbwbbbba.', '.cbbbbbba.', '.cbbbbbba.', '..bbbbba..', '...aaaa...'], [ramp('#7bd64a')], { oy: 3 }); b.set(7, 9, '#143a08'); b.set(9, 9, '#143a08'); b.set(8, 10, '#143a08'); b.set(13, 4, '#7bd64a'); b.set(3, 5, '#7bd64a'); });
+stI('curse', b => { b.grid(['..cbbbbb..', '.cbbbbbba.', 'cbbbbbbbba', 'cbaabbaaba', 'cbaabbaaba', 'cbbbbbbbba', '.cbbaabba.', '..bbbbbb..', '..bababa..'], [ramp('#b06cff')], { oy: 3 }); b.set(12, 3, '#e0b8ff'); b.set(3, 12, '#e0b8ff'); });
+stI('slow', b => { const S = ramp('#8a9bb0'); b.ball(8, 7, 4.5, ramp('#9a7a52'), false); b.disc(8.4, 7.4, 2.8, '#6a4a2a'); b.disc(8.4, 7.4, 1.4, '#9a7a52'); b.rect(3, 11, 11, 3, S[1]); b.rect(3, 11, 11, 1, S[2]); b.rect(13, 9, 2, 3, S[1]); b.set(14, 8, S[1]); b.set(15, 6, S[1]); b.set(13, 7, '#101820'); b.set(14, 12, '#101820'); });
+stI('stun', b => { const Y = ramp('#ffd23f'); const star = (cx, cy) => { b.set(cx, cy, '#fff8e8'); b.set(cx - 1, cy, Y[1]); b.set(cx + 1, cy, Y[1]); b.set(cx, cy - 1, Y[1]); b.set(cx, cy + 1, Y[1]); }; star(8, 4); star(4, 8); star(12, 8); star(8, 12); b.ball(8, 8, 2.2, ramp('#c9b99a'), false); b.set(7, 8, '#3a2a1a'); b.set(9, 8, '#3a2a1a'); });
+stI('buff', b => b.grid(['....cc....', '...cbbb...', '..cbbbbb..', '.cbbbbbbb.', 'cbbbbbbbbb', '..cbbbbb..', '..cbbbbb..', '..cbbbbb..', '..cbbbbb..'], [ramp('#6fe06a')], { oy: 3 }));
+stI('guard', b => b.grid(['bbbbbbbbbb', 'cbbbwbbbbb', 'cbbbwbbbba', 'cbbwwwwbba', 'cbbbwbbbba', 'cbbbwbbbba', '.cbbbbbba.', '..cbbbba..', '...abba...', '....aa....'], [ramp('#6a8dd8')], { oy: 3 }));
+stI('perfect', b => { const Y = ramp('#ffd23f'); b.each((x, y) => { const d = Math.hypot(x + 0.5 - 8, y + 0.5 - 8); return d > 6.3 && d <= 7.6 ? ((x + y) % 3 ? Y[1] : Y[2]) : null; }); b.grid(['.....cc.....', '.....bb.....', '....cbbb....', 'ccbbbbbbbbaa', '.cbbbbbbba..', '..cbbbbba...', '..cbbbbba...', '.cbbb..bba..', '.cb......ba.'], [Y], { oy: 3 }); b.set(8, 5, '#fff'); b.set(7, 5, '#fff'); b.spark(13, 3, '#fff', Y[1]); });
+
+
+/* ---------------------------------------------------------------- rarity pips (8x8 gems inside the 16x16 canvas) */
+const RAR0 = '#5a5048', RAR7 = '#ffffff';
+for (let i = 0; i <= 7; i++) def('rar:' + i, b => {
+  const c = i === 0 ? RAR0 : i === 7 ? '#ffe9a0' : rarCol(i), M = ramp(c);
+  b.grid(['..cccc..', '.cbbbbb.', 'cbbbbbbb', 'bbbbbbba', '.bbbbba.', '..bbba..', '...ba...'].map(r => r), [i === 7 ? ['#e8b84a', '#ffe9a0', '#ffffff'] : M], { ox: 4, oy: 4 });
+  b.set(5, 6, i === 0 ? '#8a8078' : '#ffffff');
+  if (i === 7) { b.set(6, 7, '#ff9ad0'); b.set(9, 6, '#9ad8ff'); b.set(8, 9, '#a8ffb8'); }
+  b.outline(i >= 5 ? mix(c, OL, 0.5) : null);
+});
+
+/* ---------------------------------------------------------------- UI glyphs */
+const UG = (id, mats, rows, o) => G('ui:' + id, mats, rows, o);
+U('ui:gold', b => { const Y = ramp('#ffd23f'); b.ball(8, 8, 6, Y, false); b.disc(8, 8, 4.2, Y[0]); b.disc(8.3, 8.3, 3.6, Y[1]); b.rect(7, 5, 2, 6, Y[0]); b.rect(6, 6, 1, 1, Y[0]); b.rect(9, 9, 1, 1, Y[0]); b.rect(7, 5, 1, 5, Y[2]); b.set(4, 4, '#fff8e8'); b.set(5, 3, '#fff8e8'); });
+UG('gem', [['#2a6fb0', '#6fd8ff', '#e8fbff'], ['#2a1a50', '#7a4fd0', '#c9a8ff']], ['...cbbbb...', '..cbbbbbb..', '.cbbbbbbbb.', 'cbbbbbbbbba', '.dedeeeedd.', '..deeeedd..', '...deedd...', '....dd.....'].map(r => r.length < 11 ? r + '.'.repeat(11 - r.length) : r), { glow: '#6fd8ff', sp: [[13, 3, '#fff', '#6fd8ff']] });
+UG('hp', ['#e03b4a'], ['.bbb..', 'cwbbbb', 'cbbbbb', 'cbbbbb', '.bbbbb', '..bbbb', '...bbb', '....bb', '.....b'], { mir: true });
+UG('heart_full', ['#ff3b5c', '#ffd23f'], ['.bbb..', 'cwcbbb', 'cbbbbb', 'cbbbbb', '.bbbbb', '..bbbb', '...bbb', '....bb', '.....b'], { mir: true, glow: '#ffd23f', sp: [[1, 2, '#fff', '#ffd23f']] });
+UG('mp', [['#1f4fb0', '#3f8cff', '#bfe0ff']], ['....bb....', '...cbbb...', '..cbbbba..', '.cbwbbbba.', '.cbwbbbba.', '.cbbbbbba.', '..bbbbba..', '...aaaa...'], { });
+U('ui:xp', b => { b.grid(['.....cc.....', '.....bb.....', '....cbbb....', 'ccbbbbbbbbaa', '.cbbbbbbba..', '..cbbbbba...', '..cbbbbba...', '.cbbb..bba..', '.cb......ba.'], [['#2aa66a', '#6fe0a0', '#d8ffe8']], { oy: 3 }); });
+U('ui:star', b => { b.grid(['.....cc.....', '.....bb.....', '....cbbb....', 'ccbbbbbbbbaa', '.cbbbbbbba..', '..cbbbbba...', '..cbbbbba...', '.cbbb..bba..', '.cb......ba.'], [ramp('#ffd23f')], { oy: 3 }); b.set(6, 6, '#fff'); });
+UG('inv', ['#9a6a3e', '#5e3c24', '#e6b73a'], ['....dd....', '...dccd...', '..cbbbbb..', '.cbbbbbba.', 'cbbbbbbbba', 'cbbhhhhbba', 'cbbhiihbba', 'cbbbbbbbba', '.abbbbbba.'].map(r => r.slice(0, 10)), { });
+UG('char', ['#8d97a8', '#c9a27e', '#566070'], ['...cbbb....', '..cbbbbb...', '.cbbbbbba..', '.ceeeeeea..', '.cefeeefa..', '.ceeeeeea..', '..eeeeea...', '..bbbbbb...', '.cbbbbbba..', 'cbbbbbbbba.'].map(r => r.slice(0, 11)), { });
+UG('skills', ['#7a4fd0', '#e6dcc0', '#ffd23f'], ['.cbbbbbbbbb.', 'cbbbbhbbbbba', 'cbbbhhhbbbba', 'cbbhhhhhbbba', 'cbbbbhbbbbba', 'cbbbhbhbbbba', 'cbbbbbbbbbba', '.eeeeeeeeee.'], { });
+UG('quest', ['#e8d9a8', '#b0894a', '#c0392b'], ['.hhhhhhhhhh.', 'hcbbbbbbbbbh', 'hbbbbbbibbbh', '.hbbbbbibbh.', '..bcbbbibb..', '..bbbbbbbb..', '..bbbbbibb..', '.hbbbbbbbbh.', 'hcbbbbbbbbbh', '.hhhhhhhhhh.'].map(r => r), { });
+UG('codex', ['#8c3a2a', '#efe6cc', '#e6b73a'], ['.aaaaa.aaaaa.', 'aeeeeeaeeeeea', 'aefffeaefffea', 'aeeeeeaeeeeea', 'aefffeaefffea', 'aeeeeeaeeeeea', 'aefffeaefffea', 'abbbbbbbbbbba', '.aaaaaaaaaaa.'].map(r => r.slice(0, 13)), { });
+U('ui:menu', b => { const S = ramp('#aab2be'); b.disc(8, 8, 6, S[1]); for (let a = 0; a < 8; a++) { const r = a * Math.PI / 4; b.rect(Math.round(8 + Math.cos(r) * 6.4 - 1), Math.round(8 + Math.sin(r) * 6.4 - 1), 2, 2, S[1]); } b.ball(8, 8, 6, S, false); b.disc(8, 8, 2.4, '#1e1814'); b.set(5, 5, '#fff'); });
+U('ui:close', b => { const R2 = ramp('#e0453a'); for (let k = 3; k <= 12; k++) { b.set(k, k, R2[1]); b.set(k, k + 0, R2[1]); b.set(k + (k < 12 ? 1 : 0), k, R2[0]); b.set(15 - k, k, R2[1]); b.set(14 - k, k, R2[2]); } });
+UG('lock', ['#b8c0cc', '#e6b73a'], ['...bbbb...', '..bc..ba..', '..bc..ba..', '.eeeeeeee.', '.efffffed.', '.effddffed'.slice(0, 10), '.efffdfed.'.slice(0, 10), '.efffdfed.'.slice(0, 10), '.edddddd..'.slice(0, 10)], { });
+const arrow = (id, up) => U('ui:' + id, b => { const C = ramp('#ffd23f'); for (let k = 0; k < 6; k++) for (let x = 8 - k; x <= 7 + k; x++) b.set(x, up ? 2 + k : 13 - k, x < 8 ? C[2] : C[1]); b.rect(6, up ? 8 : 4, 4, 5, C[1]); b.rect(6, up ? 8 : 4, 2, 5, C[2]); b.rect(9, up ? 8 : 4, 1, 5, C[0]); });
+arrow('up', true); arrow('down', false);
+U('ui:plus', b => { const G2 = ramp('#6fe06a'); b.rect(6, 2, 4, 12, G2[1]); b.rect(2, 6, 12, 4, G2[1]); b.rect(6, 2, 2, 12, G2[2]); b.rect(2, 6, 12, 2, G2[2]); b.rect(8, 8, 2, 6, G2[0]); b.rect(8, 8, 6, 2, G2[0]); b.rect(6, 6, 4, 4, G2[1]); b.rect(6, 6, 2, 2, G2[2]); });
+U('ui:minus', b => { const R2 = ramp('#e0453a'); b.rect(2, 6, 12, 4, R2[1]); b.rect(2, 6, 12, 2, R2[2]); b.rect(2, 9, 12, 1, R2[0]); });
+U('ui:check', b => { const C = ramp('#6fe06a'); b.line(2, 8, 6, 12, C[1]); b.line(3, 8, 6, 11, C[2]); b.line(6, 12, 13, 3, C[1]); b.line(6, 11, 12, 3, C[2]); b.line(7, 12, 14, 3, C[0]); b.line(2, 9, 6, 13, C[0]); });
+U('ui:sword', b => dweapon(b, { w: 3, ty: 3, gy: 11, G: 3, gl: 2, bl: R('#aab2be'), gd: R('#e6b73a'), hd: R('leather'), pm: R('#e6b73a') }));
+UG('shield', ['#6d7686', '#e6b73a', '#c0392b'], ['bbbbbbbbbbbb', 'cbbbbfbbbbba', 'cbbbbfbbbbba', 'cbbfffffbbba', 'cbbbbfbbbbba', 'cbbbbfbbbbba', '.cbbbfbbbba.', '..cbbfbbba..', '...abfbba...', '....aaaa....'].map(r => r.slice(0, 12)), { });
+UG('boot', ['#9a6a3e', '#5e3c24', '#fff8e8'], ['..bbbb......', '..cbbb......', '..cbbb......', '..cbbbb.....', '..cbbbba....', '.cbbbbbbaa..', 'cbbbbbbbbbba', 'dddddddddddd'], { });
+U('ui:dice', b => { b.rect(2, 2, 12, 12, '#e8e0d0'); b.rect(2, 2, 12, 1, '#fff'); b.rect(2, 2, 1, 12, '#fff'); b.rect(13, 3, 1, 11, '#a8a090'); b.rect(3, 13, 11, 1, '#a8a090'); for (const [x, y] of [[4, 4], [10, 4], [7, 7], [4, 10], [10, 10]]) b.rect(x, y, 2, 2, '#c0392b'); });
+UG('anvil', ['#7a8494', '#3a3f4c', '#9a6a3e'], ['.cccccccccc..', 'cbbbbbbbbbbbc', '.cbbbbbbbbba.', '...cbbbbba...', '...abbbbba...', '...abbbbba...', '..cbbbbbbba..', '.cbbbbbbbbba.', '.aaaaaaaaaaa.'].map(r => r.slice(0, 13)), { });
+U('ui:hammer', b => { const H = ramp('#9a7a52'), S = ramp('#aab2be'); b.diag(14, 15, 7, 13, [H[2], H[0]]); b.rect(3, 2, 8, 5, S[1]); b.rect(3, 2, 8, 2, S[2]); b.rect(3, 6, 8, 1, S[0]); b.rect(10, 3, 1, 3, S[0]); });
+UG('stash', ['#8c5b2d', '#e6b73a', '#4a3220'], ['...bbbbbbbb...', '..cbbbbbbbba..', '.cbbbbbbbbbba.', 'ceeeeeeeeeeed.', 'cbbbbefebbbba.', 'cbbbbefebbbba.', 'cbbbbbbbbbbba.', 'cbbbbbbbbbbba.', '.aaaaaaaaaaa..'].map(r => r.slice(0, 14)), { });
+U('ui:portal', b => { const P = ramp('#8a5aff'); b.disc(8, 8, 7, P[0]); b.disc(8, 8, 5.6, P[1]); b.disc(8, 8, 4, P[0]); b.disc(8, 8, 2.8, P[2]); b.disc(8, 8, 1.4, '#fff'); for (let a = 0; a < 6.3; a += 0.4) { const r = 1.5 + a * 0.75; b.set(Math.round(7.5 + Math.cos(a * 1.1) * r), Math.round(7.5 + Math.sin(a * 1.1) * r), a % 0.8 < 0.4 ? '#d8c4ff' : P[2]); } });
+UG('shop', ['#8c5b2d', '#e6b73a', '#ffd23f'], ['....ee.ee...', '.....eee....', '...bbbbbbb..', '..cbbbbbbba.', '.cbbbbghbbba', '.cbbbghhhbba'.slice(0, 12), '.cbbbbhhbbba', '.cbbbbbbbbba', '..abbbbbbba.', '...aaaaaa...'].map(r => r.slice(0, 12)), { });
+UG('guild', ['#b02a2a', '#e6b73a', '#4a3220'], ['dddddddddddd', '.eeeeeeeeee.', '.cbbbbbbbba.', '.cbbbfbbbba.', '.cbbffffbba.'.slice(0, 12), '.cbbbfbbbba.', '.cbbbbbbbba.', '.cbbbbbbbba.', '.cbbbbbbbba.', '.cbb.bbbba..'.slice(0, 12), '.cb...bbba..'.slice(0, 12), '.c.....bba..'.slice(0, 12)].map(r => r.slice(0, 12)), { });
+UG('merc', ['#8d97a8', '#c0392b', '#566070'], ['..cbb.......', '.cbbba..cbb.', 'cbbbbba.cbbb', 'cbddbba.bbdd'.slice(0, 12), 'cbbbbba.cbbb', '.bbbbaa.bbba', '..aa....aa..'.slice(0, 12)].map(r => (r + '............').slice(0, 12)), { });
+U('ui:arena', b => { dweapon(b, { w: 2, ty: 2, gy: 10, G: 2, gl: 2, bl: R('#cfd6e2'), gd: R('#e6b73a'), hd: R('leather'), pm: R('#e6b73a') }); const o = new Buf(); dweapon(o, { w: 2, ty: 2, gy: 10, G: 2, gl: 2, bl: R('#aab2be'), gd: R('#e6b73a'), hd: R('leather'), pm: R('#e6b73a') }); for (let y = 0; y < N; y++) for (let x = 0; x < 8; x++) { const v = o.get(x, y); if (v) b.set(15 - x, y, v); } });
+UG('rewards', ['#c0392b', '#e6b73a', '#ffd23f'], ['.....ee.ee..', '....e.ee.e..', '...e..ee..e.', '.bbbbbeebbb.', '.cbbbbffbbba'.slice(0, 12), '.bbbbbffbbb.', 'ceeeeeeeeeed'.slice(0, 12), '.cbbbbffbbba'.slice(0, 12), '.cbbbbffbbba'.slice(0, 12), '.abbbbffbbb.'].map(r => (r + '............').slice(0, 12)), { });
+U('ui:awaken', b => { const Y = ramp('#ffd23f'); for (let a = 0; a < 16; a++) { const r = a * Math.PI / 8, L = a % 2 ? 6 : 7.5; for (let k = 4; k < L; k += 0.6) b.set(Math.round(7.5 + Math.cos(r) * k), Math.round(7.5 + Math.sin(r) * k), a % 2 ? Y[1] : Y[2]); } b.ball(8, 8, 3.8, ramp('#fff4b0'), '#fff'); b.disc(8, 8, 1.4, '#7a4fd0'); b.set(8, 8, '#1a0a30'); });
+UG('dummy', ['#c9a27e', '#8c5b2d', '#c0392b'], ['....bbbb....', '...cbbbba...', '...cbbbba...', '....bbba....', 'eeeeeeeeeeee', 'cbbbbfbbbbba', '.bbbbbbbbba.', '....bbba....', '....bbba....', '..dddddddd..'].map(r => (r + '............').slice(0, 12)), { });
+U('ui:key', b => { const Y = ramp('#ffd23f'); b.ball(5, 5, 3.6, Y, false); b.disc(5, 5, 1.4, '#1e1814'); b.diag(14, 15, 5, 12, [Y[2], Y[1]]); b.rect(10, 11, 3, 1, Y[1]); b.rect(11, 9, 2, 1, Y[1]); b.rect(9, 12, 3, 1, Y[0]); });
+UG('map', ['#e0cf9a', '#a8864a', '#c0392b'], ['.cbbbfbbfbb.', 'cbbbbfbbfbba', 'cbbgbfbbfbba'.replace('g', 'b'), 'cbbbbfbbfbba', 'cbbbbfbbfbba', 'cbbbbfbbfbba', '.abbbfbbfbb.'].map(r => (r + '............').slice(0, 12)), { x: { f: '#b0894a' } });
+U('ui:trophy', b => { const Y = ramp('#ffd23f'); b.grid(['ccbbbbbbbbcc', 'c.bbbbbbbb.c', 'c.cbbbbbba.c', '.ccbbbbbbaa.', '...cbbbbba..', '....bbba....', '.....bb.....', '.....bb.....', '....bbbb....', '...bbbbbb...', '...aaaaaa...'], [Y], { oy: 2 }); b.set(5, 4, '#fff'); });
+U('ui:skull', b => { b.grid(['..cccccccc..', '.cbbbbbbbba.', 'cbbbbbbbbbba', 'cbaaabbaaaba', 'cbaaabbaaaba', 'cbbbbaabbbba', '.cbbbaabbba.', '..bbbbbbba..', '..bwbwbwba..', '...aaaaaa...'].map(r => r), [ramp('#e8e0cc')], { oy: 3 }); b.set(5, 7, '#1e1814'); b.set(6, 7, '#1e1814'); });
+U('ui:mouse', b => { b.grid(['..bbbbbbbb..', '.cbbbbwbbbba', 'cbbbbbwbbbba', 'cbbbbbwbbbba', 'cbbbbbwbbbba', 'cwwwwwwwwwwa', 'cbbbbbbbbbba', 'cbbbbbbbbbba', 'cbbbbbbbbbba', '.bbbbbbbbba.', '..aaaaaaaa..'], [ramp('#9aa4b4')], { oy: 2 }); });
+U('ui:keyboard', b => { b.grid(['cccccccccccccc', 'cbwbwbwbwbwbwa', 'cbbbbbbbbbbbba', 'cbwbwbwbwbwbwa', 'cbbbbbbbbbbbba', 'cbwwwwwwwwwbwa'.slice(0, 14), 'aaaaaaaaaaaaaa'], [ramp('#7d8798')], { oy: 5 }); });
+
 /*@@ICONS_TEST@@*/
 
 /*@@ICONS_END@@*/

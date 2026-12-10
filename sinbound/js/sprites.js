@@ -160,7 +160,7 @@ function xf(fr, o, H) {
   const lean = o.lean || 0, sq = o.sq || 1, sx = o.sx || 1, dx = o.dx || 0, dy = o.dy || 0;
   return warp(fr, (x, y) => {
     x -= dx; y -= dy;
-    if (o.rot) { W.y = x - H * .5; W.x = (o.rotY || -3.5) - y; return; }
+    if (o.rot) { W.y = x - H * .5; W.x = (o.rotY || -8) - y; return; }
     y /= sq; x /= sx; x -= lean * (-y) / H; if (o.flip) y = -H - y;
     W.x = x; W.y = y;
   });
@@ -447,7 +447,7 @@ const NP = {
     torsoDeco(f, J) { f.rect(round(J.shX - 3.5), round(J.hipY - .2), 7, 2, RP(c)[3]); f.ell(J.hipX + 3.2, J.hipY + 2.5, 1.6, 1.8, '#c9a227', true); },
     head(f, J) { face(f, J); const hx = J.hcx, hy = J.hcy, hr = J.hr; f.poly([hx - hr, hy - 1, hx - hr * .6, hy - hr - 1.6, hx + hr * .5, hy - hr - 1.8, hx + hr + .5, hy - 1], '#b02a2a', true); f.rect(round(hx - hr), round(hy - 1.6), 7, 1, c); f.ell(hx + .2, hy - hr - 1, 1.4, 1, c, true); f.poly([hx + 1, hy + 1.6, hx + hr, hy + 1.2, hx + 1.5, hy + hr + 1], '#4a3426', true); },
     handF(f, J) { f.ell(J.armF[2], J.armF[3], 1.4, 1.4, '#d9a888', true); const u = (J.P.u * 2) % 1; glowDot(f, J.armF[2] + 1, J.armF[3] - 2 - sin(u * PI) * 3, c, u); } }; },
-  smith() { return { skin: '#c99878', legs: '#3a3438', boots: '#221c1c', arm: '#c99878', arm2: '#b88868', glove: '#3a2a22', torso: '#8a4a3a', tw: 1.2, ar: 1.7, lr: 1.7, lean0: .5, atk: 'slam',
+  smith() { return { skin: '#c99878', legs: '#3a3438', boots: '#221c1c', arm: '#c99878', arm2: '#b88868', glove: '#3a2a22', torso: '#8a4a3a', tw: 1.2, ar: 1.7, lr: 1.7, lean0: .5, atk: 'stab',
     torsoDeco(f, J) { f.poly([J.shX - 3, J.shY + 1.4, J.shX + 3.2, J.shY + 1.4, J.shX + 3.8, J.hipY + 6.6, J.shX - 3.6, J.hipY + 6.6], '#5a3a26', true); f.rect(round(J.shX - 2), round(J.shY + 4), 3, 2, '#3a2a1c'); belt(f, J, '#2a1a12', '#8a8f98'); },
     head(f, J) { face(f, J); const hx = J.hcx, hy = J.hcy, hr = J.hr; f.poly([hx + hr, hy + .5, hx + 1.2, hy + hr + 2.2, hx - 1.5, hy + hr + 1.6, hx - hr, hy - .5, hx - hr * .3, hy + 1.6], '#5a3a26', true); f.rect(round(hx + hr * .5), round(hy - .2), 1, 1, '#1a0f18'); f.rect(round(hx - 1), round(hy - 2.6), 5, 1, RP('#5a3a26')[3]); },
     front(f, J) { held(f, J.hf[0], J.hf[1], J.o.wa - .2, 'hammer', 1); } }; },
@@ -753,4 +753,92 @@ function styleArchon() {
 def('wrath_titan', [96, 96], { H: 76, death: 'crumble', sh: [26, 6], alias: { dodge: 'idle' }, fps: { idle: 3, walk: 6 }, draw: (f, P) => rig(f, P, styleTitan()) });
 def('pride_archon', [96, 96], { H: 70, death: 'crumble', sh: [22, 5], shy: 2, fly: 5, lift: P => 5 + (P.s === 'idle' || P.s === 'walk' ? sin(P.u * TAU) * 1.8 : 0), fps: { idle: 3, walk: 6 }, alias: { dodge: 'idle' }, draw: (f, P) => rig(f, P, styleArchon()) });
 
+
+/* ---- sin bosses (custom 96x96 designs) ---- */
+function styleSiren() {
+  const [A, B, C] = BP('lust_siren', ['#c2185b', '#4a0a2a', '#ff8fb8']), k = 2.6;
+  return {
+    sc: k, robe: '#5a0f3a', hem: 5, tw: 1.0, th: 1.1, hr: .8, hdy: 2, hdx: 1, skin: '#eab4bc', torso: '#7a1248', arm: '#eab4bc', arm2: A, glove: '#eab4bc', ar: 1.15, atk: 'slash',
+    pose(o, P, kk) { if (P.s === 'cast') { o.hF = [[3, 6, 8, 6][P.i] * kk * .8, [0, -9, -12, -8][P.i] * kk * .8]; o.hB = [[-1, 2, 4, 2][P.i] * kk * .8, [0, -8, -11, -7][P.i] * kk * .8]; } },
+    back(f, J) {
+      const fl = J.P.s === 'attack' ? [.3, 1, -.4, .2, .6][J.P.i] : sin(J.P.u * TAU), x = J.shbX - 1, y = J.shY + 2;
+      batWing(f, x, y + 2, .5 + fl * .55, 40, '#4a0a2a', C, .35); batWing(f, x + 2, y, .75 + fl * .55, 46, '#8a1250', C, 0);
+      const t = sin(J.P.u * TAU + 1) * 4; f.bone(J.hipX - 4, J.hipY + 6, J.hipX - 16, J.hipY + 12 + t * .3, 1.8, B, true); f.bone(J.hipX - 16, J.hipY + 12 + t * .3, J.hipX - 26, J.hipY + 4 + t, 1.4, A, true); f.poly([J.hipX - 27, J.hipY + 3 + t, J.hipX - 32, J.hipY - 1 + t, J.hipX - 26, J.hipY - 3 + t], C, true);
+    },
+    torsoDeco(f, J) { const cx = J.shX + 1, y = J.shY; for (let i = 0; i < 5; i++) f.line(cx - 6 + (i % 2), y + 4 + i * 2.6, cx + 6, y + 4 + i * 2.6, i % 2 ? C : RP(A)[3]); f.poly([cx, y + 6, cx + 3, y + 10, cx, y + 14, cx - 3, y + 10], C, true); belt(f, J, '#e8c060', C); f.line(J.hipX - 3, J.hipY + 2, J.hipX - 5, -3, C); },
+    head(f, J) {
+      const hx = J.hcx, hy = J.hcy, hr = J.hr, w = sway(J, 2) * 2;
+      f.poly([hx - 4, hy - hr, hx + 2, hy - hr - 1, hx - 8 - w, hy + 8, hx - 14 - w * 2, hy + 22, hx - 6, hy + 20, hx - 2, hy + 6], '#6a0f3a', true);
+      f.bone(hx - 3, hy - hr + 2, hx - 9, hy - hr - 4, 1.8, '#2a0a14', true); f.bone(hx - 9, hy - hr - 4, hx - 5, hy - hr - 10, 1.3, '#4a1a2a', true); f.bone(hx + 3, hy - hr + 2, hx + 7, hy - hr - 4, 1.7, '#2a0a14', true); f.bone(hx + 7, hy - hr - 4, hx + 4, hy - hr - 10, 1.2, '#4a1a2a', true);
+      f.ell(hx, hy, hr, hr * 1.05, '#eab4bc', true);
+      f.fill(hx - hr - 1, hy - hr - 1, hx + hr + 1, hy + 1, (x, y) => { const nx = (x - hx) / (hr + .5), ny = (y - hy) / (hr + .5), q = nx * nx + ny * ny; return q <= 1 && (y < hy - 2.2 || x < hx - 2) ? lit(nx, ny, sqrt(1 - q)) : null; }, '#7a1248', true);
+      f.rect(round(hx + 2), round(hy - 1), 4, 1, '#2a0a14'); eye(f, hx + 3, hy, C, 1.6); f.rect(round(hx + 2), round(hy + 3), 3, 1, A);
+      for (let i = 0; i < 3; i++) f.px(hx - 4 + i * 3, hy - hr - 5 - (i === 1 ? 2 : 0), '#e8c060');
+    },
+    front(f, J) { if (J.P.s === 'cast') { const x = (J.hf[0] + J.hb[0]) / 2 + 5, y = (J.hf[1] + J.hb[1]) / 2 - 8, r = [3, 5, 8, 6][J.P.i]; f.poly([x, y - r, x + r, y - r * .3, x + r * .6, y + r * .8, x, y + r * 1.3, x - r * .6, y + r * .8, x - r, y - r * .3], C, true); f.px(x - 1, y - 1, '#fff'); } }
+  };
+}
+function drawMirage(f, P) {
+  const [A, B, C] = BP('envy_mirage', ['#2e7d32', '#0b2a10', '#9cff9c']), s = P.s, u = P.u * TAU, at = AC(P), bob = s === 'idle' || s === 'walk' ? sin(u) * 2 : 0, ly = -14 + bob, lx = at > 0 ? at * 7 : at * 3, cast = s === 'cast' ? [.3, .7, 1, .6][P.i] : at > 0 ? at : 0;
+  const body = (dx, dy, dk) => {
+    const x = lx + dx, y = ly + dy, tw = i => sin(u + i * 1.3) * 2.2;
+    f.poly([x - 13, y - 22, x + 11, y - 22, x + 16, y - 4, x + 12 + tw(0), y + 12, x + 7, y + 8, x + 3 + tw(1), y + 22, x - 2, y + 11, x - 8 + tw(2), y + 20, x - 11, y + 8, x - 18 + tw(3), y + 14, x - 17, y - 8], RP(A, dk), true);
+    f.poly([x - 6, y - 8, x + 7, y - 8, x + 9, y + 6, x + 2 + tw(1), y + 15, x - 6, y + 8], RP(B, dk), false);
+    const ar = (sx, sy, d2) => { const hx = sx + 14 + cast * 6, hy = sy + 8 - cast * 22 + sin(u + sx) * 1.5; f.bone(sx, sy, (sx + hx) / 2 + 2, (sy + hy) / 2 + 3, 2.2, RP(A, d2 + dk), true); f.bone((sx + hx) / 2 + 2, (sy + hy) / 2 + 3, hx, hy, 1.6, RP(C, d2 + dk * .5), true); for (let i = -1; i <= 1; i++) f.bone(hx, hy, hx + 5, hy + i * 2.4 - cast * 2, .6, RP(C, dk), true); };
+    ar(x - 4, y - 14, .4); ar(x + 7, y - 13, 0);
+    f.ell(x + 1, y - 26, 10, 10.5, RP(A, dk), true); f.ell(x + 5, y - 25, 6.4, 7.4, RP(B, dk), true);
+    for (const [ex, ey] of [[2, -27], [6, -28], [9, -24], [4, -22], [7, -20]]) { eye(f, x + ex, y + ey, C, 2); }
+    f.poly([x - 7, y - 32, x - 4, y - 41, x - 1, y - 33], RP(C, dk + .2), true); f.poly([x + 2, y - 34, x + 6, y - 43, x + 8, y - 33], RP(C, dk + .2), true);
+  };
+  body(-9, 3, .5); body(0, 0, 0);
+  for (let i = 0; i < 11; i++) { const r = hash(i, P.i + (s === 'walk' ? 9 : 0), 12), bl = hash(i, P.i, 13) < .25; if (!bl) eye(f, lx + (hash(i, 1, 14) - .5) * 26, ly + (r - .5) * 40 - 4, C, 1.6); }
+}
+function drawMaw(f, P) {
+  const [A, B, C] = BP('gluttony_maw', ['#6d4c1b', '#2a1a08', '#a0d95a']), s = P.s, u = P.u * TAU, at = AC(P), br = s === 'idle' ? sin(u) : 0, ex = s === 'walk' ? sin(u) * 2 : 0;
+  const m = s === 'attack' ? [.25, .15, 1, .8, .4][P.i] : s === 'cast' ? [.4, .8, 1, .7][P.i] : .22 + br * .08 + (s === 'hurt' ? .5 : 0), lx = at > 0 ? at * 5 : at * 3, by = -29 + br * 1.2 + (s === 'walk' ? -abs(sin(u * 2)) * 2 : 0);
+  for (const [lx0, ph] of [[-22, 0], [20, .5]]) { const lift = s === 'walk' ? max(0, sin(u + ph * TAU)) * 4 : 0; f.ell(lx0 + lx * .5, -5 - lift, 9, 6.5, RP('#3a2610'), true); for (let i = 0; i < 3; i++) f.rect(round(lx0 + lx * .5 + 3 + i * 2), round(-3 - lift), 1, 3, '#d8cdb0'); }
+  f.ell(lx - 6, by, 33, 27, A, true); f.ell(lx - 8, by + 8, 25, 15, RP('#a6803c'), false); for (const [wx, wy] of [[-24, -10], [-14, -20], [-30, 4], [-3, -19], [-20, 12]]) { f.ell(lx + wx, by + wy, 2.2, 2, RP(C, .1), true); f.px(lx + wx - 1, by + wy - 1, RP(C)[4]); }
+  const my = by + 2, mh = 5 + m * 15, mx = lx + 14;
+  f.ell(mx, my, 20, mh, '#1a0608', true); f.ell(mx + 3, my + mh * .35, 13, mh * .55, '#6a1a2a', false); f.ell(mx + 2, my + mh * .45, 10, mh * .32 + 1, RP('#c04060'), false);
+  f.poly([mx - 16, my - mh + 1, mx + 19, my - mh + 1, mx + 21, my - mh - 8, mx - 14, my - mh - 10], A, true);
+  for (let i = 0; i < 7; i++) { const tx = mx - 15 + i * 5.4; f.poly([tx, my - mh + 1, tx + 4, my - mh + 1, tx + 2, my - mh + 8 + (i % 2) * 2], '#f0e8d0', true); f.poly([tx + 1, my + mh - 1, tx + 5, my + mh - 1, tx + 3, my + mh - 8 - (i % 2) * 2], '#e0d8c0', true); }
+  f.ell(mx + 1, my + mh + 2, 19, 6, RP(A, .1), true); for (let i = 0; i < 3; i++) f.line(mx + 14 + i * 2, my + mh + 6, mx + 14 + i * 2, my + mh + 11 + (i * 5 + P.i * 3) % 6, C);
+  f.ell(lx - 12, by - 22, 4.5, 3.8, '#1a1208', true); f.ell(lx + 1, by - 25, 4, 3.5, '#1a1208', true); eye(f, lx - 11, by - 22, C, 2); eye(f, lx + 2, by - 25, C, 2); f.rect(round(lx - 16), round(by - 25), 9, 1, B); f.rect(round(lx - 2), round(by - 28), 8, 1, B);
+}
+function drawHoarder(f, P) {
+  const [A, B, C] = BP('greed_hoarder', ['#c9a227', '#4a3a0a', '#fff0a0']), s = P.s, u = P.u * TAU, at = AC(P), br = s === 'idle' ? sin(u) : 0, lx = at > 0 ? at * 5 : at * 2, fire = s === 'cast' ? [.3, .7, 1, .6][P.i] : s === 'attack' && at > 0 ? at : 0;
+  f.ell(0, -8, 42, 11, RP('#a8861c'), true); for (let i = 0; i < 26; i++) { const x = (hash(i, 1, 7) - .5) * 70, y = -8 + (hash(i, 2, 7) - .5) * 14, r = 2.4 + hash(i, 3, 7); f.ell(x, y, r, r * .8, i % 3 ? RP(C, .2) : RP(A), true); f.px(x - 1, y - 1, '#fffbe0'); }
+  const tl = sin(u + 1) * 2; f.bone(-18, -22, -34, -16 + tl, 7, A, true); f.bone(-34, -16 + tl, -44, -26 + tl, 4.5, B, true); f.poly([-46, -26 + tl, -52, -34 + tl, -44, -31 + tl], C, true);
+  f.poly([-12, -34, -30, -64 - br, -34, -50, -26, -40, -22, -22], RP('#8a6a14'), true); f.line(-14, -35, -29, -62 - br, RP(C)[2]);
+  f.ell(-6 + lx * .3, -26 + br, 20, 17, A, true); f.ell(-2 + lx * .3, -22, 12, 12, RP('#e0c860'), false); for (let i = 0; i < 4; i++) f.line(lx * .3 - 12, -34 + i * 5, lx * .3 + 8, -33 + i * 5, RP(B)[1]);
+  f.ell(lx * .3 + 4, -24, 3, 3.6, RP(C), true);
+  f.bone(lx * .3 + 5, -42 + br, lx * .6 + 16, -56 + br, 5.5, A, true); f.bone(lx * .3 + 8, -22, lx * .6 + 18, -12, 4, A, true); for (let i = 0; i < 3; i++) f.px(lx * .6 + 21 + i, -10 + (i % 2), '#fff0b0');
+  const hx = lx + 20, hy = -62 + br - (at > 0 ? at * 3 : 0), op = fire * 6;
+  f.bone(hx - 4, hy - 4, hx - 14, hy - 12, 2, B, true); f.bone(hx - 8, hy - 3, hx - 16, hy - 6, 1.6, B, true);
+  f.bone(hx, hy + 2 + op, hx + 13, hy + 3 + op, 2.6, RP(B, .1), true); f.ell(hx, hy, 8, 7, A, true); f.bone(hx + 3, hy - 1, hx + 15, hy, 3.6, A, true); f.px(hx + 14, hy - 2, '#1a0a00'); f.px(hx + 14, hy - 1, '#1a0a00');
+  if (fire) { for (let i = 0; i < 9; i++) { const r = hash(i, P.i, 4); f.ell(hx + 16 + i * 3.2, hy + 3 + op * .4 + (r - .5) * 6, 2 + i * .4, 1.6 + i * .3, RP(i % 2 ? C : '#ff9d2e'), false); } }
+  f.rect(round(hx + 1), round(hy - 3), 5, 2, '#1a0a00'); eye(f, hx + 2, hy - 3, '#ff3030', 2); for (let i = 0; i < 4; i++) f.px(hx + 7 + i * 2, hy + 2 + op, '#fff8e0');
+  f.ell(lx * .6 + 18, -11, 3, 3, RP(C), true);
+  for (let i = 0; i < 5; i++) { const r = hash(i, P.i, 21); if (r > .45) { const x = (hash(i, 3, 22) - .5) * 80, y = -34 - r * 20; f.px(x, y, '#fff8c0'); f.px(x + 1, y, C); f.px(x, y - 1, C); } }
+}
+function drawWyrm(f, P) {
+  const [A, B, C] = BP('sloth_wyrm', ['#4a6a8a', '#1a2a3a', '#c0e0ff']), s = P.s, u = P.u * TAU, at = AC(P), br = s === 'idle' ? sin(u) : 0, cast = s === 'cast' ? [.3, .7, 1, .6][P.i] : 0, rise = at > 0 ? at * 22 : cast * 18;
+  const N = 15, pts = [];
+  for (let i = 0; i <= N; i++) { const t = i / N, x = -44 + 78 * t, y = -6 - 30 * pow(sin(PI * min(1, t * 1.05)), 1.1) * (1 - .1 * t) - (t > .3 && t < .9 ? 6 * sin(PI * (t - .3) / .6) * 0 : 0) + (t > .8 ? -rise * (t - .8) / .2 : 0) + (s === 'walk' ? sin(u + t * 6) * 1.5 : 0), r = 3 + 9 * pow(sin(PI * min(1, t * .95 + .05)), .6) + br * .4 * sin(PI * t); pts.push([x, y, r]); }
+  for (let i = 0; i < N; i++) { const a = pts[i], b = pts[i + 1]; f.bone(a[0], a[1], b[0], b[1], (a[2] + b[2]) / 2, i % 2 ? A : RP(A, .1), true); }
+  for (let i = 1; i < N; i++) { const a = pts[i]; f.ell(a[0] + 1.5, a[1] + a[2] * .55, a[2] * .62, a[2] * .4, RP('#9ab8d0'), false); }
+  for (let i = 1; i < N - 1; i++) { const a = pts[i]; spike(f, a[0], a[1] - a[2] + 1, 1, -4 - (i % 3) * 2, 2, i % 2 ? C : RP(C, .25)); }
+  const h = pts[N], hx = h[0] + 4, hy = h[1] - 2;
+  f.bone(hx - 4, hy - 3, hx - 12, hy - 11, 2.2, '#d8e8f4', true); f.bone(hx - 12, hy - 11, hx - 20, hy - 12, 1.4, '#e8f4ff', true); f.bone(hx - 1, hy - 4, hx - 5, hy - 13, 1.8, '#d8e8f4', true);
+  f.ell(hx, hy, 11, 9, A, true); f.bone(hx + 4, hy + 2, hx + 17, hy + 4, 5.4, RP(A), true); f.ell(hx + 8, hy + 6, 9, 3, RP(B, .1), true); for (let i = 0; i < 4; i++) f.px(hx + 10 + i * 2, hy + 4, '#f4faff'); f.px(hx + 19, hy + 1, '#06101a'); f.px(hx + 19, hy + 2, '#06101a');
+  const lid = s === 'idle' ? (P.i === 2 ? 1 : 0) : 0; f.ell(hx + 3, hy - 2.5, 3.4, 2.6, RP(C, .15), true); f.rect(round(hx), round(hy - 5), 7, 3 + lid, A); f.line(hx, hy - 2 + lid, hx + 6, hy - 2 + lid, '#06101a'); f.px(hx + 4, hy - 1 + lid, '#fff');
+  if (cast || at > 0) for (let i = 0; i < 12; i++) { const r = hash(i, P.i, 3); f.px(hx + 20 + i * 2.4, hy + 5 + (r - .5) * i * 1.8, i % 2 ? C : '#ffffff'); if (i % 3 === 0) f.rect(round(hx + 20 + i * 2.4), round(hy + 4 + (r - .5) * i * 1.8), 2, 2, RP(C)[3]); }
+  for (let i = 0; i < 3; i++) f.px(hx + 6 - i * 3, hy - 14 - (P.i + i) % 4 * 3, '#c0e0ff');
+}
+const pow = Math.pow;
+def('lust_siren', [96, 96], { H: 70, death: 'crumble', sh: [20, 4.5], shy: 2, fly: 4, lift: P => 4 + (P.s === 'idle' || P.s === 'walk' ? sin(P.u * TAU) * 2 : 0), fps: { idle: 3, walk: 6 }, alias: { dodge: 'idle' }, draw: (f, P) => rig(f, P, styleSiren()) });
+def('envy_mirage', [96, 96], { H: 70, death: 'fade', rise: 24, fly: 8, sh: [18, 4], shy: 3, fps: { idle: 4, walk: 6 }, alias: { dodge: 'idle' }, draw: drawMirage });
+def('gluttony_maw', [96, 96], { H: 60, death: 'crumble', sh: [34, 6], fps: { idle: 3, walk: 6 }, alias: { dodge: 'idle' }, draw: drawMaw });
+def('greed_hoarder', [96, 96], { H: 70, death: 'crumble', sh: [36, 6], fps: { idle: 3, walk: 6 }, alias: { dodge: 'idle' }, draw: drawHoarder });
+def('sloth_wyrm', [96, 96], { H: 55, death: 'crumble', sh: [34, 6], fps: { idle: 2, walk: 5 }, alias: { dodge: 'idle' }, draw: drawWyrm });
 })();
