@@ -165,7 +165,8 @@ function bakeArt(m, T) {
     }
     c.drawImage(T.floor(th, vr), x * TS, y * TS);
     if (v === 2) { c.drawImage(T.hazard(th, 0), x * TS, y * TS); hz.push({ x: x * TS, y: y * TS }); continue; }
-    const wm = (!flr(x, y - 1) ? 1 : 0) | (!flr(x + 1, y) ? 2 : 0) | (!flr(x, y + 1) ? 4 : 0) | (!flr(x - 1, y) ? 8 : 0);
+    const wl = (X, Y) => !flr(X, Y) && !(field && !border(X, Y) && !inBld(X, Y));
+    const wm = (wl(x, y - 1) ? 1 : 0) | (wl(x + 1, y) ? 2 : 0) | (wl(x, y + 1) ? 4 : 0) | (wl(x - 1, y) ? 8 : 0);
     if (wm && T.floorShade) c.drawImage(T.floorShade(th, wm), x * TS, y * TS);
     if (v === 4 && T.door) { c.drawImage(T.door(th, true), x * TS, y * TS); continue; }
     // small deterministic ground decor (visual only)
@@ -185,7 +186,7 @@ function bakeArt(m, T) {
     P('weapon_rack', 14, 22); P('torch_stand', 18, 16); P('torch_stand', 26, 16); P('lantern_post', 17, 13); P('lantern_post', 25, 13); P('well', 30, 12); P('campfire', 10, 13); P('banner_red', 6, 9); P('banner_blue', 36, 9);
     P('barrel_pair', 4, 10); P('crate_stack', 38, 11); P('market_stall_blue', 29, 18); P('market_stall_green', 5, 20); P('hay_bale', 36, 22); P('water_trough', 3, 15); P('tombstone_a', 39, 26);
   }
-  for (const p of m.portals) if (T.obj('portal_pad')) flat.push({ key: 'portal_pad', x: p.x, y: p.y + 10 });
+  for (const p of m.portals) if (T.obj('portal_pad')) flat.push({ key: 'portal_pad', x: p.x, y: p.y + 10, portal: p });
   decor.sort((a, b) => a.y - b.y);
   m.cache = cv;
 }
@@ -193,7 +194,7 @@ function bakeArt(m, T) {
 SB.drawMapAnim = function (ctx, m, cx, cy, vw, vh, t) {
   const T = SB.Tiles; if (!T || !T.hazard) return; const th = T.themes.includes(m.theme) ? m.theme : 'ash';
   if (m.hz && m.hz.length) { const fr = Math.floor(t * 5) % 4, tile = T.hazard(th, fr); for (const h of m.hz) if (h.x > cx - TS && h.x < cx + vw && h.y > cy - TS && h.y < cy + vh) ctx.drawImage(tile, h.x, h.y); }
-  if (m.flatAnim) for (const f of m.flatAnim) if (f.x > cx - 32 && f.x < cx + vw + 32 && f.y > cy - 32 && f.y < cy + vh + 48) T.drawObj(ctx, f.key, f.x, f.y, t);
+  if (m.flatAnim) for (const f of m.flatAnim) if (!(f.portal && f.portal.hidden) && f.x > cx - 32 && f.x < cx + vw + 32 && f.y > cy - 32 && f.y < cy + vh + 48) T.drawObj(ctx, f.key, f.x, f.y, t);
 };
 
 /* ------------ pixel sprites ------------ */
