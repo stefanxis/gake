@@ -73,7 +73,7 @@ SB.makeMap = function (zone, o) {
     m.spawn = { x: 4 * TS, y: cy * TS + 8 };
     if (zone === 'arena') { m.spawn = { x: 5 * TS, y: cy * TS }; m.botSpawn = { x: (w - 6) * TS, y: cy * TS }; }
     if (kind === 'boss' && zone !== 'arena') { m.bossSpawn = { x: (w - 10) * TS, y: cy * TS }; }
-    if (zone === 'dungeon' && kind !== 'boss') { for (let y = cy - 2; y <= cy + 1; y++) { rect(w - 1, y, w - 1, y, 3); } m.doors = [{ tx: w - 1, ty: cy - 1, open: false }]; }
+    if (zone === 'dungeon' && kind !== 'boss') { for (let y = cy - 2; y <= cy + 1; y++) { rect(w - 2, y, w - 1, y, 3); } m.doors = [{ tx: w - 1, ty: cy - 1, open: false }]; }
     if (kind === 'treasure') m.chests.push({ x: (w - 8) * TS, y: cy * TS, open: false });
     if (kind !== 'arena') { clearAround(4, cy, 3); }
     if (zone === 'arena') clearAround(5, cy, 3), clearAround(w - 6, cy, 3);

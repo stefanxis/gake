@@ -434,7 +434,7 @@ function buildRoom(i) {
 }
 function openDoors() {
   const m = G.map; if (!m.doors.length) return;
-  for (const d of m.doors) { for (let y = 0; y < m.h; y++) if (m.t[y * m.w + d.tx] === 3) m.t[y * m.w + d.tx] = 4; d.open = true; }
+  for (const d of m.doors) { for (let y = 0; y < m.h; y++) for (let x = d.tx - 1; x <= d.tx; x++) if (m.t[y * m.w + x] === 3) m.t[y * m.w + x] = 4; d.open = true; }
   SB.bakeMap(m); toast(SB.t('door_open'), '#ffd23f');
 }
 Game.nextRoom = function () {
