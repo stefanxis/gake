@@ -79,6 +79,7 @@ Game.persist = function () {
 /* ---------- movement ---------- */
 function blocked(x, y, r) { const m = G.map; return SB.solidAt(m, x - r, y - r) || SB.solidAt(m, x + r, y - r) || SB.solidAt(m, x - r, y + r) || SB.solidAt(m, x + r, y + r); }
 function moveBy(e, dx, dy) {
+  if (e === G.p && SB.GM && SB.GM.cheat.noclip) { e.x = U.clamp(e.x + dx, 4, G.map.pw - 4); e.y = U.clamp(e.y + dy, 4, G.map.ph - 4); return; } // GM hook
   const r = Math.min(e.r, 6) * 0.85;
   if (dx) { const nx = e.x + dx; if (!blocked(nx, e.y, r)) e.x = nx; }
   if (dy) { const ny = e.y + dy; if (!blocked(e.x, ny, r)) e.y = ny; }
@@ -96,7 +97,7 @@ function updateDash(e, dt) {
 /* ---------- AI helpers ---------- */
 function foeTargets(e) { // for team 1 attackers: player + mercs
   const out = []; const p = G.p;
-  if (p && !p.dead) out.push(p);
+  if (p && !p.dead && !(SB.GM && SB.GM.cheat.invis)) out.push(p); // GM hook: invisible
   for (const m of G.ents) if (m.kind === 'merc' && !m.dead) out.push(m);
   return out;
 }
@@ -522,6 +523,7 @@ function update(dt) {
     if (e.kind === 'enemy' || e.kind === 'boss') cleared = false;
     if (e.kind === 'bot') cleared = false;
     if (!near && e.kind === 'enemy' && e.ai.state === 'patrol') continue;
+    if (SB.GM && SB.GM.cheat.freeze && (e.kind === 'enemy' || e.kind === 'boss' || e.kind === 'bot')) continue; // GM hook: freeze AI
     if (e.kind === 'dummy') { C.updateStatus(e, dt); e.hp = e.maxHp; const lim = G.time - 5; while (e.log.length && e.log[0].t < lim) e.log.shift(); continue; }
     C.updateStatus(e, dt);
     if (e.frzImm > 0) e.frzImm -= 0;
@@ -670,6 +672,7 @@ function render() {
   FX.drawParts(ctx);
   FX.drawTexts(ctx);
   FX.drawPillar(ctx, G.dtv || 0.016);
+  if (SB.GM) SB.GM.draw(ctx, { x: cx, y: cy }); // GM god-view overlay
   ctx.restore();
   // vignette & low hp
   const hpf = p.hp / p.maxHp;
@@ -689,10 +692,10 @@ function loop(now) {
   if (G.state === 'play' && G.p) {
     try {
       SB.pollPad(); if (SB.UI) SB.UI.hotkeys();
-      const paused = SB.UI && SB.UI.modal;
+      const paused = (SB.UI && SB.UI.modal) || (SB.GM && SB.GM.isPaused());
       if (!paused) {
         if (G.hitstop > 0) { G.hitstop -= dt; }
-        else { if (G.slow > 0) { G.slow -= dt; dt *= 0.35; } update(dt); }
+        else { if (G.slow > 0) { G.slow -= dt; dt *= 0.35; } if (SB.GM) SB.GM.step(update, dt); else update(dt); }
       }
       render();
       if (SB.UI) SB.UI.frame(dt);

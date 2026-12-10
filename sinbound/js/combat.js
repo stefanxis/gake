@@ -114,6 +114,7 @@ C.hit = function (att, tgt, o) {
   if (tgt.broken > 0) d *= 1.25;
   if (tgt.kind === 'player' && tst.fx && tst.fx.has('warding')) d *= 0.92;
   d = Math.max(1, Math.round(d));
+  if (SB.GM) SB.GM.onHit(att, tgt, d, o, crit, ele); // GM hit log
   if (tgt.barrier > 0) { const ab = Math.min(tgt.barrier, d); tgt.barrier -= ab; d -= ab; C.burst(tgt.x, tgt.y, '#7af', 3, 40); if (d <= 0) return 0; }
   const isPl = att.kind === 'player';
   if (tgt.kind === 'dummy') C.dummyLog(tgt, d); else tgt.hp -= d;
@@ -410,7 +411,7 @@ const Q = SB.Q = {
 
 /* ---------- local ranking (cannot be verified; imported chars are excluded) ---------- */
 SB.rankAdd = function (board, entry, asc) {
-  if (G.c.imported) return;
+  if (G.c.imported || G.c.gm) return;
   const r = SB.ls.get('sb_rank', {}); r[board] = r[board] || [];
   entry.name = G.c.name; entry.cls = G.c.cls; entry.date = U.today();
   r[board].push(entry); r[board].sort((a, b) => asc ? a.v - b.v : b.v - a.v); r[board] = r[board].slice(0, 8);
