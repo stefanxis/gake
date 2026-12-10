@@ -136,7 +136,28 @@ D.BOSSES = {
   pride_archon: { name: L('Pride Archon', 'อาร์คอนผู้หยิ่งยโส'), sin: 'pride', hp: 4600, atk: 19, def: 16, spd: 34, xp: 1100, ele: 'light', size: 14, poise: 480, weak: ['dark'], res: { light: 80 },
     pal: ['#d4af37', '#7a5c00', '#ffffff'], spawn: 'bone_archer',
     phases: [{ at: 1, atk: ['ring', 'cone', 'slam'], spd: 1, name: L('Radiant', 'เรืองรอง') }, { at: 0.6, atk: ['ring', 'summon', 'charge', 'slam'], spd: 1.15, name: L('Ascendant', 'สูงส่ง') }, { at: 0.3, atk: ['ring', 'hazard', 'cone', 'charge'], spd: 1.3, dmg: 1.25, name: L('Fallen', 'ตกสวรรค์') }],
-    uniques: ['archon_staff', 'archon_crown', 'archon_robe', 'archon_ring'], mats: { sinshard: [3, 5], essence: [5, 9] }, lv: [20, 26, 32], hpMul: [1, 1.3, 1.7] }
+    uniques: ['archon_staff', 'archon_crown', 'archon_robe', 'archon_ring'], mats: { sinshard: [3, 5], essence: [5, 9] }, lv: [20, 26, 32], hpMul: [1, 1.3, 1.7] },
+  /* Sin Trials: the other five sins, entered from the Portal Master (dungeon run, boss at the end). They drop high-rarity gear instead of a fixed unique set. */
+  lust_siren: { name: L('Siren of Lust', 'ไซเรนแห่งราคะ'), sin: 'lust', trial: true, hp: 3900, atk: 17, def: 12, spd: 36, xp: 900, ele: 'dark', size: 12, poise: 320, weak: ['light'], res: { dark: 80 },
+    pal: ['#c2185b', '#4a0a2a', '#ff8fb8'], spawn: 'dark_cultist',
+    phases: [{ at: 1, atk: ['cone', 'charge', 'ring'], spd: 1.1, name: L('Enchanting', 'ล่อลวง') }, { at: 0.6, atk: ['ring', 'summon', 'charge', 'cone'], spd: 1.25, name: L('Ensnaring', 'ตรึงใจ') }, { at: 0.3, atk: ['charge', 'ring', 'hazard', 'cone'], spd: 1.4, dmg: 1.2, name: L('Ravenous', 'หิวกระหาย') }],
+    uniques: [], mats: { sinshard: [2, 4], essence: [4, 8] }, lv: [16, 24, 31], hpMul: [1, 1.3, 1.75] },
+  envy_mirage: { name: L('Envy Mirage', 'มายาแห่งริษยา'), sin: 'envy', trial: true, hp: 3600, atk: 18, def: 15, spd: 34, xp: 850, ele: 'poison', size: 12, poise: 330, weak: ['fire'], res: { poison: 80 },
+    pal: ['#2e7d32', '#0b2a10', '#9cff9c'], spawn: 'venom_spider',
+    phases: [{ at: 1, atk: ['charge', 'cone', 'slam'], spd: 1.1, name: L('Watching', 'จับจ้อง') }, { at: 0.6, atk: ['summon', 'charge', 'ring', 'cone'], spd: 1.25, name: L('Mirroring', 'เลียนแบบ') }, { at: 0.3, atk: ['summon', 'hazard', 'charge', 'slam'], spd: 1.4, dmg: 1.2, name: L('Covetous', 'โลภมาก') }],
+    uniques: [], mats: { sinshard: [2, 4], venom: [5, 9] }, lv: [18, 25, 32], hpMul: [1, 1.3, 1.75] },
+  gluttony_maw: { name: L('Maw of Gluttony', 'ปากแห่งตะกละ'), sin: 'gluttony', trial: true, hp: 5600, atk: 17, def: 18, spd: 26, xp: 1000, ele: 'poison', size: 16, poise: 520, weak: ['fire'], res: { poison: 80 },
+    pal: ['#6d4c1b', '#2a1a08', '#a0d95a'], spawn: 'mire_ogre',
+    phases: [{ at: 1, atk: ['slam', 'cone', 'hazard'], spd: 0.95, name: L('Famished', 'อดอยาก') }, { at: 0.6, atk: ['slam', 'summon', 'hazard', 'cone'], spd: 1.05, name: L('Devouring', 'กลืนกิน') }, { at: 0.3, atk: ['slam', 'ring', 'hazard', 'charge'], spd: 1.2, dmg: 1.25, name: L('Bloated', 'พองโต') }],
+    uniques: [], mats: { sinshard: [3, 5], meat: [6, 10] }, lv: [19, 25, 32], hpMul: [1, 1.3, 1.8] },
+  greed_hoarder: { name: L('Golden Hoarder', 'ผู้สะสมทองคำ'), sin: 'greed', trial: true, hp: 4200, atk: 18, def: 20, spd: 32, xp: 950, ele: 'lightning', size: 13, poise: 400, weak: ['ice'], res: { lightning: 80 },
+    pal: ['#c9a227', '#4a3a0a', '#fff0a0'], spawn: 'spark_bat',
+    phases: [{ at: 1, atk: ['ring', 'slam', 'charge'], spd: 1, name: L('Guarding', 'เฝ้าทรัพย์') }, { at: 0.6, atk: ['summon', 'ring', 'cone', 'charge'], spd: 1.15, name: L('Hoarding', 'กักตุน') }, { at: 0.3, atk: ['ring', 'hazard', 'slam', 'charge'], spd: 1.3, dmg: 1.2, name: L('Overflowing', 'ล้นคลัง') }],
+    uniques: [], mats: { sinshard: [3, 5], spark: [5, 9] }, lv: [20, 26, 32], hpMul: [1, 1.3, 1.7] },
+  sloth_wyrm: { name: L('Slumbering Wyrm', 'มังกรผู้หลับใหล'), sin: 'sloth', trial: true, hp: 6200, atk: 15, def: 17, spd: 22, xp: 1050, ele: 'ice', size: 18, poise: 560, weak: ['fire'], res: { ice: 80 },
+    pal: ['#4a6a8a', '#1a2a3a', '#c0e0ff'], spawn: 'frost_wraith',
+    phases: [{ at: 1, atk: ['slam', 'cone', 'hazard'], spd: 0.85, name: L('Drowsing', 'งีบหลับ') }, { at: 0.6, atk: ['slam', 'ring', 'hazard', 'cone'], spd: 0.95, name: L('Stirring', 'ตื่นตัว') }, { at: 0.3, atk: ['slam', 'ring', 'charge', 'hazard'], spd: 1.2, dmg: 1.35, name: L('Awakened', 'ตื่นเต็มตา') }],
+    uniques: [], mats: { sinshard: [3, 6], frost: [6, 10] }, lv: [21, 27, 33], hpMul: [1, 1.35, 1.85] }
 };
 D.DIFFS = [
   { en: 'Normal', th: 'ปกติ', dmg: 1, rar: 0, elite: 0.06 },

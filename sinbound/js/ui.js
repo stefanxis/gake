@@ -5,11 +5,18 @@ const SB = window.SB, D = SB.DATA, U = SB.U, R = SB.R, G = SB.G, C = SB.Combat, 
 const $ = id => document.getElementById(id);
 const T = (k, v) => SB.t(k, v), N = o => SB.n(o), E = U.esc;
 const UI = SB.UI = { modal: null, arg: null, dirty: true, sel: null, tab: {}, st: {} };
-const WICON = { sword: '🗡️', axe: '🪓', dagger: '🔪', spear: '🔱', bow: '🏹', staff: '🪄' };
-const SICON = { head: '⛑️', chest: '🥋', hands: '🧤', legs: '👖', feet: '👢', accessory: '💍', accessory2: '💍' };
 const SLOT_ORDER = ['weapon', 'head', 'chest', 'hands', 'legs', 'feet', 'accessory', 'accessory2'];
-const MATICON = { bone: '🦴', hide: '🟫', meat: '🍖', ember: '🔥', frost: '❄️', spark: '⚡', venom: '☠️', essence: '✨', sinshard: '💠' };
-const iconOf = it => it.kind === 'mat' ? (MATICON[it.id] || '◆') : it.kind === 'cons' ? D.CONS[it.id].ic : (it.slot === 'weapon' ? WICON[it.wtype] : SICON[it.slot]);
+const IC = (k, cls) => (SB.Icons ? `<img class="ico ${cls || ''}" src="${SB.Icons.url(k)}" alt="" draggable="false">` : '');
+const itemKey = it => it.kind === 'mat' ? 'mat:' + it.id : it.kind === 'cons' ? 'con:' + it.id : it.uniq ? 'unique:' + it.uniq : 'item:' + it.base;
+const iconOf = it => IC(itemKey(it));
+UI.IC = IC; UI.itemKey = itemKey;
+const portraitCache = {};
+UI.portrait = function (key, scale) { // cropped idle frame of a sprite as a dataURL
+  const ck = key + scale; if (portraitCache[ck]) return portraitCache[ck]; if (!SB.Sprites) return '';
+  const inf = SB.Sprites.info(key), sh = inf && SB.Sprites.sheet(key); if (!sh) return '';
+  const cv = document.createElement('canvas'); cv.width = inf.cell[0] * scale; cv.height = inf.cell[1] * scale; const x = cv.getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(sh, 0, 0, inf.cell[0], inf.cell[1], 0, 0, cv.width, cv.height);
+  return (portraitCache[ck] = cv.toDataURL());
+};
 const stLabel = k => N(D.STATLBL[k] || { en: k, th: k });
 const fmtv = (k, v) => { const r = Math.round(v * 10) / 10; return (r > 0 ? '+' : '') + r; };
 const C0 = () => G.c;
@@ -31,7 +38,7 @@ UI.tip = function (it, cmpTo) {
   if (it.kind === 'mat') return `<b>${E(SB.itemName(it))}</b><div class="dim">${T('material')}</div><div>x${it.qty}</div>`;
   if (it.kind === 'cons') { const d = D.CONS[it.id]; let ds = d.heal ? T('heals', { n: Math.round(d.heal * 100) }) : d.mana ? T('restores_mp', { n: Math.round(d.mana * 100) }) : d.town ? T('town_desc') : Object.keys(d.buff).map(k => stLabel(k) + ' ' + fmtv(k, d.buff[k])).join(', ') + ' (' + Math.round(d.dur / 60) + 'm)'; return `<b style="color:${d.col}">${E(N(d.name))}</b><div>${ds}</div><div>x${it.qty}</div>`; }
   const r = D.RARITY[it.rar]; const st = SB.itemStats(it); const base = it.uniq ? null : SB.itemBase(it);
-  let h = `<b style="color:${r.color}">${E(SB.itemName(it))}</b><div class="dim">${N(r)} · ${it.wtype ? N(D.WTYPE[it.wtype].name) : T('slot_' + it.slot)} · iLv ${it.ilvl}${it.up ? ' · +' + it.up : ''}</div>`;
+  let h = `<div style="display:flex;gap:.5em;align-items:center">${IC(itemKey(it), 'm')}<b style="color:${r.color}">${E(SB.itemName(it))}</b></div><div class="dim">${N(r)} · ${it.wtype ? N(D.WTYPE[it.wtype].name) : T('slot_' + it.slot)} · iLv ${it.ilvl}${it.up ? ' · +' + it.up : ''}</div>`;
   const lv = C0() ? C0().lv : 1; h += `<div class="${lv < reqLv(it) ? 'bad' : 'dim'}">${T('req_lv')} ${reqLv(it)}</div>`;
   if (base) { for (const k in base) if (k !== 'aspd' && base[k]) h += `<div>${stLabel(k)} <b>${base[k]}</b></div>`; if (base.aspd) h += `<div>${T('aspd')} <b>${base.aspd}</b></div>`; }
   else if (it.wtype) h += `<div class="dim">${N(D.WTYPE[it.wtype].name)}</div>`;
@@ -50,9 +57,9 @@ function findItem(uid) {
   return null;
 }
 function slotHtml(it, extra, cls) {
-  if (!it) return `<div class="slot empty ${cls || ''}" ${extra || ''}></div>`;
+  if (!it) return `<div class="slot empty ${cls || ''}" ${(extra || '').replace('data-a="sel"', 'data-a="sel"')}></div>`;
   const col = it.kind === 'gear' ? D.RARITY[it.rar].color : '#555';
-  return `<div class="slot ${cls || ''}" style="border-color:${col};box-shadow:inset 0 0 6px ${col}55" data-uid="${it.uid || ''}" ${extra || ''}><span class="ic">${iconOf(it)}</span>${it.qty > 1 ? `<i class="q">${it.qty}</i>` : ''}${it.lock ? '<i class="lk">🔒</i>' : ''}${it.up ? `<i class="up">+${it.up}</i>` : ''}</div>`;
+  return `<div class="slot ${cls || ''}" draggable="true" style="border-color:${col};box-shadow:inset 0 0 8px ${col}66" data-uid="${it.uid || ''}" ${extra || ''}><span class="ic">${iconOf(it)}</span>${it.qty > 1 ? `<i class="q">${it.qty}</i>` : ''}${it.lock ? `<i class="lk">${IC('ui:lock', 's')}</i>` : ''}${it.up ? `<i class="up">+${it.up}</i>` : ''}</div>`;
 }
 
 /* ---------- equipment logic ---------- */
@@ -81,7 +88,7 @@ UI.render = function () {
   const m = UI.modal; if (!m) return; const w = $('win'); const sc = w.querySelector('.body'); const st = sc ? sc.scrollTop : 0;
   const fn = panels[m]; if (!fn) { UI.close(); return; }
   const out = fn(UI.arg);
-  w.innerHTML = `<div class="hd"><span>${E(out.title)}</span><span class="gold">💰 ${U.fmt(C0().gold)}</span><button data-a="close">✕</button></div><div class="body">${out.html}</div>`;
+  w.innerHTML = `<div class="hd"><span>${E(out.title)}</span><span class="gold">${IC('ui:gold', 's')} ${U.fmt(C0().gold)}</span><button data-a="close">✕</button></div><div class="body">${out.html}</div>`;
   const nb = w.querySelector('.body'); if (nb) nb.scrollTop = st;
 };
 const acts = {};
@@ -98,7 +105,8 @@ function gearList() { const c = C0(); const out = []; c.inv.forEach((it, i) => {
 
 panels.inv = function () {
   const c = C0(), f = UI.tab.invf || 'all';
-  const eq = SLOT_ORDER.map(s => `<div class="eqs"><small>${T('slot_' + s)}</small>${c.equip[s] ? slotHtml(c.equip[s], `data-a="sel" data-src="eq" data-i="${s}"`, UI.sel && UI.sel.src === 'eq' && UI.sel.i === s ? 'sel' : '') : `<div class="slot empty"></div>`}</div>`).join('');
+  const GA = { accessory: 'a1', accessory2: 'a2' };
+  const eq = SLOT_ORDER.map(s => `<div class="eqs" style="grid-area:${GA[s] || s}"><small>${T('slot_' + s)}</small>${c.equip[s] ? slotHtml(c.equip[s], `data-a="sel" data-src="eq" data-i="${s}"`, UI.sel && UI.sel.src === 'eq' && UI.sel.i === s ? 'sel' : '') : `<div class="slot empty" data-src="eq" data-i="${s}"></div>`}</div>`).join('');
   const q = (UI.tab.q || '').toLowerCase();
   const grid = c.inv.map((it, i) => { const show = !it || f === 'all' || it.kind === f; const match = !q || !it || SB.itemName(it).toLowerCase().includes(q); return slotHtml(it && show && match ? it : null, `data-a="sel" data-src="inv" data-i="${i}" ${it ? 'data-dbl="1"' : ''}`, UI.sel && UI.sel.src === 'inv' && UI.sel.i === i ? 'sel' : ''); }).join('');
   let det = `<div class="dim">${T('select_item')}</div>`;
@@ -110,13 +118,13 @@ panels.inv = function () {
       if (UI.sel.src === 'inv') {
         if (it.kind === 'gear') det += btn('equip', T('equip')); else if (it.kind === 'cons') det += btn('use', T('use'));
         if (it.kind === 'cons') det += `<select data-c="hb_item">${'<option value="">' + T('assign_hb') + '</option>' + [...Array(10).keys()].map(i => `<option value="${i}">${i + 1}</option>`).join('')}</select>`;
-        det += btn('lock', it.lock ? T('unlock') : T('lock')) + btn('sell', T('sell') + ' ' + SB.itemValue(it) * (it.qty || 1) + 'g'); if (it.kind === 'gear') det += btn('salvage', T('salvage') + ' (' + SB.salvageOf(it) + '✨)'); det += btn('drop', T('discard'));
+        det += btn('lock', it.lock ? T('unlock') : T('lock')) + btn('sell', T('sell') + ' ' + SB.itemValue(it) * (it.qty || 1) + 'g'); if (it.kind === 'gear') det += btn('salvage', T('salvage') + ' (' + SB.salvageOf(it) + ')'+' '+IC('mat:essence','s')); det += btn('drop', T('discard'));
       } else det += btn('unequip', T('unequip'));
       det += '</div>';
     }
   }
   return {
-    title: T('inventory'), html: `<div class="inv"><div class="col"><div class="eqgrid">${eq}</div><div class="dim sm">${T('set_hint')}</div></div>
+    title: T('inventory'), html: `<div class="inv"><div class="col"><div class="paper"><img class="por" src="${UI.portrait('player_' + c.cls, 4)}" alt="">${eq}</div><div class="dim sm">${T('set_hint')}</div></div>
     <div class="col grow"><div class="bar"><span>${['all', 'gear', 'mat', 'cons'].map(x => `<button class="b sm ${f === x ? 'act' : ''}" data-a="invf" data-f="${x}">${T('f_' + x)}</button>`).join('')}</span><input placeholder="${T('search')}" data-i="search" value="${E(UI.tab.q || '')}" ${''}><button class="b sm" data-a="sort">${T('sort')}</button></div>
     <div class="grid">${grid}</div></div><div class="col det">${det}</div></div>`
   };
@@ -165,12 +173,12 @@ acts.pload = d => { const c = C0(), pr = c.presets[+d.i]; if (!pr) return; c.hot
 
 panels.skills = function () {
   const c = C0(), cl = D.CLASSES[c.cls]; const list = cl.skills.concat([D.SINS[c.sin].skill]);
-  const hb = c.hotbar.map((h, i) => `<div class="hbs">${i + 1}: ${h ? (h.t === 'skill' ? D.SKILLS[h.id].ic + ' ' + N(D.SKILLS[h.id].name) : D.CONS[h.id].ic + ' ' + N(D.CONS[h.id].name)) + ' ' + btn('hbclr', '✕', `data-i="${i}"`, 'sm') : '<span class="dim">—</span>'}</div>`).join('');
+  const hb = c.hotbar.map((h, i) => `<div class="hbs" data-hbdrop="${i}">${i + 1}: ${h ? (h.t === 'skill' ? IC('skill:' + h.id, 'm') + ' ' + N(D.SKILLS[h.id].name) : IC('con:' + h.id, 'm') + ' ' + N(D.CONS[h.id].name)) + ' ' + btn('hbclr', '✕', `data-i="${i}"`, 'sm') : '<span class="dim">—</span>'}</div>`).join('');
   const rows = list.map(id => { const s = D.SKILLS[id], lv = c.skillLv[id] || 0, q = C.skillParams(s, Math.max(1, lv)); const locked = c.lv < s.lv && !lv;
-    return `<div class="skill ${lv ? '' : 'lock'}"><div class="sic">${s.ic}</div><div class="sinfo"><b>${N(s.name)}</b> <span class="dim">Lv ${lv}/5 · MP ${s.mp} · CD ${(s.cd * (1 - 0.04 * Math.max(0, lv - 1))).toFixed(1)}s ${s.ele ? '· ' + s.ele : ''}</span><div class="dim">${N(s.desc)}</div><div class="dim">×${(q.mulL || 0).toFixed(2)} ${lv >= 3 ? '★' + T('mod') : ''}</div></div>
+    return `<div class="skill ${lv ? '' : 'lock'}"><div class="sic" ${lv ? `draggable="true" data-drag="skill" data-id="${id}"` : ''}>${IC('skill:' + id, 'l')}</div><div class="sinfo"><b>${N(s.name)}</b> <span class="dim">Lv ${lv}/5 · MP ${s.mp} · CD ${(s.cd * (1 - 0.04 * Math.max(0, lv - 1))).toFixed(1)}s ${s.ele ? '· ' + s.ele : ''}</span><div class="dim">${N(s.desc)}</div><div class="dim">×${(q.mulL || 0).toFixed(2)} ${lv >= 3 ? '★' + T('mod') : ''}</div></div>
     <div class="sbt">${locked ? `<span class="bad">${T('unlock_lv', { n: s.lv })}</span>` : (lv < 5 ? btn('slv', lv ? '+' : T('learn'), `data-id="${id}"`, 'sm') : '<span class="good">MAX</span>')}${lv ? `<select data-c="hb_skill" data-id="${id}"><option value="">${T('assign_hb')}</option>${[...Array(10).keys()].map(i => `<option value="${i}">${i + 1}</option>`).join('')}</select>` : ''}</div></div>`; }).join('');
   const pas = cl.passives.map(id => { const p = D.PASSIVES[id], lv = c.passives[id] || 0; return `<div class="skill"><div class="sinfo"><b>${N(p.name)}</b> <span class="dim">${lv}/${p.max}</span><div class="dim">${N(p.desc)}</div></div><div class="sbt">${lv < p.max ? btn('plv', '+', `data-id="${id}"`, 'sm') : 'MAX'}</div></div>`; }).join('');
-  return { title: T('skills') + ' — ' + T('sp') + ': ' + c.sp, html: `${rows}<h4>${T('passives')}</h4>${pas}<h4>${T('hotbar')}</h4><div class="hbrow">${hb}</div><div class="btns">${btn('respecsk', T('respec_sk') + ' (' + c.lv * 30 + 'g)', '', 'sm')}</div>` };
+  return { title: T('skills') + ' — ' + T('sp') + ': ' + c.sp, html: `${rows}<h4>${T('passives')}</h4>${pas}<h4>${T('hotbar')} <span class="dim sm">${T('drag_hint')}</span></h4><div class="hbrow">${hb}</div><div class="btns">${btn('respecsk', T('respec_sk') + ' (' + c.lv * 30 + 'g)', '', 'sm')}</div>` };
 };
 acts.slv = d => { const c = C0(); if (c.sp <= 0) { UI.toast(T('no_sp'), '#f88'); return; } const id = d.id, s = D.SKILLS[id]; if (c.lv < s.lv) return; c.sp--; c.skillLv[id] = (c.skillLv[id] || 0) + 1; UI.render(); };
 acts.plv = d => { const c = C0(); if (c.sp <= 0) { UI.toast(T('no_sp'), '#f88'); return; } const p = D.PASSIVES[d.id]; if ((c.passives[d.id] || 0) >= p.max) return; c.sp--; c.passives[d.id] = (c.passives[d.id] || 0) + 1; SB.Game.recalc(); UI.render(); };
@@ -215,7 +223,7 @@ panels.npc_vendor = function () {
   const c = C0(); regenShop(); const tab = UI.tab.shop || 'buy';
   let h = `<div class="bar"><button class="b sm ${tab === 'buy' ? 'act' : ''}" data-a="shopt" data-t="buy">${T('buy')}</button><button class="b sm ${tab === 'sell' ? 'act' : ''}" data-a="shopt" data-t="sell">${T('sell')}</button></div>`;
   if (tab === 'buy') {
-    h += `<h4>${T('supplies')}</h4><div class="shoprow">`; for (const id of ['hp_s', 'hp_m', 'hp_l', 'mp_s', 'mp_m', 'scroll']) { const d = D.CONS[id]; h += `<div class="shopitem"><span style="color:${d.col}">${d.ic}</span> ${N(d.name)} <b>${d.price}g</b> ${btn('buyc', T('buy'), `data-id="${id}"`, 'sm')}</div>`; } h += '</div>';
+    h += `<h4>${T('supplies')}</h4><div class="shoprow">`; for (const id of ['hp_s', 'hp_m', 'hp_l', 'mp_s', 'mp_m', 'scroll']) { const d = D.CONS[id]; h += `<div class="shopitem"><span style="color:${d.col}">${IC('con:' + id, 'm')}</span> ${N(d.name)} <b>${d.price}g</b> ${btn('buyc', T('buy'), `data-id="${id}"`, 'sm')}</div>`; } h += '</div>';
     h += `<h4>${T('gear_stock')}</h4><div class="shoprow">`; UI.shopStock.forEach((it, i) => { if (it.sold) return; h += `<div class="shopitem">${slotHtml(it)}<span style="color:${D.RARITY[it.rar].color}">${E(SB.itemName(it))}</span> <b>${SB.itemValue(it) * 3}g</b> ${btn('buyg', T('buy'), `data-i="${i}"`, 'sm')}</div>`; }); h += '</div>';
   } else {
     h += `<div class="btns">${btn('sellall', T('sell_low'), '', 'sm')}</div><div class="grid">` + c.inv.map((it, i) => slotHtml(it, `data-a="sellone" data-i="${i}"`)).join('') + `</div><div class="dim">${T('click_sell')}</div>`;
@@ -236,13 +244,13 @@ panels.npc_smith = function () {
     const it = UI.st.smSel && findItem(UI.st.smSel);
     if (it && it.kind === 'gear') {
       h += `<div class="tipbox">${UI.tip(it)}</div>`;
-      if (tab === 'up') { if (it.up >= 10) h += `<div class="good">MAX</div>`; else { const ch = D.UPG_CHANCE[it.up], cost = Math.round((50 + it.ilvl * 8) * Math.pow(it.up + 1, 1.5)), es = 1 + it.up; h += `<div>${T('upg_to')} +${it.up + 1}: <b>${Math.round(ch * 100)}%</b> · ${cost}g · ${es}✨</div><div class="warn">${it.up >= 6 ? T('upg_risk') : T('upg_safe')}</div>${btn('doup', T('upgrade'), '')}`; } }
-      else { h += it.aff.length ? it.aff.map((a, i) => `<div class="aff">${stLabel(a.stat)} ${fmtv(a.stat, a.val)} ${a.type !== 'uniq' ? btn('doreroll', T('reroll') + ' (' + (100 + it.ilvl * 10) + 'g · 3✨)', `data-i="${i}"`, 'sm') : ''}</div>`).join('') : `<div class="dim">${T('no_affix')}</div>`; }
+      if (tab === 'up') { if (it.up >= 10) h += `<div class="good">MAX</div>`; else { const ch = D.UPG_CHANCE[it.up], cost = Math.round((50 + it.ilvl * 8) * Math.pow(it.up + 1, 1.5)), es = 1 + it.up; h += `<div>${T('upg_to')} +${it.up + 1}: <b>${Math.round(ch * 100)}%</b> · ${cost}g · ${es} ${IC('mat:essence','s')}</div><div class="warn">${it.up >= 6 ? T('upg_risk') : T('upg_safe')}</div>${btn('doup', T('upgrade'), '')}`; } }
+      else { h += it.aff.length ? it.aff.map((a, i) => `<div class="aff">${stLabel(a.stat)} ${fmtv(a.stat, a.val)} ${a.type !== 'uniq' ? btn('doreroll', T('reroll') + ' (' + (100 + it.ilvl * 10) + 'g · 3)', `data-i="${i}"`, 'sm') : ''}</div>`).join('') : `<div class="dim">${T('no_affix')}</div>`; }
     }
   } else if (tab === 'salv') {
     h += `<div class="btns">${btn('salvlow', T('salv_low'), '', 'sm')}</div><div class="grid">` + c.inv.map((it, i) => slotHtml(it && it.kind === 'gear' ? it : null, `data-a="salvone" data-i="${i}"`)).join('') + `</div><div class="dim">${T('click_salv')}</div>`;
   } else {
-    h += D.RECIPES.filter(r => !r.secret || c.codex.mon.wrath_titan).map(r => { const out = r.out ? D.CONS[r.out] : null; const name = out ? N(out.name) : T('forge') + ' ' + N(D.WTYPE[r.forge].name); const mats = Object.keys(r.mats).map(m => { const have = SB.countOf(c, 'mat', m); return `<span class="${have >= r.mats[m] ? 'good' : 'bad'}">${MATICON[m]} ${r.mats[m]} (${have})</span>`; }).join(' '); return `<div class="shopitem"><b>${out ? out.ic : '⚒'} ${name}</b> ${mats} <b>${r.gold}g</b> ${btn('craft', T('craft'), `data-id="${r.id}"`, 'sm')}</div>`; }).join('');
+    h += D.RECIPES.filter(r => !r.secret || c.codex.mon.wrath_titan).map(r => { const out = r.out ? D.CONS[r.out] : null; const name = out ? N(out.name) : T('forge') + ' ' + N(D.WTYPE[r.forge].name); const mats = Object.keys(r.mats).map(m => { const have = SB.countOf(c, 'mat', m); return `<span class="${have >= r.mats[m] ? 'good' : 'bad'}">${IC("mat:" + m, "s")} ${r.mats[m]} (${have})</span>`; }).join(' '); return `<div class="shopitem"><b>${out ? IC('con:' + r.out, 'm') : IC('ui:anvil', 'm')} ${name}</b> ${mats} <b>${r.gold}g</b> ${btn('craft', T('craft'), `data-id="${r.id}"`, 'sm')}</div>`; }).join('');
   }
   return { title: T('npc_smith'), html: h };
 };
@@ -288,6 +296,7 @@ panels.npc_portal = function () {
     title: T('npc_portal'), html: `<h4>${T('hunting')}</h4>${zrow('plains')}${zrow('ruins')}
     <h4>${N(dz.name)} <span class="dim">Lv ${D.BOSSES[dz.boss].lv[s.dd]}</span></h4><div>${dsel('dd', c.unlock.diff.dungeon)}</div><div class="dim">${T('dungeon_desc')} · ${N(D.BOSSES[dz.boss].name)} · ${T('weak')}: ${D.BOSSES[dz.boss].weak.join(', ')}</div>
     <label><input type="checkbox" data-c="pch" ${s.ch ? 'checked' : ''}> ${T('challenge')}</label> ${c.lv >= dz.req ? btn('gdun', T('enter'), '', '') : `<span class="bad">${T('unlock_lv', { n: dz.req })}</span>`}
+    <h4>${T('trials')}</h4><div class="dim sm">${T('trials_desc')}</div><div class="btns">${Object.keys(D.BOSSES).filter(k => D.BOSSES[k].trial).map(k => { const b = D.BOSSES[k]; return `<button class="b sm" data-a="gtrial" data-b="${k}" ${c.lv >= b.lv[0] - 2 ? '' : 'disabled'}>${IC('sin:' + b.sin, 's')} ${N(b.name)} <span class="dim">Lv ${b.lv[s.dd]}</span></button>`; }).join('')}</div>
     <h4>${N(wz.name)} <span class="dim">Lv ${D.BOSSES[wz.boss].lv[s.wd]}</span></h4><div>${dsel('wd', c.unlock.diff.world)}</div><div class="dim">${T('world_desc')} · ${T('weak')}: ${D.BOSSES[wz.boss].weak.join(', ')}</div>${c.lv >= wz.req ? btn('gworld', T('enter'), '', '') : `<span class="bad">${T('unlock_lv', { n: wz.req })}</span>`}`
   };
 };
@@ -295,6 +304,7 @@ acts.travel = d => { UI.close(); SB.Game.enterZone(d.z); };
 acts.pdiff = d => { UI.st.pt[d.k] = +d.v; UI.render(); };
 acts.pch = (d, e, v) => { UI.st.pt.ch = e.target.checked; };
 acts.gdun = () => { const s = UI.st.pt; UI.close(); SB.Game.startDungeon(s.dd, s.ch); };
+acts.gtrial = d => { const s = UI.st.pt; UI.close(); SB.Game.enterZone('dungeon', { diff: s.dd, challenge: s.ch, boss: d.b }); };
 acts.gworld = () => { const s = UI.st.pt; UI.close(); SB.Game.startWorld(s.wd, s.ch); };
 
 panels.npc_guild = function () {
@@ -372,7 +382,7 @@ panels.menu = function () {
   const chk = (k, l) => `<label class="srow"><input type="checkbox" data-c="setb" data-k="${k}" ${s[k] ? 'checked' : ''}> ${T(l)}</label>`;
   const sel = (k, opts) => `<select data-c="sets" data-k="${k}">${opts.map(o => `<option value="${o[0]}" ${String(s[k]) === String(o[0]) ? 'selected' : ''}>${o[1]}</option>`).join('')}</select>`;
   if (tab === 'main') h += `<div class="btns col">${btn('resume', T('resume'))}${btn('savenow', T('save_now'))}${btn('quit', T('quit_title'))}</div><div class="dim">${SB.Save.persistent ? T('save_ok') : '<span class="bad">' + T('save_mem') + '</span>'}</div><div class="dim">${T('controls_help')}</div>`;
-  else if (tab === 'settings') h += `<div class="srow">${T('language')}: ${sel('lang', [['th', 'ไทย'], ['en', 'English']])}</div><div class="srow">${T('quality')}: ${sel('quality', [['high', T('q_high')], ['med', T('q_med')], ['low', T('q_low')]])}</div><div class="srow">${T('ui_scale')}: ${sel('uiScale', [[0.85, '85%'], [1, '100%'], [1.2, '120%'], [1.4, '140%']])}</div><div class="srow">${T('colorblind')}: ${sel('cb', [['none', T('none')], ['p', 'Protanopia'], ['d', 'Deuteranopia'], ['t', 'Tritanopia']])}</div><div class="srow">${T('loot_filter')}: ${sel('lootMin', D.RARITY.slice(1).map((r, i) => [i + 1, N(r)]))}</div>${chk('contrast', 's_contrast')}${chk('shake', 's_shake')}${chk('flash', 's_flash')}${chk('particles', 's_part')}${chk('dmgNums', 's_dmg')}${chk('hitstop', 's_hitstop')}${chk('aimAssist', 's_aim')}${chk('fps', 's_fps')}${chk('mini', 's_mini')}`;
+  else if (tab === 'settings') h += `<div class="srow">${T('language')}: ${sel('lang', [['th', 'ไทย'], ['en', 'English']])}</div><div class="srow">${T('quality')}: ${sel('quality', [['high', T('q_high')], ['med', T('q_med')], ['low', T('q_low')]])}</div><div class="srow">${T('ui_scale')}: ${sel('uiScale', [[0.85, '85%'], [1, '100%'], [1.2, '120%'], [1.4, '140%']])}</div><div class="srow">${T('colorblind')}: ${sel('cb', [['none', T('none')], ['p', 'Protanopia'], ['d', 'Deuteranopia'], ['t', 'Tritanopia']])}</div><div class="srow">${T('loot_filter')}: ${sel('lootMin', D.RARITY.slice(1).map((r, i) => [i + 1, N(r)]))}</div>${chk('contrast', 's_contrast')}${chk('shake', 's_shake')}${chk('flash', 's_flash')}${chk('particles', 's_part')}${chk('dmgNums', 's_dmg')}${chk('hitstop', 's_hitstop')}${chk('aimAssist', 's_aim')}${chk('touch', 's_touch')}${chk('fps', 's_fps')}${chk('mini', 's_mini')}`;
   else if (tab === 'keys') h += `<div class="keys">${Object.keys(SB.DEFAULT_KEYS).map(a => `<div class="krow"><span>${T('k_' + a)}</span><button class="b sm" data-a="rebind" data-k="${a}">${UI.rebinding === a ? '…' : SB.keyLabel(SB.key(a))}</button></div>`).join('')}</div>${btn('keyreset', T('reset'), '', 'sm')}<div class="dim">${T('mouse_help')}</div>`;
   else h += `<div class="dim">${T('export_note')}</div><div class="btns">${btn('export', T('export_copy'), '', 'sm')}</div><textarea id="savebox" rows="5" placeholder="${T('paste_here')}"></textarea><div class="btns">${btn('import', T('import'), '', 'sm')}</div><div class="warn">${T('import_warn')}</div>`;
   return { title: T('menu'), html: h };
@@ -403,13 +413,16 @@ UI.applySettings = function () {
 let hudBuilt = false, last = {};
 UI.buildHud = function () {
   const c = C0(); if (!c) return;
-  $('hotbar').innerHTML = [...Array(10).keys()].map(i => `<div class="hs" id="hs${i}" data-hb="${i}"><span class="k">${SB.keyLabel(SB.key('h' + i))}</span><span class="hi" id="hi${i}"></span><span class="cdo" id="cd${i}"></span><span class="hq" id="hq${i}"></span></div>`).join('');
+  $('hotbar').innerHTML = [...Array(10).keys()].map(i => `<div class="hs empty" id="hs${i}" data-hb="${i}" draggable="true"><span class="k">${SB.keyLabel(SB.key('h' + i))}</span><span class="hi" id="hi${i}"></span><span class="cdo" id="cd${i}"></span><span class="cdn" id="cn${i}"></span><span class="hq" id="hq${i}"></span></div>`).join('');
   $('hotbar').onclick = e => { const el = e.target.closest('[data-hb]'); if (el) SB.Game.useHotbar(+el.dataset.hb); };
-  $('menubtns').innerHTML = [['char', 'C', T('character')], ['inv', 'I', T('inventory')], ['skills', 'K', T('skills')], ['quest', 'Q', T('quests')], ['codex', 'X', T('codex')], ['menu', '☰', T('menu')]].map(b => `<button data-open="${b[0]}" title="${b[2]}">${b[1]}</button>`).join('');
+  const MB = [['char', 'C', 'ui:char', 'character'], ['inv', 'I', 'ui:inv', 'inventory'], ['skills', 'K', 'ui:skills', 'skills'], ['quest', 'Q', 'ui:quest', 'quests'], ['codex', 'X', 'ui:codex', 'codex'], ['menu', 'Esc', 'ui:menu', 'menu']];
+  $('menubtns').innerHTML = MB.map(b => `<button class="pf" data-open="${b[0]}" title="${T(b[3])} [${b[1]}]">${IC(b[2])}<i>${b[1]}</i></button>`).join('');
   $('menubtns').onclick = e => { const el = e.target.closest('[data-open]'); if (el) UI.open(el.dataset.open); };
+  $('pimg').src = UI.portrait('player_' + c.cls, 3); $('goldic').src = SB.Icons ? SB.Icons.url('ui:gold') : '';
+  $('sintx').innerHTML = `${IC('sin:' + c.sin, 's')} ${E(N(D.SINS[c.sin].name))}`;
   last = {};
 };
-UI.onStart = function () { UI.applySettings(); UI.buildHud(); $('hud').style.display = 'block'; $('title').style.display = 'none'; $('modal').classList.remove('on'); UI.modal = null; UI.showTut(); UI.dirty = true; };
+UI.onStart = function () { UI.applySettings(); UI.buildHud(); UI.buildTouch(); $('hud').style.display = 'block'; $('title').style.display = 'none'; $('modal').classList.remove('on'); UI.modal = null; UI.showTut(); UI.dirty = true; };
 UI.hotkeys = function () {
   if (SB.input._rebind) return; const I = SB.input;
   const map = { inv: 'inv', char: 'char', skills: 'skills', quest: 'quest', codex: 'codex', ach: 'codex' };
@@ -419,26 +432,31 @@ UI.hotkeys = function () {
   if (SB.keyPressed('menu')) UI.open('menu');
 };
 const rcol = c => c;
+const hq_ch = (id, v) => { if (last[id] !== v) { last[id] = v; return true; } return false; };
 UI.frame = function (dt) {
   const c = C0(), p = G.p; if (!c || !p) return;
   const set = (id, v) => { if (last[id] !== v) { last[id] = v; $(id).textContent = v; } };
   const w = (id, f) => { const v = Math.round(U.clamp(f, 0, 1) * 1000); if (last[id] !== v) { last[id] = v; $(id).style.width = v / 10 + '%'; } };
-  w('hpf', p.hp / p.maxHp); w('mpf', p.mp / p.st.maxMp); w('xpf', c.lv >= D.MAX_LV ? c.para.xp / SB.paraNeed(c.para.lv) : c.xp / SB.expNeed(c.lv));
-  set('hptx', Math.ceil(p.hp) + '/' + p.maxHp); set('mptx', Math.floor(p.mp) + '/' + p.st.maxMp); set('lvtx', 'Lv ' + c.lv + (c.lv >= D.MAX_LV ? ' ✦' + c.para.lv : '') + ' · ' + c.name); set('goldtx', '💰 ' + U.fmt(c.gold));
+  const hgt = (id, f) => { const v = Math.round(U.clamp(f, 0, 1) * 200); if (last[id] !== v) { last[id] = v; $(id).style.height = v / 2 + '%'; } };
+  hgt('hpf', p.hp / p.maxHp); hgt('mpf', p.mp / p.st.maxMp); const xf = c.lv >= D.MAX_LV ? c.para.xp / SB.paraNeed(c.para.lv) : c.xp / SB.expNeed(c.lv); w('xpf', xf); w('xpf2', xf);
+  set('hptx', Math.ceil(p.hp) + '/' + p.maxHp); set('mptx', Math.floor(p.mp) + '/' + p.st.maxMp); set('lvtx', 'Lv ' + c.lv + (c.lv >= D.MAX_LV ? ' ✦' + c.para.lv : '') + ' · ' + c.name); set('goldtx', U.fmt(c.gold));
   set('ztx', N(D.ZONES[G.zone].name) + (G.run && G.run.zone === 'dungeon' ? ' · ' + T('room') + ' ' + (G.run.room + 1) + '/4' : ''));
   if (c.ap > 0 || c.sp > 0) set('pts', (c.ap > 0 ? '+' + c.ap + ' ' + T('ap') : '') + ' ' + (c.sp > 0 ? '+' + c.sp + ' ' + T('sp') : '')); else set('pts', '');
   // hotbar
   for (let i = 0; i < 10; i++) {
-    const h = c.hotbar[i]; const hi = $('hi' + i), cdo = $('cd' + i), hq = $('hq' + i); let ic = '', cdf = 0, q = '', ok = true;
-    if (h && h.t === 'skill') { const s = D.SKILLS[h.id]; ic = s.ic; const cd = p.cd[h.id] || 0; cdf = cd > 0 ? cd / (p.cdMax[h.id] || 1) : 0; ok = p.mp >= s.mp; hi.style.color = D.ELE_COLOR[s.ele || 'phys']; }
-    else if (h && h.t === 'item') { const d = D.CONS[h.id]; ic = d.ic; q = SB.countOf(c, h.kind, h.id); cdf = (d.heal || d.mana) && p.potCd > 0 ? p.potCd / 8 : 0; ok = q > 0; hi.style.color = d.col; }
-    if (last['hi' + i] !== ic) { last['hi' + i] = ic; hi.textContent = ic; }
-    hq.textContent = q; const cv = cdf > 0 ? (cdf * 100).toFixed(0) : '0'; if (last['cd' + i] !== cv) { last['cd' + i] = cv; cdo.style.height = cv + '%'; } $('hs' + i).style.opacity = ok ? 1 : 0.45;
+    const h = c.hotbar[i], el = $('hs' + i), hi = $('hi' + i); let key = '', cdt = 0, cdf = 0, q = '', ok = true, noMp = false;
+    if (h && h.t === 'skill') { const s = D.SKILLS[h.id]; key = 'skill:' + h.id; cdt = p.cd[h.id] || 0; cdf = cdt > 0 ? cdt / (p.cdMax[h.id] || 1) : 0; noMp = p.mp < s.mp; }
+    else if (h && h.t === 'item') { const d = D.CONS[h.id]; key = 'con:' + h.id; q = SB.countOf(c, h.kind, h.id); cdt = (d.heal || d.mana) && p.potCd > 0 ? p.potCd : 0; cdf = cdt > 0 ? cdt / 8 : 0; ok = q > 0; }
+    if (last['hi' + i] !== key) { last['hi' + i] = key; hi.innerHTML = key ? IC(key) : ''; el.classList.toggle('empty', !key); }
+    if (hq_ch('hq' + i, q)) $('hq' + i).textContent = q;
+    const deg = Math.round(cdf * 360); if (last['cd' + i] !== deg) { const was = last['cd' + i]; last['cd' + i] = deg; $('cd' + i).style.setProperty('--cd', deg); if (was > 0 && deg === 0) { el.classList.remove('ready'); void el.offsetWidth; el.classList.add('ready'); } }
+    const cn = cdt > 0.05 ? (cdt >= 10 ? Math.ceil(cdt) : cdt.toFixed(1)) : ''; if (last['cn' + i] !== cn) { last['cn' + i] = cn; $('cn' + i).textContent = cn; }
+    const op = ok ? 1 : 0.4; if (last['op' + i] !== op) { last['op' + i] = op; el.style.opacity = op; } el.classList.toggle('nomp', noMp && !!key);
   }
   // buffs
-  const bf = [...c.buffs.map(b => ({ i: D.CONS[b.id].ic, t: Math.ceil(b.left) })), ...p.tbuf.map(b => ({ i: '!', t: Math.ceil(b.t) }))].map(b => `<span>${b.i}${b.t}</span>`).join(''); if (last.bf !== bf) { last.bf = bf; $('buffs').innerHTML = bf; }
+  const bf = [...c.buffs.map(b => ({ k: 'con:' + b.id, t: Math.ceil(b.left) })), ...p.tbuf.map(b => ({ k: D.SKILLS[b.id] ? 'skill:' + b.id : 'status:buff', t: Math.ceil(b.t) }))].map(b => `<div class="bf">${IC(b.k)}<b>${b.t}</b></div>`).join(''); if (last.bf !== bf) { last.bf = bf; $('buffs').innerHTML = bf; }
   // boss bar
-  const bs = G.boss; if (bs && !bs.dead) { $('bossbar').style.display = 'block'; const b = D.BOSSES[bs.bid]; set('bossnm', N(b.name) + ' — ' + N(b.phases[bs.ai.phase].name)); w('bossf', bs.hp / bs.maxHp); w('bossp', bs.poise / bs.poiseMax); } else $('bossbar').style.display = 'none';
+  const bs = G.boss; if (bs && !bs.dead) { $('bossbar').style.display = 'block'; const b = D.BOSSES[bs.bid]; set('bossnm', '\u2620 ' + N(b.name) + ' \u2014 ' + N(b.phases[bs.ai.phase].name)); if (last.bn !== bs.bid) { last.bn = bs.bid; const bb = $('bossf').parentNode; bb.querySelectorAll('.notch').forEach(n => n.remove()); const th = (b.phases || []).slice(1).map(ph => ph.at).filter(v => v != null && v > 0 && v < 1); for (const v of th) { const n = document.createElement('div'); n.className = 'notch'; n.style.left = (v * 100) + '%'; bb.appendChild(n); } } w('bossf', bs.hp / bs.maxHp); w('bossp', bs.poise / bs.poiseMax); } else $('bossbar').style.display = 'none';
   // merc
   const mc = G.ents.find(e => e.kind === 'merc'); if (mc && !mc.dead) { $('mercbar').style.display = 'block'; w('mercf', mc.hp / mc.maxHp); set('mercnm', N(D.MERCS[mc.type].name) + ' · ' + T('st_' + (c.merc.stance || 'follow'))); } else $('mercbar').style.display = 'none';
   // arena
@@ -491,6 +509,47 @@ UI.showTut = function () { const c = C0(); const e = $('tut'); if (!c || c.tut >
 SB.tut = function (ev) { const c = C0(); if (!c || c.tut >= TUT.length) return; if (TUT[c.tut] === ev) { c.tut++; UI.showTut(); } };
 $('tut').addEventListener('click', e => { if (e.target.dataset.a === 'tutskip') { C0().tut = TUT.length; UI.showTut(); } });
 
+
+/* ---------- drag & drop: inventory <-> equipment <-> hotbar, skills -> hotbar ---------- */
+let drag = null;
+const dragSrc = t => { const sl = t.closest && t.closest('.slot[data-src]'); if (sl && !sl.classList.contains('empty')) return { type: sl.dataset.src, i: sl.dataset.src === 'inv' ? +sl.dataset.i : sl.dataset.i }; const sk = t.closest && t.closest('[data-drag="skill"]'); if (sk) return { type: 'skill', id: sk.dataset.id }; const hs = t.closest && t.closest('.hs[data-hb]'); if (hs && C0() && C0().hotbar[+hs.dataset.hb]) return { type: 'hb', i: +hs.dataset.hb }; return null; };
+const dropTarget = t => { const hs = t.closest && t.closest('.hs[data-hb],[data-hbdrop]'); if (hs) return { type: 'hb', i: +(hs.dataset.hb != null ? hs.dataset.hb : hs.dataset.hbdrop), el: hs }; const sl = t.closest && t.closest('.slot[data-src]'); if (sl) return { type: sl.dataset.src, i: sl.dataset.src === 'inv' ? +sl.dataset.i : sl.dataset.i, el: sl }; return null; };
+document.addEventListener('dragstart', e => { drag = dragSrc(e.target); if (!drag) { return; } try { e.dataTransfer.setData('text/plain', 'sb'); e.dataTransfer.effectAllowed = 'move'; const im = e.target.querySelector && e.target.querySelector('img.ico'); if (im) e.dataTransfer.setDragImage(im, 16, 16); } catch (x) { } $('tip').style.display = 'none'; });
+document.addEventListener('dragover', e => { if (!drag) return; const t = dropTarget(e.target); document.querySelectorAll('.dragover').forEach(x => { if (!t || x !== t.el) x.classList.remove('dragover'); }); if (t) { e.preventDefault(); t.el.classList.add('dragover'); } });
+document.addEventListener('dragend', () => { drag = null; document.querySelectorAll('.dragover').forEach(x => x.classList.remove('dragover')); });
+document.addEventListener('drop', e => {
+  const src = drag; drag = null; document.querySelectorAll('.dragover').forEach(x => x.classList.remove('dragover')); if (!src) return; const t = dropTarget(e.target); if (!t) return; e.preventDefault();
+  const c = C0(); if (!c) return;
+  if (t.type === 'hb') {
+    let v = null;
+    if (src.type === 'skill') v = { t: 'skill', id: src.id };
+    else if (src.type === 'inv') { const it = c.inv[src.i]; if (it && it.kind === 'cons') v = { t: 'item', kind: it.kind, id: it.id }; else { UI.toast(T('hb_only'), '#f88'); return; } }
+    else if (src.type === 'hb') { const a = c.hotbar[src.i]; c.hotbar[src.i] = c.hotbar[t.i] || null; c.hotbar[t.i] = a; UI.dirty = true; UI.refresh(); return; }
+    else return;
+    c.hotbar[t.i] = v; UI.dirty = true; UI.refresh(); return;
+  }
+  if (UI.modal !== 'inv' && UI.modal !== 'stash') return;
+  if (UI.modal === 'stash') return;
+  if (t.type === 'inv' && src.type === 'inv') { if (src.i !== t.i) { const a = c.inv[src.i]; c.inv[src.i] = c.inv[t.i] || null; c.inv[t.i] = a || null; } }
+  else if (t.type === 'inv' && src.type === 'eq') { const it = c.equip[src.i], dst = c.inv[t.i]; if (!it) return; if (!dst) { c.inv[t.i] = it; delete c.equip[src.i]; SB.Game.recalc(); } else if (dst.kind === 'gear' && dst.slot === it.slot) { UI.equip(t.i); } }
+  else if (t.type === 'eq' && src.type === 'inv') { const it = c.inv[src.i]; if (it && it.kind === 'gear' && (it.slot === t.i || (it.slot === 'accessory' && t.i === 'accessory2'))) UI.equip(src.i); else if (it && it.kind === 'gear') UI.toast(T('wrong_slot'), '#f88'); }
+  UI.sel = null; UI.dirty = true; UI.refresh();
+});
+
+/* ---------- touch controls (virtual stick + buttons) ---------- */
+UI.buildTouch = function () {
+  let el = $('touch'); const on = !!SB.settings.touch || (window.matchMedia && matchMedia('(pointer:coarse)').matches);
+  if (!el) { el = document.createElement('div'); el.id = 'touch'; $('hud').appendChild(el); }
+  SB.input.touch.on = on; el.style.display = on ? 'block' : 'none'; if (!on) return;
+  el.innerHTML = `<div id="joy"><i id="joyk"></i></div><div id="tbtns">${[['attack', 'ui:sword', 'ta'], ['dodge', 'ui:boot', 'td'], ['interact', 'ui:key', 'ti'], ['h0', 'ui:star', 't0'], ['h1', 'ui:star', 't1'], ['h2', 'ui:star', 't2']].map(b => `<button data-t="${b[0]}" class="pf ${b[2]}">${IC(b[1])}</button>`).join('')}</div>`;
+  const T0 = SB.input.touch, joy = $('joy'), k = $('joyk'); let pid = null;
+  const mv = ev => { const r = joy.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2; let dx = (ev.clientX - cx) / (r.width / 2), dy = (ev.clientY - cy) / (r.height / 2); const m = Math.hypot(dx, dy); if (m > 1) { dx /= m; dy /= m; } T0.mx = dx; T0.my = dy; k.style.transform = `translate(${dx * 40}%,${dy * 40}%)`; };
+  joy.onpointerdown = ev => { pid = ev.pointerId; joy.setPointerCapture(pid); mv(ev); ev.preventDefault(); };
+  joy.onpointermove = ev => { if (ev.pointerId === pid) mv(ev); };
+  const end = ev => { if (ev.pointerId === pid) { pid = null; T0.mx = T0.my = 0; k.style.transform = ''; } };
+  joy.onpointerup = end; joy.onpointercancel = end;
+  for (const b of el.querySelectorAll('[data-t]')) { const n = b.dataset.t; b.onpointerdown = ev => { T0.btn[n] = true; b.setPointerCapture(ev.pointerId); ev.preventDefault(); }; const up = () => { T0.btn[n] = false; }; b.onpointerup = up; b.onpointercancel = up; b.onlostpointercapture = up; }
+};
 /* wire */
 SB.UI.init = function () { };
 })();

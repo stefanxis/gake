@@ -31,13 +31,8 @@ const inCone = (o, e, ang, arc, reach) => {
 C.inCone = inCone;
 
 /* ---------- effects ---------- */
-C.text = function (x, y, txt, col, big) { if (!SB.settings.dmgNums && !big) return; if (G.texts.length > 60) G.texts.shift(); G.texts.push({ x: x + SB.rnd(-5, 5), y: y - 8, txt, col: col || '#fff', t: 0.9, big: !!big }); };
-C.burst = function (x, y, col, n, spd, life) {
-  if (!SB.settings.particles) return;
-  const capn = SB.settings.quality === 'low' ? 40 : SB.settings.quality === 'med' ? 140 : 320;
-  if (SB.settings.quality === 'low') n = Math.ceil(n / 3);
-  for (let i = 0; i < n && G.parts.length < capn; i++) { const a = Math.random() * 6.28, s = SB.rnd(0.3, 1) * (spd || 60); G.parts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, t: SB.rnd(0.5, 1) * (life || 0.5), c: col }); }
-};
+C.text = function (x, y, txt, col, big) { if (!SB.settings.dmgNums && !big) return; if (G.texts.length > 60) G.texts.shift(); G.texts.push({ x: x + SB.rnd(-5, 5), y: y - 8, txt, col: col || '#fff', t: 0.9, max: 0.9, big: !!big }); };
+C.burst = function (x, y, col, n, spd, life, kind) { SB.FX.spawn(x, y, col, n, spd, life, kind); };
 C.fxArc = (x, y, ang, r, arc, col, t) => G.fx.push({ k: 'arc', x, y, ang, r, arc, col, t: t || 0.18, max: t || 0.18 });
 C.fxRing = (x, y, r, col, t) => G.fx.push({ k: 'ring', x, y, r, col, t: t || 0.3, max: t || 0.3 });
 C.fxLine = (x1, y1, x2, y2, col, t) => G.fx.push({ k: 'line', x: x1, y: y1, x2, y2, col, t: t || 0.15, max: t || 0.15 });
@@ -87,7 +82,7 @@ C.hit = function (att, tgt, o) {
   if (tgt.iframes > 0) {
     if (tgt.kind === 'player' && !o.dot && tgt.dodgeAge < 0.14 && !tgt.perfDone) {
       tgt.perfDone = true; tgt.perf = 3; G.slow = 0.7; tgt.dodgeCd = 0; tgt.mp = Math.min(tgt.st.maxMp, tgt.mp + 8);
-      C.text(tgt.x, tgt.y - 14, SB.t('perfect'), '#9ff', true); stat('perfects'); C.burst(tgt.x, tgt.y, '#9ff', 14, 80);
+      C.text(tgt.x, tgt.y - 14, SB.t('perfect'), '#9ff', true); stat('perfects'); SB.FX.perfectDodge(tgt.x, tgt.y);
     }
     return 0;
   }
@@ -128,7 +123,7 @@ C.hit = function (att, tgt, o) {
   C.text(tgt.x, tgt.y - tgt.r - 2, (crit ? '' : '') + String(d), tc, crit);
   if (reaction) { C.text(tgt.x, tgt.y - tgt.r - 12, SB.t('re_' + reaction), '#ffb86b', true); if (isPl) stat('reactions'); C.burst(tgt.x, tgt.y, '#ffb86b', 10, 70);
     if (reaction === 'overload') C.aoe(att, tgt.x, tgt.y, 30, { mul: o.mul * 0.6, ele: 'lightning', mag: true, noReact: true }, tgt); }
-  C.burst(tgt.x, tgt.y, tgt.kind === 'player' ? '#f55' : (D.ELE_COLOR[ele] || '#fff'), crit ? 8 : 4, 50);
+  SB.FX.onHit(att, tgt, ele, crit, reaction, d);
   if (isPl) { C.stop(crit ? 0.06 : 0.03); C.shake(crit ? 2 : 1); }
   if (o.kb && !tgt.noKb) { const f = tgt.kind === 'boss' ? 0.08 : (tgt.poiseMax ? Math.max(0.3, 1 - tgt.poiseMax / 400) : 1); const a = Math.atan2(tgt.y - att.y, tgt.x - att.x); tgt.kx += Math.cos(a) * o.kb * 6 * f; tgt.ky += Math.sin(a) * o.kb * 6 * f; }
   if (tgt.poiseMax && tgt.kind !== 'player') {
@@ -160,7 +155,7 @@ C.aoe = function (att, x, y, r, o, skip) {
 
 /* ---------- death & rewards ---------- */
 C.die = function (e, att, o) {
-  if (e.dead) return; e.dead = true; e.hp = 0; e.fade = 0.5; e.act = null;
+  if (e.dead) return; e.dead = true; e.hp = 0; e.fadeMax = e.fade = e.kind === 'boss' ? 2.4 : e.kind === 'enemy' ? 0.9 : 0.5; e.act = null;
   if (e.kind === 'enemy' || e.kind === 'boss') C.killEnemy(e, att, o || {});
   else if (e.kind === 'merc') { G.c.merc.down = true; toast(SB.t('merc_down'), '#f88'); }
   else if (e.kind === 'player') SB.Game.playerDied();
@@ -176,7 +171,7 @@ C.gold = function (n, x, y) {
 C.xp = function (n) {
   const c = G.c; n = Math.round(n * (1 + (G.p.st.xp || 0) / 100));
   const ups = SB.addXp(c, n);
-  if (ups) { SB.Game.recalc(); G.p.hp = G.p.maxHp; G.p.mp = G.p.st.maxMp; C.text(G.p.x, G.p.y - 16, SB.t('levelup'), '#ffd23f', true); toast(SB.t('levelup') + ' ' + c.lv, '#ffd23f'); C.fxRing(G.p.x, G.p.y, 40, '#ffd23f', 0.6); SB.Game.persist(); if (SB.UI) SB.UI.refresh(); }
+  if (ups) { SB.Game.recalc(); G.p.hp = G.p.maxHp; G.p.mp = G.p.st.maxMp; C.text(G.p.x, G.p.y - 16, SB.t('levelup'), '#ffd23f', true); toast(SB.t('levelup') + ' ' + c.lv, '#ffd23f'); SB.FX.levelUp(G.p.x, G.p.y); SB.Game.persist(); if (SB.UI) SB.UI.refresh(); }
 };
 C.killEnemy = function (e, att, o) {
   const c = G.c, p = G.p, d = e.def, boss = e.kind === 'boss';
@@ -188,7 +183,7 @@ C.killEnemy = function (e, att, o) {
   let xp = (d.xp || 0) * (1 + 0.3 * (e.lv - 1)) * (e.elite ? 4 : 1);
   if (p.st.lv > e.lv + 5) xp *= 0.5; if (G.c.lv >= D.MAX_LV) xp *= 0.6;
   C.xp(xp);
-  C.burst(e.x, e.y, boss ? '#ffd23f' : (d.pal ? d.pal[0] : '#fff'), boss ? 40 : 12, 90, 0.6);
+  SB.FX.onKill(e, boss);
   // sin / item effects
   const sin = c.sin;
   if (sin === 'gluttony') { C.heal(p, p.maxHp * 0.03); p.mp = Math.min(p.st.maxMp, p.mp + p.st.maxMp * 0.05); }
@@ -234,7 +229,7 @@ C.dropLoot = function (e, boss, diff) {
     const b = D.BOSSES[e.bid];
     for (const m in b.mats) groundItem(e.x, e.y, SB.mat(m, R.i(b.mats[m][0], b.mats[m][1])));
     c.pity.boss++;
-    if (R.chance(0.35) || c.pity.boss >= 3) { c.pity.boss = 0; groundItem(e.x, e.y, SB.genUnique(R.pick(b.uniques), ilvl)); }
+    if (R.chance(0.35) || c.pity.boss >= 3) { c.pity.boss = 0; groundItem(e.x, e.y, b.uniques.length ? SB.genUnique(R.pick(b.uniques), ilvl) : SB.genItem(ilvl, { min: 6, bonus: 2 })); }
     if (e.lv >= 20 || diff.rar > 0) { if (R.chance(0.5 + diff.rar * 0.2)) groundItem(e.x, e.y, SB.cons('steak', 1)); }
   }
 };
@@ -294,7 +289,7 @@ C.updateProj = function (dt) {
       }
     }
     if (dead) {
-      if (p.explode) { C.fxRing(p.x, p.y, p.explode, D.ELE_COLOR[p.o.ele] || '#fa5', 0.3); C.burst(p.x, p.y, D.ELE_COLOR[p.o.ele] || '#fa5', 10, 80); C.aoe(p.own, p.x, p.y, p.explode, p.o); C.shake(1.5); }
+      if (p.explode) { C.fxRing(p.x, p.y, p.explode, D.ELE_COLOR[p.o.ele] || '#fa5', 0.3); SB.FX.skill(p.own, 'nova', p.o.ele || 'fire', p.x, p.y, 0, p.explode); C.aoe(p.own, p.x, p.y, p.explode, p.o); C.shake(1.5); }
       G.proj.splice(i, 1);
     }
   }
@@ -331,7 +326,7 @@ C.execSkill = function (a, id, lv, ang, tx, ty) {
       a.kx += Math.cos(ang) * 40; a.ky += Math.sin(ang) * 40; break;
     }
     case 'nova': {
-      C.fxRing(a.x, a.y, q.r, col, 0.35); C.burst(a.x, a.y, col, 16, 100);
+      C.fxRing(a.x, a.y, q.r, col, 0.35); SB.FX.skill(a, 'nova', o.ele, a.x, a.y, ang, q.r, id);
       C.aoe(a, a.x, a.y, q.r, o); C.shake(2); break;
     }
     case 'proj': {
@@ -349,7 +344,7 @@ C.execSkill = function (a, id, lv, ang, tx, ty) {
     case 'ground': {
       let gx, gy;
       if (def.self) { gx = a.x; gy = a.y; } else { const dd = Math.min(Math.hypot(tx - a.x, ty - a.y), q.rng || 100); gx = a.x + Math.cos(ang) * dd; gy = a.y + Math.sin(ang) * dd; }
-      C.tele(a, 'circle', gx, gy, q.r, q.delay, o, { ticks: q.ticks || 1, gap: q.gap || 0.3, trap: def.trap, col });
+      C.tele(a, 'circle', gx, gy, q.r, q.delay, o, { ticks: q.ticks || 1, gap: q.gap || 0.3, trap: def.trap, col }); if (!def.trap) C.delay(q.delay, () => SB.FX.skill(a, 'ground', o.ele, gx, gy, ang, q.r, id));
       break;
     }
     case 'chain': {
@@ -366,7 +361,7 @@ C.execSkill = function (a, id, lv, ang, tx, ty) {
       break;
     }
     case 'buff': {
-      if (a.kind === 'player') SB.Game.addTBuff(id, q.buff, q.dur); C.fxRing(a.x, a.y, 22, '#ffd23f', 0.5); break;
+      if (a.kind === 'player') SB.Game.addTBuff(id, q.buff, q.dur); C.fxRing(a.x, a.y, 22, '#ffd23f', 0.5); SB.FX.skill(a, 'buff', o.ele, a.x, a.y, ang, 22, id); break;
     }
   }
 };

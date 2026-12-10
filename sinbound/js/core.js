@@ -62,7 +62,7 @@ SB.DEFAULT_KEYS = {
 };
 SB.settings = Object.assign({
   lang: 'th', shake: true, flash: true, particles: true, dmgNums: true, hitstop: true, uiScale: 1, contrast: false,
-  cb: 'none', lootMin: 1, aimAssist: true, fps: false, quality: 'high', mini: true, diffAssist: 1, keys: {}
+  cb: 'none', touch: false, lootMin: 1, aimAssist: true, fps: false, quality: 'high', mini: true, diffAssist: 1, keys: {}
 }, SB.ls.get('sb_settings', {}));
 SB.settings.keys = Object.assign({}, SB.DEFAULT_KEYS, SB.settings.keys || {});
 SB.saveSettings = () => SB.ls.set('sb_settings', SB.settings);
@@ -157,10 +157,10 @@ SB.migrate = function (c) { // future versions convert here
 };
 
 /* ---------- input ---------- */
-const I = SB.input = { down: {}, pressed: {}, mouse: { x: 0, y: 0, l: false, r: false, lp: false, rp: false }, blocked: false, _rebind: null };
-SB.keyDown = a => !!I.down[SB.key(a)] || (a === 'up' && I.down.ArrowUp) || (a === 'down' && I.down.ArrowDown) || (a === 'left' && I.down.ArrowLeft) || (a === 'right' && I.down.ArrowRight);
-SB.keyPressed = a => !!I.pressed[SB.key(a)];
-SB.endFrameInput = () => { I.pressed = {}; I.mouse.lp = false; I.mouse.rp = false; };
+const I = SB.input = { pad: {}, padP: {}, padPrev: {}, touch: { mx: 0, my: 0, btn: {}, on: false }, down: {}, pressed: {}, mouse: { x: 0, y: 0, l: false, r: false, lp: false, rp: false }, blocked: false, _rebind: null };
+SB.keyDown = a => !!I.pad[a] || !!I.down[SB.key(a)] || (a === 'up' && I.down.ArrowUp) || (a === 'down' && I.down.ArrowDown) || (a === 'left' && I.down.ArrowLeft) || (a === 'right' && I.down.ArrowRight);
+SB.keyPressed = a => !!I.padP[a] || !!I.pressed[SB.key(a)];
+SB.endFrameInput = () => { I.pressed = {}; I.padP = {}; I.mouse.lp = false; I.mouse.rp = false; };
 SB.initInput = function (canvas) {
   window.addEventListener('keydown', e => {
     if (I._rebind) { e.preventDefault(); const cb = I._rebind; I._rebind = null; cb(e.code); return; }
@@ -183,6 +183,22 @@ SB.initInput = function (canvas) {
     I.mouse.x = (e.clientX - r.left) / r.width * canvas.width; I.mouse.y = (e.clientY - r.top) / r.height * canvas.height;
   };
   canvas.addEventListener('mousemove', mm); canvas.addEventListener('mousedown', mm);
+};
+
+/* ---------- gamepad + touch (both feed I.pad / I.padP, so the game logic is unchanged) ---------- */
+const PADMAP = { attack: [0, 7], dodge: [1, 5], interact: [2], h0: [3], h1: [4], h2: [6], h3: [12], h4: [13], h5: [14], h6: [15], menu: [9], inv: [8] };
+SB.padAim = null; SB.padConnected = false;
+SB.pollPad = function () {
+  let g = null; try { const gp = navigator.getGamepads ? navigator.getGamepads() : []; for (const x of gp) if (x && x.connected) { g = x; break; } } catch (e) { }
+  SB.padConnected = !!g; const t = I.touch, now = {}; let ax = 0, ay = 0, rx = 0, ry = 0;
+  if (g) { ax = g.axes[0] || 0; ay = g.axes[1] || 0; rx = g.axes[2] || 0; ry = g.axes[3] || 0; for (const a in PADMAP) for (const b of PADMAP[a]) { const bt = g.buttons[b]; if (bt && (bt.pressed || bt.value > 0.5)) now[a] = true; } }
+  if (t.on && (t.mx || t.my)) { ax = t.mx; ay = t.my; }
+  for (const a in t.btn) if (t.btn[a]) now[a] = true;
+  const dz = 0.3; if (ax < -dz) now.left = true; if (ax > dz) now.right = true; if (ay < -dz) now.up = true; if (ay > dz) now.down = true;
+  for (const a in now) if (!I.padPrev[a]) I.padP[a] = true; I.pad = now; I.padPrev = now;
+  const hasR = Math.hypot(rx, ry) > 0.35, hasL = Math.hypot(ax, ay) > 0.35;
+  if (hasR) SB.padAim = { x: rx, y: ry }; else if (hasL && (g || t.on)) SB.padAim = { x: ax, y: ay };
+  if ((g || t.on) && SB.padAim && SB.G && SB.G.p) { const G = SB.G; I.mouse.x = G.p.x - G.cam.x + SB.padAim.x * 70; I.mouse.y = G.p.y - G.cam.y + SB.padAim.y * 70; }
 };
 SB.keyLabel = code => { if (!code) return '-'; return code.replace('Key', '').replace('Digit', '').replace('Arrow', '↑').replace('ShiftLeft', 'Shift').replace('Escape', 'Esc').replace('Space', 'Spc'); };
 })();
