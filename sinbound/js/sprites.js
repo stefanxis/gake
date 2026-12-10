@@ -629,7 +629,8 @@ ROW('dummy', { dodge: false, alias: { attack: 'idle', cast: 'idle', dodge: 'idle
 
 
 /* =========================== enemies =========================== */
-const EP = (k, fb) => { const e = DATA().ENEMIES; return e && e[k] && e[k].pal || fb; };
+let PALOV = null; // palette override while a recoloured enemy variant is being drawn
+const EP = (k, fb) => { if (PALOV && PALOV[0] === k) return PALOV[1]; const e = DATA().ENEMIES; return e && e[k] && e[k].pal || fb; };
 const BP = (k, fb) => { const e = DATA().BOSSES; return e && e[k] && e[k].pal || fb; };
 const AC = P => P.s === 'attack' ? [-.5, -1, 1, .55, .1][P.i] : P.s === 'cast' ? [-.3, .5, 1, .4][P.i] : 0;
 const BR = P => P.s === 'idle' ? [0, .5, 1, .5][P.i] : 0;
@@ -1081,4 +1082,15 @@ function drawWyrmFB(f, P) {
   for (let i = 0; i < 3; i++) f.px(-6 + i * 6, hy - 14 - (P.i + i) % 4 * 3, '#c0e0ff');
 }
 for (const [k, fn] of [['cinder_hound', drawHoundFB], ['frost_wraith', drawWraithFB], ['spark_bat', drawBatFB], ['venom_spider', drawSpiderFB], ['envy_mirage', drawMirageFB], ['gluttony_maw', drawMawFB], ['greed_hoarder', drawHoarderFB], ['sloth_wyrm', drawWyrmFB]]) DEFS[k].drawD = DEFS[k].drawU = fn;
+/* enemy variants (data_enemies2: `base` + own `pal`): same animated rig, recoloured */
+(function () {
+  const E = DATA().ENEMIES; if (!E) return;
+  for (const id in E) {
+    const e = E[id], B = e.base && DEFS[e.base]; if (!B || DEFS[id]) continue;
+    const wrap = fn => fn && ((f, P) => { const prev = PALOV; PALOV = [e.base, e.pal]; try { return fn(f, P); } finally { PALOV = prev; } });
+    const o = {}; for (const k of ['cell', 'anchor', 'fps', 'sh', 'shy', 'death', 'fly', 'H', 'dodge', 'alias', 'deathPose', 'lift', 'rise']) if (B[k] !== undefined) o[k] = B[k];
+    o.draw = wrap(B.draw); if (B.drawD) o.drawD = wrap(B.drawD); if (B.drawU) o.drawU = wrap(B.drawU);
+    def(id, o.cell, o);
+  }
+})();
 })();

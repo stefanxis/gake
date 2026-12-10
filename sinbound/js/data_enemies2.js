@@ -91,8 +91,8 @@ const E = [
   ['void_spawn', 'venom_spider', 'Void Spawn', 'ลูกหลานแห่งความว่าง', 'dark', 'ranged', ['#4a2a6a', '#14081e', '#ff60ff'], 6, { voidcore: 0.35 }, { dark: 60 }, ['light']],
   ['chaos_colossus', 'flame_brute', 'Chaos Colossus', 'ยักษ์แห่งความโกลาหล', 'dark', 'tank', ['#3a2a52', '#120a1e', '#ff40a0'], 6, { voidcore: 0.4, sinshard: 0.06 }, { dark: 70, light: -40 }, ['light'], { hpm: 1.35, spdm: 0.8 }]
 ];
-for (const [id, base, en, th, ele, ar, pal, tier, mats, res, weak, x] of E) {
-  const b = D.ENEMIES[base]; x = x || {};
+for (const [id, base, en, th, ele, ar, pal, tier, mats, res, weak, x0] of E) {
+  const b = D.ENEMIES[base], x = x0 || {};
   const k = 1 + 0.07 * (tier - 1), size = x.size || b.size;
   D.ENEMIES[id] = { name: L(en, th), ar: ar || b.ar, hp: Math.round(b.hp * k * (x.hpm || 1)), atk: Math.round(b.atk * k * (x.atkm || 1) * 10) / 10, def: Math.round(b.def * k * (x.defm || 1) * 10) / 10, spd: Math.round(b.spd * (x.spdm || 1)),
     xp: Math.round(b.xp * (1 + 0.1 * (tier - 1))), gold: b.gold.slice(), ele, shape: SHAPE[base], base, pal, size, mats, res: res || {}, weak: weak && weak.length ? weak : undefined, tier };
