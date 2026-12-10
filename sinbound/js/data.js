@@ -1,0 +1,231 @@
+/* SINBOUND game data (design numbers are starting points that still need balance testing) */
+(function () {
+'use strict';
+const D = window.SB.DATA = window.SB.DATA || {};
+const L = (en, th) => ({ en, th });
+
+D.MAX_LV = 30;
+D.RARITY = [null,
+  { en: 'Common', th: 'ธรรมดา', color: '#c4c4c4', aff: 0, w: 60, gold: 1 },
+  { en: 'Uncommon', th: 'ไม่ธรรมดา', color: '#5ec26a', aff: 1, w: 26, gold: 2 },
+  { en: 'Rare', th: 'หายาก', color: '#4aa3ff', aff: 2, w: 10, gold: 4 },
+  { en: 'Epic', th: 'มหากาพย์', color: '#b05cff', aff: 3, w: 3.2, gold: 8 },
+  { en: 'Legendary', th: 'ตำนาน', color: '#ff9d2e', aff: 4, w: 0.7, gold: 16 },
+  { en: 'Mythic', th: 'เทพนิยาย', color: '#ff4d6d', aff: 5, w: 0.08, gold: 40 },
+  { en: 'Divine', th: 'เทวะ', color: '#ffe066', aff: 6, w: 0.008, gold: 100 }
+];
+D.ELE = ['phys', 'fire', 'ice', 'lightning', 'dark', 'light'];
+D.ELE_COLOR = { phys: '#ddd', fire: '#ff7a3d', ice: '#7fd8ff', lightning: '#ffe94d', dark: '#b06cff', light: '#fff4b0', poison: '#7bd64a' };
+D.STATLBL = {
+  str: L('STR', 'STR'), dex: L('DEX', 'DEX'), int: L('INT', 'INT'), vit: L('VIT', 'VIT'), wis: L('WIS', 'WIS'), luk: L('LUK', 'LUK'),
+  maxHp: L('Max HP', 'HP สูงสุด'), maxMp: L('Max MP', 'MP สูงสุด'), atk: L('Attack', 'พลังโจมตี'), matk: L('Magic Atk', 'พลังเวท'),
+  def: L('Defense', 'ป้องกัน'), mdef: L('Magic Def', 'ต้านเวท'), crit: L('Crit %', 'คริ %'), critDmg: L('Crit Dmg %', 'คริดาเมจ %'),
+  aspd: L('Atk Speed %', 'ความเร็วโจมตี %'), cdr: L('Cooldown Red. %', 'ลดคูลดาวน์ %'), move: L('Move Speed %', 'ความเร็วเดิน %'),
+  leech: L('Life Leech %', 'ดูดเลือด %'), dodge: L('Evasion %', 'หลบหลีก %'), allDmg: L('All Damage %', 'ดาเมจทั้งหมด %'),
+  dmgFire: L('Fire Dmg %', 'ดาเมจไฟ %'), dmgIce: L('Ice Dmg %', 'ดาเมจน้ำแข็ง %'), dmgLightning: L('Lightning Dmg %', 'ดาเมจสายฟ้า %'),
+  dmgDark: L('Dark Dmg %', 'ดาเมจมืด %'), dmgLight: L('Light Dmg %', 'ดาเมจแสง %'),
+  resFire: L('Fire Res %', 'ต้านไฟ %'), resIce: L('Ice Res %', 'ต้านน้ำแข็ง %'), resLightning: L('Lightning Res %', 'ต้านสายฟ้า %'),
+  resDark: L('Dark Res %', 'ต้านมืด %'), resLight: L('Light Res %', 'ต้านแสง %'), gold: L('Gold %', 'ทอง %'), drop: L('Drop %', 'ดรอป %'), xp: L('EXP %', 'EXP %')
+};
+D.EFFECTS = {
+  burnHit: L('10% chance to burn on hit', '10% ติดไฟเมื่อโจมตี'),
+  lifeKill: L('Heal 3% max HP on kill', 'ฟื้น 3% HP เมื่อสังหาร'),
+  thunderStep: L('Dodging releases a shock burst', 'การหลบปล่อยสายฟ้ากระแทก'),
+  warding: L('Take 8% less damage', 'ได้รับดาเมจน้อยลง 8%'),
+  greedy: L('+20% gold found', 'ทองที่ได้ +20%'),
+  echo: L('8% chance attacks repeat', '8% โอกาสโจมตีซ้ำอีกครั้ง')
+};
+D.SETS = {
+  titan: { name: L('Wrath Titan Regalia', 'ชุดไททันโทสะ'), 2: { dmgFire: 15 }, 3: { allDmg: 12, maxHp: 150 } },
+  archon: { name: L('Pride Archon Vestments', 'ชุดอาร์คอนหยิ่งยโส'), 2: { cdr: 10 }, 3: { allDmg: 15, matk: 40 } }
+};
+D.UNIQUES = {
+  titan_blade: { slot: 'weapon', wtype: 'sword', name: L("Titan's Wrath Blade", 'ดาบโทสะไททัน'), rar: 5, stats: { atk: [22, 3.2], aspd: [4, 0.1], dmgFire: [12, 0.8], crit: [4, 0.2] }, effect: 'burnHit', src: 'wrath_titan' },
+  titan_helm: { slot: 'head', name: L("Titan's Helm", 'หมวกไททัน'), rar: 5, set: 'titan', stats: { def: [6, 0.9], maxHp: [40, 5], resFire: [20, 0.5] }, src: 'wrath_titan' },
+  titan_plate: { slot: 'chest', name: L("Titan's Plate", 'เกราะไททัน'), rar: 5, set: 'titan', stats: { def: [10, 1.4], maxHp: [60, 7], vit: [2, 0.2] }, src: 'wrath_titan' },
+  titan_greaves: { slot: 'legs', name: L("Titan's Greaves", 'เกราะขาไททัน'), rar: 5, set: 'titan', stats: { def: [8, 1.1], vit: [3, 0.3], move: [3, 0.1] }, src: 'wrath_titan' },
+  archon_staff: { slot: 'weapon', wtype: 'staff', name: L("Archon's Radiant Staff", 'ไม้เท้าเรืองรองของอาร์คอน'), rar: 5, stats: { matk: [26, 3.6], dmgLight: [12, 0.8], cdr: [6, 0.2] }, effect: 'echo', src: 'pride_archon' },
+  archon_crown: { slot: 'head', name: L("Archon's Crown", 'มงกุฎอาร์คอน'), rar: 5, set: 'archon', stats: { def: [4, 0.7], int: [4, 0.3], maxMp: [40, 3] }, src: 'pride_archon' },
+  archon_robe: { slot: 'chest', name: L("Archon's Raiment", 'อาภรณ์อาร์คอน'), rar: 5, set: 'archon', stats: { mdef: [10, 1.3], wis: [3, 0.3], maxHp: [40, 5] }, src: 'pride_archon' },
+  archon_ring: { slot: 'accessory', name: L("Archon's Signet", 'แหวนตราอาร์คอน'), rar: 6, set: 'archon', stats: { luk: [4, 0.3], crit: [4, 0.2], maxHp: [60, 6] }, effect: 'greedy', src: 'pride_archon' }
+};
+D.STARTER = { swordsman: 'sword_1', archer: 'bow_1', mage: 'staff_1' };
+
+D.WTYPE = {
+  sword: { reach: 30, arc: 110, mul: [1, 1, 1.5], dur: 0.36, mag: false, name: L('Sword', 'ดาบ') },
+  axe: { reach: 32, arc: 140, mul: [1.2, 1.2, 1.9], dur: 0.52, mag: false, name: L('Axe', 'ขวาน'), poise: 2 },
+  dagger: { reach: 22, arc: 90, mul: [0.75, 0.75, 1.15], dur: 0.24, mag: false, name: L('Dagger', 'มีดสั้น') },
+  spear: { reach: 50, arc: 40, mul: [1, 1, 1.4], dur: 0.42, mag: false, name: L('Spear', 'หอก') },
+  bow: { proj: 'arrow', speed: 230, range: 160, mul: [1, 1, 1.3], dur: 0.38, mag: false, name: L('Bow', 'ธนู') },
+  staff: { proj: 'orb', speed: 150, range: 140, mul: [1, 1, 1.4], dur: 0.46, mag: true, name: L('Staff', 'คทา') }
+};
+
+D.CLASSES = {
+  swordsman: { name: L('Swordsman', 'นักดาบ'), desc: L('Close-range fighter: balanced offence, defence and combos.', 'นักสู้ระยะประชิด สมดุลระหว่างโจมตี ป้องกัน และคอมโบ'),
+    color: '#d9534f', base: { str: 8, dex: 5, int: 2, vit: 7, wis: 3, luk: 4 }, grow: { str: 1, vit: 1 }, pref: ['sword', 'axe', 'spear'], skills: ['cleave', 'blade_dash', 'earthsplit', 'warcry'], passives: ['iron_body', 'combo_master'] },
+  archer: { name: L('Archer', 'นักธนู'), desc: L('Ranged and agile: sustained fire, traps and mobility.', 'โจมตีระยะไกล คล่องตัว ยิงต่อเนื่องและวางกับดัก'),
+    color: '#5cb85c', base: { str: 4, dex: 9, int: 3, vit: 5, wis: 3, luk: 6 }, grow: { dex: 1, luk: 0.5, vit: 0.5 }, pref: ['bow', 'dagger'], skills: ['power_shot', 'multishot', 'trap', 'arrow_rain'], passives: ['eagle_eye', 'fleet_foot'] },
+  mage: { name: L('Mage', 'นักเวท'), desc: L('Elemental spells with area damage and battlefield control.', 'ใช้เวทมนตร์และธาตุ ความเสียหายพื้นที่และควบคุมสนาม'),
+    color: '#5b8def', base: { str: 2, dex: 4, int: 9, vit: 4, wis: 6, luk: 3 }, grow: { int: 1, wis: 0.5, vit: 0.5 }, pref: ['staff'], skills: ['fireball', 'frost_nova', 'chain_light', 'meteor'], passives: ['arcane_mind', 'spell_power'] }
+};
+D.PASSIVES = {
+  iron_body: { name: L('Iron Body', 'กายเหล็ก'), desc: L('+6 Defense per level', 'ป้องกัน +6 ต่อเลเวล'), stats: { def: 6 }, max: 3 },
+  combo_master: { name: L('Combo Master', 'จอมคอมโบ'), desc: L('+3% all damage per level', 'ดาเมจ +3% ต่อเลเวล'), stats: { allDmg: 3 }, max: 3 },
+  eagle_eye: { name: L('Eagle Eye', 'สายตาเหยี่ยว'), desc: L('+3% crit per level', 'คริ +3% ต่อเลเวล'), stats: { crit: 3 }, max: 3 },
+  fleet_foot: { name: L('Fleet Foot', 'เท้าลม'), desc: L('+4% move speed per level', 'ความเร็วเดิน +4% ต่อเลเวล'), stats: { move: 4 }, max: 3 },
+  arcane_mind: { name: L('Arcane Mind', 'จิตอาคม'), desc: L('+20 Max MP per level', 'MP สูงสุด +20 ต่อเลเวล'), stats: { maxMp: 20 }, max: 3 },
+  spell_power: { name: L('Spell Power', 'พลังคาถา'), desc: L('+6 Magic Attack per level', 'พลังเวท +6 ต่อเลเวล'), stats: { matk: 6 }, max: 3 }
+};
+
+D.SINS = {
+  pride: { name: L('Pride', 'หยิ่งยโส'), color: '#f1c40f', skill: 'sin_pride', desc: L('+22% damage vs elites & bosses, +5% crit.', 'ดาเมจ +22% ต่อศัตรูแข็งแกร่ง/บอส คริ +5%') },
+  greed: { name: L('Greed', 'โลภะ'), color: '#27ae60', skill: 'sin_greed', desc: L('+30% gold, +12% drop rate.', 'ทอง +30% ดรอป +12%') },
+  lust: { name: L('Lust', 'ราคะ'), color: '#e84393', skill: 'sin_lust', desc: L('+10% attack speed, +4% life leech.', 'ความเร็วโจมตี +10% ดูดเลือด +4%') },
+  envy: { name: L('Envy', 'ริษยา'), color: '#16a085', skill: 'sin_envy', desc: L('Killing the same monster type stacks up to +30% damage against it.', 'สังหารมอนเดิมต่อเนื่องสะสมดาเมจสูงสุด +30%') },
+  gluttony: { name: L('Gluttony', 'ตะกละ'), color: '#d35400', skill: 'sin_gluttony', desc: L('Heal 3% HP and restore 5% MP on kill.', 'ฟื้น 3% HP และ 5% MP เมื่อสังหาร') },
+  wrath: { name: L('Wrath', 'โทสะ'), color: '#c0392b', skill: 'sin_wrath', desc: L('Up to +45% damage as your HP drops.', 'ดาเมจสูงสุด +45% เมื่อ HP ลดลง') },
+  sloth: { name: L('Sloth', 'เกียจคร้าน'), color: '#7f8c8d', skill: 'sin_sloth', desc: L('+15% defence, -15% MP cost; standing still 1s charges +60% next hit.', 'ป้องกัน +15% ลดค่า MP 15% ยืนนิ่ง 1 วิ ชาร์จโจมตีถัดไป +60%') }
+};
+
+/* skills: kinds arc | proj | nova | dash | ground | chain | buff */
+D.SKILLS = {
+  cleave: { cls: 'swordsman', lv: 1, name: L('Cleave', 'ฟันกวาด'), desc: L('Wide sweeping slash that knocks enemies back.', 'ฟันกวาดกว้าง ผลักศัตรูถอย'), kind: 'arc', r: 40, arc: 170, mul: 1.9, cd: 3, mp: 6, kb: 60, cast: 0.22, mod: { r: 1.3 }, ic: '⚔' },
+  blade_dash: { cls: 'swordsman', lv: 3, name: L('Blade Dash', 'พุ่งฟัน'), desc: L('Dash forward through enemies with brief invulnerability.', 'พุ่งทะลุศัตรู อมตะชั่วครู่'), kind: 'dash', dist: 84, mul: 1.6, cd: 5, mp: 8, inv: true, cast: 0.05, mod: { mul: 1.3 }, ic: '➤' },
+  earthsplit: { cls: 'swordsman', lv: 6, name: L('Earthsplit', 'ผ่าพสุธา'), desc: L('Smash the ground at the target, heavy stagger.', 'ฟาดพื้นที่เป้าหมาย สตันหนัก'), kind: 'ground', rng: 90, r: 32, delay: 0.45, mul: 3.1, cd: 8, mp: 16, stag: 1, cast: 0.3, mod: { r: 1.3 }, ic: '▼' },
+  warcry: { cls: 'swordsman', lv: 10, name: L('War Cry', 'เสียงสงคราม'), desc: L('+30% attack speed and +20% damage for 8s.', 'ความเร็วโจมตี +30% ดาเมจ +20% 8 วิ'), kind: 'buff', buff: { aspd: 30, allDmg: 20 }, dur: 8, cd: 22, mp: 18, cast: 0.2, mod: { dur: 1.4 }, ic: '!' },
+  power_shot: { cls: 'archer', lv: 1, name: L('Power Shot', 'ธนูทะลวง'), desc: L('Piercing arrow.', 'ลูกธนูพลังสูง ทะลุเป้าหมาย'), kind: 'proj', speed: 260, n: 1, pierce: 3, mul: 2.4, cd: 3.5, mp: 8, cast: 0.2, mod: { pierce: 3 }, ic: '→' },
+  multishot: { cls: 'archer', lv: 3, name: L('Multishot', 'ยิงกระจาย'), desc: L('Fan of five arrows.', 'ยิงห้าดอกเป็นแฉก'), kind: 'proj', speed: 240, n: 5, spread: 40, pierce: 1, mul: 0.95, cd: 6, mp: 14, cast: 0.25, mod: { n: 2 }, ic: '⇶' },
+  trap: { cls: 'archer', lv: 6, name: L('Spike Trap', 'กับดักหนาม'), desc: L('Place a trap that detonates after a moment and slows.', 'วางกับดักระเบิดหน่วงเวลา และทำให้ช้า'), kind: 'ground', rng: 100, r: 28, delay: 1.0, mul: 3.6, cd: 7, mp: 10, status: 'slow', trap: true, cast: 0.2, mod: { r: 1.3 }, ic: '✖' },
+  arrow_rain: { cls: 'archer', lv: 10, name: L('Arrow Rain', 'ห่าธนู'), desc: L('Rain of arrows over an area for 2 seconds.', 'ห่าลูกธนูกระหน่ำพื้นที่ 2 วินาที'), kind: 'ground', rng: 110, r: 52, delay: 0.3, ticks: 6, gap: 0.35, mul: 0.9, cd: 16, mp: 28, cast: 0.3, mod: { r: 1.25 }, ic: '☔' },
+  fireball: { cls: 'mage', lv: 1, name: L('Fireball', 'ลูกไฟ'), desc: L('Exploding fire orb that ignites.', 'ลูกไฟระเบิด ทำให้ติดไฟ'), kind: 'proj', speed: 150, n: 1, pierce: 0, explode: 26, mul: 2.4, ele: 'fire', mag: true, status: 'burn', cd: 2.5, mp: 10, cast: 0.25, mod: { explode: 1.4 }, ic: '●' },
+  frost_nova: { cls: 'mage', lv: 3, name: L('Frost Nova', 'โนวาน้ำแข็ง'), desc: L('Freezing burst around you.', 'คลื่นน้ำแข็งรอบตัว ทำให้แข็ง'), kind: 'nova', r: 60, mul: 1.8, ele: 'ice', mag: true, status: 'freeze', cd: 8, mp: 18, cast: 0.25, mod: { r: 1.3 }, ic: '❄' },
+  chain_light: { cls: 'mage', lv: 6, name: L('Chain Lightning', 'สายฟ้าลูกโซ่'), desc: L('Lightning that leaps between enemies, shocking them.', 'สายฟ้ากระโดดระหว่างศัตรู ทำให้ช็อต'), kind: 'chain', n: 4, range: 72, mul: 2.1, ele: 'lightning', mag: true, status: 'shock', cd: 6, mp: 16, cast: 0.2, mod: { n: 3 }, ic: 'ϟ' },
+  meteor: { cls: 'mage', lv: 10, name: L('Meteor', 'อุกกาบาต'), desc: L('Call down a meteor after a short delay.', 'เรียกอุกกาบาตตกหลังหน่วงเวลา'), kind: 'ground', rng: 120, r: 44, delay: 0.9, mul: 5.5, ele: 'fire', mag: true, status: 'burn', cd: 18, mp: 38, cast: 0.35, mod: { r: 1.3 }, ic: '☄' },
+  sin_pride: { sin: 'pride', lv: 1, name: L('Hubris Nova', 'โนวาแห่งความหยิ่ง'), desc: L('Radiant burst, staggers foes.', 'คลื่นแสงรอบตัว ทำให้ศัตรูเซ'), kind: 'nova', r: 54, mul: 2.4, ele: 'light', stag: 1, cd: 7, mp: 14, cast: 0.25, mod: { r: 1.3 }, ic: '♛' },
+  sin_greed: { sin: 'greed', lv: 1, name: L('Midas Bolt', 'ลูกศรมิดาส'), desc: L('Bolt; kills with it yield triple gold.', 'กระสุนทอง สังหารด้วยสกิลนี้ได้ทอง x3'), kind: 'proj', speed: 200, n: 1, pierce: 1, mul: 2.2, goldKill: true, cd: 5, mp: 10, cast: 0.2, mod: { pierce: 2 }, ic: '$' },
+  sin_lust: { sin: 'lust', lv: 1, name: L('Crimson Kiss', 'จุมพิตสีเลือด'), desc: L('Close slash that heals 40% of damage dealt.', 'ฟันระยะใกล้ ฟื้น HP 40% ของดาเมจ'), kind: 'arc', r: 32, arc: 130, mul: 2.0, ele: 'dark', heal: 0.4, cd: 5, mp: 10, cast: 0.2, mod: { r: 1.25 }, ic: '♥' },
+  sin_envy: { sin: 'envy', lv: 1, name: L('Covetous Gaze', 'สายตาริษยา'), desc: L('Curse enemies in front: they deal 25% less and take 15% more.', 'สาปศัตรูด้านหน้า ลดดาเมจ 25% รับดาเมจ +15%'), kind: 'arc', r: 64, arc: 210, mul: 1.0, ele: 'dark', status: 'curse', cd: 9, mp: 14, cast: 0.25, mod: { r: 1.3 }, ic: '◉' },
+  sin_gluttony: { sin: 'gluttony', lv: 1, name: L('Devour', 'กลืนกิน'), desc: L('Bite; kills heal 10% max HP.', 'กัดฉีก สังหารแล้วฟื้น 10% HP'), kind: 'arc', r: 30, arc: 140, mul: 2.8, ele: 'dark', healKill: 0.1, cd: 8, mp: 12, cast: 0.25, mod: { r: 1.3 }, ic: '☗' },
+  sin_wrath: { sin: 'wrath', lv: 1, name: L('Infernal Wrath', 'โทสะนรก'), desc: L('Fire eruption; costs 8% of your max HP.', 'ระเบิดเพลิง ใช้ HP 8%'), kind: 'nova', r: 48, mul: 3.4, ele: 'fire', status: 'burn', hpCost: 0.08, cd: 8, mp: 6, cast: 0.25, mod: { r: 1.3 }, ic: '♨' },
+  sin_sloth: { sin: 'sloth', lv: 1, name: L('Languid Slam', 'ฟาดเชื่องช้า'), desc: L('Delayed crushing slam around you.', 'ฟาดทำลายล้างรอบตัวแบบหน่วงเวลา'), kind: 'ground', self: true, r: 46, delay: 0.7, mul: 4.2, stag: 1, cd: 10, mp: 14, cast: 0.3, mod: { r: 1.3 }, ic: '☁' }
+};
+
+D.ENEMIES = {
+  ash_imp: { name: L('Ash Imp', 'อิมป์เถ้าถ่าน'), ar: 'melee', hp: 30, atk: 6, def: 2, spd: 44, xp: 9, gold: [2, 5], ele: 'fire', shape: 'imp', pal: ['#c0392b', '#7b241c', '#f5b041'], size: 5, mats: { ember: 0.22, bone: 0.2 }, res: { fire: 50, ice: -25 }, weak: ['ice'] },
+  bone_archer: { name: L('Bone Archer', 'โครงกระดูกนักธนู'), ar: 'ranged', hp: 24, atk: 7, def: 1, spd: 34, xp: 10, gold: [3, 6], ele: 'phys', shape: 'skel', pal: ['#d5d0c0', '#8a8574', '#222'], size: 5, mats: { bone: 0.4 }, res: { dark: 30, light: -30 }, weak: ['light'] },
+  cinder_hound: { name: L('Cinder Hound', 'หมาป่าเถ้าไฟ'), ar: 'assassin', hp: 26, atk: 7, def: 1, spd: 72, xp: 10, gold: [3, 6], ele: 'fire', shape: 'hound', pal: ['#8e5a2b', '#4a2d12', '#ff8c42'], size: 5, mats: { hide: 0.4, ember: 0.12 }, res: { fire: 40 } },
+  mire_ogre: { name: L('Mire Ogre', 'โอเกอร์หนองบึง'), ar: 'tank', hp: 80, atk: 10, def: 6, spd: 26, xp: 20, gold: [6, 12], ele: 'phys', shape: 'brute', pal: ['#6b8e4e', '#3d5429', '#c9b458'], size: 8, mats: { meat: 0.5, hide: 0.25 }, res: { lightning: -20 } },
+  frost_wraith: { name: L('Frost Wraith', 'วิญญาณน้ำแข็ง'), ar: 'caster', hp: 46, atk: 12, def: 2, spd: 36, xp: 24, gold: [8, 14], ele: 'ice', shape: 'ghost', pal: ['#85c1e9', '#2e86c1', '#ffffff'], size: 6, mats: { frost: 0.35, essence: 0.2 }, res: { ice: 60, fire: -40 }, weak: ['fire'] },
+  bone_knight: { name: L('Bone Knight', 'อัศวินกระดูก'), ar: 'tank', hp: 110, atk: 14, def: 10, spd: 32, xp: 30, gold: [10, 18], ele: 'phys', shape: 'knight', pal: ['#c9c4b0', '#6e6a5a', '#9a2a2a'], size: 7, mats: { bone: 0.45, essence: 0.15 }, res: { dark: 30, light: -30 }, weak: ['light'] },
+  spark_bat: { name: L('Spark Bat', 'ค้างคาวสายฟ้า'), ar: 'assassin', hp: 34, atk: 13, def: 2, spd: 82, xp: 26, gold: [8, 14], ele: 'lightning', shape: 'bat', pal: ['#f4d03f', '#7d6608', '#fff'], size: 5, mats: { spark: 0.35 }, res: { lightning: 70, ice: -20 } },
+  dark_cultist: { name: L('Dark Cultist', 'สาวกมืด'), ar: 'support', hp: 50, atk: 11, def: 3, spd: 34, xp: 28, gold: [10, 18], ele: 'dark', shape: 'cultist', pal: ['#8e44ad', '#4a235a', '#e8daef'], size: 6, mats: { essence: 0.3, venom: 0.1 }, res: { dark: 60, light: -40 }, weak: ['light'] },
+  venom_spider: { name: L('Venom Spider', 'แมงมุมพิษ'), ar: 'ranged', hp: 40, atk: 12, def: 3, spd: 46, xp: 26, gold: [8, 14], ele: 'poison', shape: 'spider', pal: ['#4e7d2a', '#243d10', '#c6ff6b'], size: 6, mats: { venom: 0.4, meat: 0.2 }, res: {} },
+  flame_brute: { name: L('Flame Brute', 'เดรัจฉานเพลิง'), ar: 'tank', hp: 130, atk: 16, def: 8, spd: 30, xp: 36, gold: [12, 22], ele: 'fire', shape: 'brute', pal: ['#d35400', '#6e2c00', '#f9e79f'], size: 8, mats: { ember: 0.4, meat: 0.2 }, res: { fire: 80, ice: -30 }, weak: ['ice'] }
+};
+D.ELITE_MODS = {
+  swift: { name: L('Swift', 'ว่องไว'), color: '#7df' }, vampiric: { name: L('Vampiric', 'ดูดเลือด'), color: '#f66' },
+  explosive: { name: L('Explosive', 'ระเบิด'), color: '#fa3' }, armored: { name: L('Armored', 'เกราะหนา'), color: '#bbb' }, shielded: { name: L('Shielded', 'มีโล่'), color: '#6af' }
+};
+
+/* bosses: attacks drawn from slam, charge, cone, ring, summon, hazard */
+D.BOSSES = {
+  wrath_titan: { name: L('Wrath Titan', 'ไททันแห่งโทสะ'), sin: 'wrath', hp: 3300, atk: 16, def: 14, spd: 30, xp: 700, ele: 'fire', size: 14, poise: 360, weak: ['ice'], res: { fire: 80 },
+    pal: ['#8b1a1a', '#3b0a0a', '#ff9d2e'], spawn: 'ash_imp',
+    phases: [{ at: 1, atk: ['slam', 'charge', 'cone'], spd: 1, name: L('Smoldering', 'คุกรุ่น') }, { at: 0.66, atk: ['slam', 'ring', 'summon', 'charge'], spd: 1.15, name: L('Blazing', 'ลุกโชน') }, { at: 0.33, atk: ['slam', 'ring', 'cone', 'hazard', 'charge'], spd: 1.3, dmg: 1.2, name: L('Enraged', 'คลั่ง') }],
+    uniques: ['titan_blade', 'titan_helm', 'titan_plate', 'titan_greaves'], mats: { sinshard: [2, 4], ember: [4, 7] }, lv: [14, 22, 30], hpMul: [1, 1.35, 1.8] },
+  pride_archon: { name: L('Pride Archon', 'อาร์คอนผู้หยิ่งยโส'), sin: 'pride', hp: 4600, atk: 19, def: 16, spd: 34, xp: 1100, ele: 'light', size: 14, poise: 480, weak: ['dark'], res: { light: 80 },
+    pal: ['#d4af37', '#7a5c00', '#ffffff'], spawn: 'bone_archer',
+    phases: [{ at: 1, atk: ['ring', 'cone', 'slam'], spd: 1, name: L('Radiant', 'เรืองรอง') }, { at: 0.6, atk: ['ring', 'summon', 'charge', 'slam'], spd: 1.15, name: L('Ascendant', 'สูงส่ง') }, { at: 0.3, atk: ['ring', 'hazard', 'cone', 'charge'], spd: 1.3, dmg: 1.25, name: L('Fallen', 'ตกสวรรค์') }],
+    uniques: ['archon_staff', 'archon_crown', 'archon_robe', 'archon_ring'], mats: { sinshard: [3, 5], essence: [5, 9] }, lv: [20, 26, 32], hpMul: [1, 1.3, 1.7] }
+};
+D.DIFFS = [
+  { en: 'Normal', th: 'ปกติ', dmg: 1, rar: 0, elite: 0.06 },
+  { en: 'Hard', th: 'ยาก', dmg: 1.25, rar: 0.5, elite: 0.1 },
+  { en: 'Nightmare', th: 'ฝันร้าย', dmg: 1.55, rar: 1.1, elite: 0.16 }
+];
+D.ZONES = {
+  town: { name: L('Haven of the Fallen', 'ที่พักผู้ตกต่ำ'), kind: 'town', w: 44, h: 30, theme: 'town' },
+  plains: { name: L('Ashen Plains', 'ทุ่งเถ้าถ่าน'), kind: 'field', w: 70, h: 52, theme: 'ash', lv: [1, 8], mons: ['ash_imp', 'bone_archer', 'cinder_hound', 'mire_ogre'], count: 30, hazard: 'lava' },
+  ruins: { name: L('Shattered Ruins', 'ซากปรักหักพัง'), kind: 'field', w: 70, h: 52, theme: 'ruin', lv: [8, 16], mons: ['frost_wraith', 'bone_knight', 'spark_bat', 'dark_cultist', 'venom_spider'], count: 30, hazard: 'swamp', req: 5 },
+  dungeon: { name: L("Wrath Keep", 'ปราสาทโทสะ'), kind: 'dungeon', theme: 'keep', boss: 'wrath_titan', mons: ['ash_imp', 'flame_brute', 'cinder_hound', 'bone_archer'], req: 10 },
+  world: { name: L("Archon's Lair", 'ถ้ำอาร์คอน'), kind: 'worldboss', w: 36, h: 28, theme: 'lair', boss: 'pride_archon', req: 18 },
+  arena: { name: L('Sinner Arena', 'สังเวียนคนบาป'), kind: 'arena', w: 28, h: 20, theme: 'arena' }
+};
+D.MATS = {
+  bone: L('Bone', 'กระดูก'), hide: L('Hide', 'หนัง'), meat: L('Meat', 'เนื้อ'), ember: L('Ember Core', 'แกนเพลิง'), frost: L('Frost Shard', 'เศษน้ำแข็ง'),
+  spark: L('Spark Crystal', 'ผลึกประกาย'), venom: L('Venom Sac', 'ถุงพิษ'), essence: L('Arcane Essence', 'แก่นอาคม'), sinshard: L('Sin Shard', 'เศษบาป')
+};
+D.CONS = {
+  hp_s: { name: L('Minor Health Potion', 'ยาฟื้นพลังเล็ก'), heal: 0.3, cd: 8, price: 15, ic: '♥', col: '#e74c3c' },
+  hp_m: { name: L('Health Potion', 'ยาฟื้นพลัง'), heal: 0.55, cd: 8, price: 55, ic: '♥', col: '#ff5a5a' },
+  hp_l: { name: L('Greater Health Potion', 'ยาฟื้นพลังใหญ่'), heal: 0.85, cd: 8, price: 160, ic: '♥', col: '#ff8a8a' },
+  mp_s: { name: L('Minor Mana Potion', 'ยามานาเล็ก'), mana: 0.4, cd: 8, price: 15, ic: '◆', col: '#3498db' },
+  mp_m: { name: L('Mana Potion', 'ยามานา'), mana: 0.7, cd: 8, price: 55, ic: '◆', col: '#5dade2' },
+  scroll: { name: L('Return Scroll', 'ม้วนกลับเมือง'), town: true, cd: 3, price: 30, ic: '✉', col: '#f0e68c' },
+  roast: { name: L('Roast Meat', 'เนื้อย่าง'), buff: { allDmg: 10 }, dur: 300, ic: '♨', col: '#e67e22', food: true },
+  broth: { name: L('Bone Broth', 'ซุปกระดูก'), buff: { def: 15, mdef: 15 }, dur: 300, ic: '♨', col: '#bdc3c7', food: true },
+  tea: { name: L('Venom Tea', 'ชาพิษ'), buff: { crit: 8, critDmg: 20 }, dur: 300, ic: '♨', col: '#7bd64a', food: true },
+  pie: { name: L('Ember Pie', 'พายเพลิง'), buff: { dmgFire: 25, aspd: 8 }, dur: 300, ic: '♨', col: '#ff7a3d', food: true },
+  stew: { name: L('Ghost Stew', 'สตูว์วิญญาณ'), buff: { maxMp: 60, cdr: 10 }, dur: 300, ic: '♨', col: '#85c1e9', food: true },
+  steak: { name: L('Titan Steak', 'สเต็กไททัน'), buff: { allDmg: 20, maxHp: 150 }, dur: 600, ic: '♨', col: '#ffd24d', food: true }
+};
+D.RECIPES = [
+  { id: 'r_hp_m', out: 'hp_m', mats: { meat: 2 }, gold: 20 }, { id: 'r_hp_l', out: 'hp_l', mats: { meat: 4, essence: 1 }, gold: 60 },
+  { id: 'r_mp_m', out: 'mp_m', mats: { frost: 1, essence: 1 }, gold: 20 },
+  { id: 'r_roast', out: 'roast', mats: { meat: 2 }, gold: 10 }, { id: 'r_broth', out: 'broth', mats: { bone: 3 }, gold: 10 },
+  { id: 'r_tea', out: 'tea', mats: { venom: 2 }, gold: 15 }, { id: 'r_pie', out: 'pie', mats: { ember: 2, meat: 1 }, gold: 20 },
+  { id: 'r_stew', out: 'stew', mats: { frost: 2, essence: 1 }, gold: 20 }, { id: 'r_steak', out: 'steak', mats: { sinshard: 2, meat: 4 }, gold: 100, secret: true },
+  { id: 'r_blade', forge: 'sword', mats: { sinshard: 3, essence: 15, bone: 10 }, gold: 500 },
+  { id: 'r_bow', forge: 'bow', mats: { sinshard: 3, essence: 15, hide: 10 }, gold: 500 },
+  { id: 'r_staff', forge: 'staff', mats: { sinshard: 3, essence: 15, frost: 10 }, gold: 500 }
+];
+D.UPG_CHANCE = [1, 0.95, 0.9, 0.8, 0.7, 0.55, 0.4, 0.3, 0.2, 0.1];
+D.MERCS = {
+  tank: { name: L('Shield Warden', 'ผู้พิทักษ์โล่'), role: L('Tank — draws attention, tough', 'แทงค์ — ดึงความสนใจ ทนทาน'), hp: 1.8, atk: 0.5, color: '#7f8fa6', range: 22 },
+  damage: { name: L('Blade Sellsword', 'ทหารรับจ้างดาบ'), role: L('Damage — strong melee strikes', 'ดาเมจ — โจมตีประชิดแรง'), hp: 1.0, atk: 1.0, color: '#e17055', range: 24 },
+  healer: { name: L('Hedge Priest', 'นักบวชพเนจร'), role: L('Healer — mends you when hurt', 'ฮีลเลอร์ — รักษาเมื่อบาดเจ็บ'), hp: 0.8, atk: 0.35, color: '#fdcb6e', range: 80, heal: true }
+};
+D.AWAKENINGS = {
+  fury: { name: L('Awakening of Fury', 'ตื่นรู้แห่งโทสะ'), stats: { allDmg: 12, crit: 4 } },
+  swift: { name: L('Awakening of Swiftness', 'ตื่นรู้แห่งความเร็ว'), stats: { cdr: 10, aspd: 10, move: 6 } },
+  bulwark: { name: L('Awakening of the Bulwark', 'ตื่นรู้แห่งปราการ'), stats: { def: 30, mdef: 30, maxHp: 200 } }
+};
+D.PARA = {
+  dmg: { name: L('Power', 'พลัง'), stats: { allDmg: 1 } }, hp: { name: L('Vitality', 'พลังชีวิต'), stats: { maxHp: 14 } },
+  crit: { name: L('Precision', 'ความแม่นยำ'), stats: { crit: 0.4 } }, def: { name: L('Resolve', 'ความแน่วแน่'), stats: { def: 2, mdef: 2 } }
+};
+D.GUILD_RANKS = [0, 60, 200, 500, 1100, 2200];
+D.GUILD_PERKS = {
+  gold: { name: L('Treasure Network', 'เครือข่ายขุมทรัพย์'), desc: L('+5% gold per level', 'ทอง +5% ต่อเลเวล'), stats: { gold: 5 }, max: 5 },
+  xp: { name: L('Veteran Tutors', 'ครูผู้ผ่านศึก'), desc: L('+4% EXP per level', 'EXP +4% ต่อเลเวล'), stats: { xp: 4 }, max: 5 },
+  drop: { name: L("Scavenger's Eye", 'สายตานักเก็บของ'), desc: L('+3% drop rate per level', 'ดรอป +3% ต่อเลเวล'), stats: { drop: 3 }, max: 5 }
+};
+
+D.QUESTS = {
+  m1: { main: true, name: L('First Blood', 'โลหิตแรก'), desc: L('Hunt 10 monsters in the Ashen Plains.', 'ล่ามอนสเตอร์ 10 ตัวที่ทุ่งเถ้าถ่าน'), obj: { type: 'kill', zone: 'plains', n: 10 }, rew: { gold: 80, xp: 60, cons: { hp_m: 3 } }, next: 'm2' },
+  m2: { main: true, name: L('Into the Ruins', 'สู่ซากปรักหัก'), desc: L('Slay 15 monsters in the Shattered Ruins (Lv 5+ to enter).', 'สังหาร 15 ตัวในซากปรักหัก (เข้าได้เมื่อเลเวล 5)'), obj: { type: 'kill', zone: 'ruins', n: 15 }, rew: { gold: 200, xp: 250, cons: { mp_m: 3 } }, next: 'm3' },
+  m3: { main: true, name: L("Wrath's Domain", 'อาณาจักรแห่งโทสะ'), desc: L('Conquer Wrath Keep and slay the Wrath Titan.', 'พิชิตปราสาทโทสะ สังหารไททันแห่งโทสะ'), obj: { type: 'boss', id: 'wrath_titan', n: 1 }, rew: { gold: 600, xp: 900, mats: { sinshard: 3 } }, next: 'm4' },
+  m4: { main: true, name: L('Topple the Archon', 'โค่นอาร์คอน'), desc: L("Defeat the Pride Archon in its lair. The heavens begin to tremble…", 'พิชิตอาร์คอนผู้หยิ่งยโสในถ้ำ ฟ้าสวรรค์เริ่มสั่นสะเทือน…'), obj: { type: 'boss', id: 'pride_archon', n: 1 }, rew: { gold: 1500, xp: 2500, mats: { sinshard: 5 } } },
+  s1: { name: L('Bone Collector', 'นักสะสมกระดูก'), desc: L('Bring back 10 bones.', 'นำกระดูกกลับมา 10 ชิ้น'), obj: { type: 'have', mat: 'bone', n: 10 }, rew: { gold: 60, xp: 50 } },
+  s2: { name: L('Forge Apprentice', 'ลูกมือช่างตี'), desc: L('Upgrade any item once.', 'อัปเกรดไอเทมสักชิ้น'), obj: { type: 'stat', stat: 'upgrades', n: 1 }, rew: { gold: 100, xp: 100 } },
+  s3: { name: L('Sparring Partner', 'คู่ซ้อม'), desc: L('Win an arena duel.', 'ชนะการดวลในสังเวียน'), obj: { type: 'stat', stat: 'arenaWins', n: 1 }, rew: { gold: 150, xp: 150 } },
+  d1: { daily: true, name: L('Daily Hunt', 'ล่าประจำวัน'), desc: L('Slay 30 monsters.', 'สังหารมอนสเตอร์ 30 ตัว'), obj: { type: 'stat', stat: 'kills', n: 30, rel: true }, rew: { gold: 120, xp: 120, cons: { hp_m: 2 } } },
+  w1: { weekly: true, name: L('Weekly Delve', 'ลงดันเจี้ยนประจำสัปดาห์'), desc: L('Clear a dungeon.', 'ผ่านดันเจี้ยน 1 ครั้ง'), obj: { type: 'stat', stat: 'dungeons', n: 1, rel: true }, rew: { gold: 500, xp: 500, mats: { sinshard: 1 } } }
+};
+D.ACH = [
+  { id: 'a_kill1', stat: 'kills', goal: 50, name: L('Novice Hunter', 'นักล่ามือใหม่'), gold: 50 },
+  { id: 'a_kill2', stat: 'kills', goal: 500, name: L('Slaughterer', 'ผู้สังหาร'), gold: 300 },
+  { id: 'a_boss1', stat: 'bosses', goal: 1, name: L('Giant Slayer', 'ผู้ล้มยักษ์'), gold: 400 },
+  { id: 'a_dun1', stat: 'dungeons', goal: 1, name: L('Keep Conqueror', 'ผู้พิชิตปราสาท'), gold: 300 },
+  { id: 'a_craft', stat: 'crafts', goal: 5, name: L('Artisan', 'ช่างฝีมือ'), gold: 100 },
+  { id: 'a_upg', stat: 'upgrades', goal: 5, name: L('Enhancer', 'นักเสริมพลัง'), gold: 100 },
+  { id: 'a_gold', stat: 'goldEarned', goal: 10000, name: L('Wealthy Sinner', 'คนบาปผู้มั่งคั่ง'), gold: 500 },
+  { id: 'a_leg', stat: 'legendary', goal: 1, name: L('Legend Found', 'พบตำนาน'), gold: 400 },
+  { id: 'a_arena', stat: 'arenaWins', goal: 3, name: L('Arena Victor', 'ผู้ชนะสังเวียน'), gold: 250 },
+  { id: 'a_perfect', stat: 'perfects', goal: 20, name: L('Perfect Timing', 'จังหวะสมบูรณ์'), gold: 200 },
+  { id: 'a_react', stat: 'reactions', goal: 10, name: L('Elemental Alchemist', 'นักเล่นแร่ธาตุ'), gold: 200 },
+  { id: 'a_lv', stat: 'maxLv', goal: 30, name: L('Level Cap', 'เลเวลสูงสุด'), gold: 1000 },
+  { id: 'a_secret1', stat: 'deaths', goal: 10, name: L('Sinner Never Dies?', 'คนบาปไม่เคยตาย?'), gold: 200, secret: true },
+  { id: 'a_secret2', stat: 'divine', goal: 1, name: L('Touched by Divinity', 'สัมผัสแห่งเทวะ'), gold: 5000, secret: true }
+];
+})();
