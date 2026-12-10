@@ -233,9 +233,6 @@ F.forest = (P, rp, s, v) => {
     for (let y = 5; y < 16; y++) { const fl = y > 12 ? (y - 12) : 0; for (let x = x0 - fl; x < x0 + w + fl; x++) { const u = (x - (x0 - fl)) / (w + fl * 2); let t = u < .2 ? 3 : u < .38 ? 4 : u < .6 ? 3 : u < .78 ? 2 : u < .92 ? 1 : 0; if (H(x, y, s + 2) < .08 || (x + (y >> 2)) % 4 === 0 && H(x, y >> 2, s) < .5) t = max(0, t - 1); if (x >= 0 && x < 16) P.px(x, y, bk[t]); } }
     if (H(x0, v, s) < .6) for (let y = 8; y < 13; y++) wp(P, x0 + w - 2, y, '#3c6a2c');
   }
-  clump(P, lf, s, 4, { gap: .8 }); // canopy overhang drawn first then masked below
-  for (let y = 6; y < 16; y++) for (let x = 0; x < 16; x++) { /* restore below canopy */ }
-  // redraw canopy only on rows 0..5 by overpainting: cheap approach — mask handled by drawing again
   const c2 = new Pn(16, 16); clump(c2, lf, s, 4, { gap: .8 });
   for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const edge = 5 + round(1.4 * sin(x * 1.7 + s) + H(x, 1, s) * 1.5); if (y <= edge) P.px(x, y, c2.get(x, y)); else if (y === edge + 1) P.bl(x, y, '#000', .45); else if (y === edge + 2) P.bl(x, y, '#000', .25); }
   foot(P, RP('#14281a'), 2);
@@ -428,6 +425,140 @@ F.bog = (P, rp, s, v) => {
   for (let x = 0; x < 16; x++) { P.px(x, 13, '#14100a'); P.px(x, 14, mix('#1c1810', '#5a7a5a', (x * 3 % 5) / 12)); P.px(x, 15, '#0a0806'); }
 };
 TP.bog = (P, rp, s, v) => { clump(P, RP('#2a3418'), s, 4, { gap: 1.2 }); for (let i = 0; i < 4; i++) { const x = floor(H(i, 1, s) * 16), y = floor(H(i, 2, s) * 16); wp(P, x, y, '#b8a868'); wp(P, x + 1, y + 1, '#b8a868'); } };
+})();
+(function () {'use strict';
+const SB = window.SB = window.SB || {};
+const T = SB.Tiles = SB.Tiles || {};
+if (!T._kit) return;
+const K = T._kit;
+const { Pn, RP, C, pk, mix, lite, dark, H, wn, sd, md, bay, lit, tone, cv, blit, pcv, strip, memo, def, gs, lump, rock, wood, metal, nail, flame, litglow, ember, blades, stoneBlk, pillarShaft, capital, sack, barrel, banner2, fpost, shingles, wallFill, timber, bwin, bdoor, steps, coinSign, anvilGlyph, mugGlyph, shield, swordsX, bglow, skull, bone, crystal, noiseBase, grain, crack, pebbles, blob, cob, TD, THEMES, OB, OBK, HPAL, hzMolten, hzSwamp, hzWater, hzBlood, mkBuilding, BCFG, atan2s, EXT, TAU } = K;
+const floor = Math.floor, round = Math.round, abs = Math.abs, sin = Math.sin, cos = Math.cos, PI = Math.PI, max = Math.max, min = Math.min, sqrt = Math.sqrt;
+const { PT, clump, TH, NEWTHEMES, registerTheme, DL, vor, bGrass, bSnow, bDune, bVor, bStrata, bPlank, bBrass, bLeafLitter, wp, gp, mixp, lp } = T._t2;
+const FL = PT.floor;
+const det = (P, rp, s, d, list, c) => { if (d > 0 && list[d - 1]) { const [n, o] = typeof list[d - 1] === 'string' ? [list[d - 1], c] : list[d - 1]; DL[n](P, rp, s + 11 * d, o || c); } };
+/* each: (P, rp, s, v, d) ; d = detail index 0..7 */
+FL.forest = (P, rp, s, v, d) => { bGrass(P, rp, s, 38, 3, [rp[1], mix(rp[3], '#6aa84a', .3), mix(rp[4], '#a0d070', .3)]); det(P, rp, s, d, ['leaves', 'patchD', 'shroom', 'patchL', 'twig', 'flowers', 'pebbles'], { a: ['#8a5a2a', '#b87a30', '#a04a20'], k: '#4a3620', l: '#7ab050' }); if (d === 6) DL.flowers(P, rp, s, { a: ['#f8f8f8'], b: '#f0d050' }); };
+FL.snow = (P, rp, s, v, d) => { bSnow(P, rp, s); det(P, rp, s, d, ['sparkle', 'patchD', 'pebbles', 'lines', 'crack', 'spots', 'patchD'], { s: '#ffffff', k: '#8aa8c8', a: ['#b8d0e8'], l: '#ffffff' }); if (d === 6) DL.twig(P, rp, s, { k: '#5a4a3a' }); };
+FL.desert = (P, rp, s, v, d) => { bDune(P, rp, s, 1.6 + (v % 3) * .4, 3); det(P, rp, s, d, ['pebbles', 'crack', 'lines', 'spots', 'bones', 'patchD', 'sparkle'], { k: '#a07a3c', a: ['#a8843c', '#8a6a2c'], l: '#f4dca0', s: '#fff4c0' }); };
+FL.swamp = (P, rp, s, v, d) => { noiseBase(P, rp, s, 1.1); for (let i = 0; i < 6; i++) { const x = floor(H(i, 1, s) * 16), y = floor(H(i, 2, s) * 16); DL.patchD(P, rp, s + i, { k: '#1c2c1a' }); } bGrass(P, rp, s + 3, 10, 2, [rp[1], '#5a7a3a', '#86a64a']); det(P, rp, s, d, ['puddle', 'shroom', 'twig', 'patchC', 'bones', 'pebbles', 'puddle'], { w: '#2a3c2c', wl: '#7a9a6a', a: ['#c8a070'], k: '#3a2c1c' }); };
+FL.coast = (P, rp, s, v, d) => { bDune(P, rp, s, .8, 2); det(P, rp, s, d, ['pebbles', 'puddle', 'lines', 'patchD', 'glint', 'crack', 'spots'], { w: '#9acad8', wl: '#e8fcff', k: '#b8a070', a: ['#f0c0b0', '#f8f0e0', '#e890a0'], l: '#fff8e0' }); if (d === 6) DL.glint(P, rp, s, { a: ['#fff', '#f0b0c0'] }); };
+FL.volcano = (P, rp, s, v, d) => { bVor(P, rp, s, 4, { edge: .9, nz: .3, line: mix(rp[0], '#000', .3) }); for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const q = vor(x + .5, y + .5, s, 4); if (q.e < .9 && H(q.id, 2, s) < .25 + (v % 4) * .06) P.px(x, y, (x + y) % 3 ? '#a8300c' : '#ff7a1a'); } det(P, rp, s, d, ['crackLava', 'pebbles', 'patchD', 'spots', 'crackLava', 'sparkle', 'crack'], { a: ['#ff6a1a', '#ffc040'], k: '#14090c', s: '#ffb040' }); };
+FL.crystal = (P, rp, s, v, d) => { bVor(P, rp, s, 4, { edge: .8, nz: .25, facet: true, line: mix(rp[0], '#000', .2) }); det(P, rp, s, d, ['sparkle', 'glint', 'patchL', 'sparkle', 'crack', 'glint', 'spots'], { s: '#e8d8ff', a: ['#c090ff', '#60e0ff', '#ff80e0'], l: '#b090f0' }); };
+FL.graveyard = (P, rp, s, v, d) => { bVor(P, rp, s, 3, { edge: 1, nz: .4, line: mix(rp[0], '#000', .2) }); for (let i = 0; i < 4; i++) DL.patchC(P, rp, s + i * 7, { a: ['#38583a'] }); det(P, rp, s, d, ['bones', 'crack', 'patchD', 'flowers', 'leaves', 'pebbles', 'rune'], { a: ['#8a7aa8', '#60805a'], k: '#10140f', b: '#c8c0a0' }); if (d === 4) DL.flowers(P, rp, s, { a: ['#c8c0e0'], b: '#e8d060' }); };
+FL.meadow = (P, rp, s, v, d) => { bGrass(P, rp, s, 44, 3, [rp[1], rp[3], mix(rp[4], '#d0f090', .3)]); det(P, rp, s, d, ['flowers', 'flowers', 'patchL', 'flowers', 'pebbles', 'patchD', 'flowers'], { a: [['#f06a8a', '#f8f8ff', '#c080e8', '#f8e070'][v % 4], '#ffffff', '#f8e070'], b: '#f8d040', k: '#2e6a30', l: '#9ad06a' }); };
+FL.canyon = (P, rp, s, v, d) => { bStrata(P, rp, s, 4, 0); for (let i = 0; i < 3; i++) { const x = floor(H(i, 1, s) * 16), y = floor(H(i, 2, s) * 16); wp(P, x, y, rp[1]); wp(P, x + 1, y, rp[3]); } det(P, rp, s, d, ['crack', 'pebbles', 'lines', 'patchD', 'bones', 'crack', 'sparkle'], { k: mix(rp[0], '#000', .3), l: '#e8a070', s: '#ffd0a0' }); };
+FL.jungle = (P, rp, s, v, d) => { bLeafLitter(P, rp, s, ['#1e6a2c', '#3a9a3a', '#7ac85a'], 20); DL.vine(P, rp, s + 4, { a: ['#4a2a1a', '#6a4a2a'] }); det(P, rp, s, d, ['flowers', 'patchD', 'twig', 'shroom', 'patchL', 'leaves', 'pebbles'], { a: ['#e8505a', '#ffb040', '#f8f0d0', '#2e8a30'], b: '#fff0a0', k: '#10301a', l: '#8ad868' }); };
+FL.icecave = (P, rp, s, v, d) => { bVor(P, rp, s, 3, { edge: .7, nz: .3, facet: false, line: mix(rp[3], '#ffffff', .6) }); for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const n = wn(x, y, s + 5, 8); if (n > .66) P.px(x, y, mix(P.get(x, y), '#ffffff', .35)); } det(P, rp, s, d, ['crack', 'sparkle', 'patchL', 'lines', 'crack', 'sparkle', 'spots'], { k: '#3a6a9a', s: '#ffffff', l: '#ffffff', a: ['#ffffff', '#d8f4ff'] }); };
+FL.mine = (P, rp, s, v, d) => { noiseBase(P, rp, s, .9); for (let i = 0; i < 14; i++) { const x = floor(H(i, 1, s) * 16), y = floor(H(i, 2, s) * 16); wp(P, x, y, i % 3 ? rp[3] : rp[0]); wp(P, x + 1, y, rp[1]); } det(P, rp, s, d, ['rail_h', 'glint', 'pebbles', 'rail_h', 'crack', 'patchD', 'glint'], { a: ['#e8c848', '#60c8e0', '#e86a50'], k: '#1a120c' }); if (d === 1 || d === 4) { for (let x = 0; x < 16; x += 4) P.vl(x + 1, 0, 0, 0); } };
+FL.mansion = (P, rp, s, v, d) => { bPlank(P, rp, s, 4, v % 3 === 2); det(P, rp, s, d, ['rug', 'stain', 'crack', 'rug', 'pebbles', 'sparkle', 'stain'], { a: ['#d8b848', '#8a1c2c', '#a82a3c', '#7a1424'], k: '#1c0e08', s: '#fff0b0' }); if (d === 5) DL.sparkle(P, rp, s, { s: '#ffe8b0' }); };
+FL.sunken = (P, rp, s, v, d) => { bVor(P, rp, s, 3, { edge: 1, nz: .4, line: mix(rp[0], '#000', .3) }); for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const n = wn(x, y, s + 7, 4); if (n > .62) P.px(x, y, mix(P.get(x, y), '#3ab07a', .55)); } det(P, rp, s, d, ['sparkle', 'puddle', 'bones', 'glint', 'patchC', 'crack', 'spots'], { s: '#aef0e0', w: '#1c4a58', wl: '#8ad8e8', a: ['#e8d8c0', '#f08aa0', '#7ae8c8'], k: '#0c2830' }); };
+FL.void = (P, rp, s, v, d) => { for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const n = wn(x, y, s, 8) * .55 + wn(x, y, s + 2, 4) * .45; P.px(x, y, mix(rp[2], n < .5 ? rp[1] : rp[3], abs(n - .5) * .9)); const u = x % 8, w = y % 8; if (u === 0 || w === 0) P.px(x, y, mix(P.get(x, y), rp[0], .6)); else if (u === 1 || w === 1) P.px(x, y, mix(P.get(x, y), rp[3], .2)); } for (let i = 0; i < 3; i++) wp(P, floor(H(i, 1, s) * 16), floor(H(i, 2, s) * 16), i === 0 ? '#ffffff' : '#9a78ff'); det(P, rp, s, d, ['rune', 'eyeglow', 'crack', 'sparkle', 'rune', 'patchL', 'eyeglow'], { a: ['#8a60ff', '#e0d0ff'], k: '#6a40e8', s: '#b090ff', l: '#5a3aa0' }); };
+FL.sky = (P, rp, s, v, d) => { noiseBase(P, rp, s, .35); for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const n = wn(x, y, s + 3, 8); if (abs(n - .5) < .035) P.px(x, y, mix(P.get(x, y), '#9aaed4', .6)); } for (let i = 0; i < 16; i++) { wp(P, i, 0, '#e8d890'); wp(P, 0, i, '#e8d890'); wp(P, i, 1, mix(gp(P, i, 1), '#ffffff', .6)); wp(P, 1, i, mix(gp(P, 1, i), '#ffffff', .6)); } det(P, rp, s, d, ['sparkle', 'patchL', 'crack', 'glint', 'rune', 'spots', 'patchD'], { s: '#fffbe0', a: ['#f0d878', '#ffffff'], k: '#9aaed4', l: '#ffffff' }); };
+FL.clockwork = (P, rp, s, v, d) => { bBrass(P, rp, s); det(P, rp, s, d, ['gears', 'rivet', 'crack', 'gears', 'stain', 'glint', 'rivet'], { a: ['#c8a838', '#6ac8e8'], k: '#1c1208' }); };
+FL.mushroom = (P, rp, s, v, d) => { noiseBase(P, rp, s, 1); for (let i = 0; i < 12; i++) { const x = floor(H(i, 1, s) * 16), y = floor(H(i, 2, s) * 16), c = i % 3 ? '#60f0e0' : '#e060c0'; wp(P, x, y, mix(gp(P, x, y), c, .75)); } for (let i = 0; i < 4; i++) DL.patchL(P, rp, s + i * 5, { l: '#7a5a8a' }); det(P, rp, s, d, ['shroom', 'patchD', 'sparkle', 'shroom', 'spots', 'glint', 'patchC'], { a: ['#d8508a', '#60e0d0'], s: '#80fff0', k: '#241a30' }); };
+FL.autumn = (P, rp, s, v, d) => { bLeafLitter(P, rp, s, ['#d8661c', '#b8321c', '#e8a02c', '#8a2a14', '#e8d058'], 26); det(P, rp, s, d, ['pebbles', 'twig', 'patchD', 'shroom', 'leaves', 'patchL', 'crack'], { a: ['#e8a02c', '#c8481c', '#8a2a14'], k: '#3a2418', l: '#e8c050' }); };
+FL.sandruin = (P, rp, s, v, d) => { bVor(P, rp, s, 2, { edge: 1.1, nz: .5, line: mix(rp[0], rp[1], .4) }); bDune(P, rp, s + 3, .6, 2); det(P, rp, s, d, ['crack', 'rune', 'bones', 'pebbles', 'rune', 'patchD', 'glint'], { a: ['#3a6a8a', '#d8b448'], k: mix(rp[0], '#000', .2), b: '#d8d0b0' }); if (d === 2) DL.rune(P, rp, s, { a: ['#c89a30'] }); };
+FL.bog = (P, rp, s, v, d) => { noiseBase(P, rp, s, 1.2); for (let i = 0; i < 5; i++) DL.patchD(P, rp, s + i * 9, { k: '#1a160c' }); for (let i = 0; i < 18; i++) { const x = floor(H(i, 1, s) * 16), y = floor(H(i, 2, s) * 16); wp(P, x, y, i % 2 ? '#4a5a2a' : '#2a3418'); wp(P, x, y - 1, i % 2 ? '#6a7a3a' : '#2a3418'); } det(P, rp, s, d, ['puddle', 'twig', 'patchC', 'shroom', 'bones', 'puddle', 'pebbles'], { w: '#1e2a24', wl: '#7a9a78', a: ['#5a7a2a', '#b8a868'], k: '#3a2e1c' }); };
+})();
+(function () {'use strict';
+const SB = window.SB = window.SB || {};
+const T = SB.Tiles = SB.Tiles || {};
+if (!T._kit) return;
+const K = T._kit;
+const { Pn, RP, C, pk, mix, lite, dark, H, wn, sd, md, bay, lit, tone, cv, blit, pcv, strip, memo, def, gs, lump, rock, wood, metal, nail, flame, litglow, ember, blades, stoneBlk, pillarShaft, capital, sack, barrel, banner2, fpost, shingles, wallFill, timber, bwin, bdoor, steps, coinSign, anvilGlyph, mugGlyph, shield, swordsX, bglow, skull, bone, crystal, noiseBase, grain, crack, pebbles, blob, cob, TD, THEMES, OB, OBK, HPAL, hzMolten, hzSwamp, hzWater, hzBlood, mkBuilding, BCFG, atan2s, EXT, TAU } = K;
+const floor = Math.floor, round = Math.round, abs = Math.abs, sin = Math.sin, cos = Math.cos, PI = Math.PI, max = Math.max, min = Math.min, sqrt = Math.sqrt;
+const { PT, clump, TH, NEWTHEMES, registerTheme, DL, vor, bGrass, bSnow, bDune, bVor, bStrata, bPlank, bBrass, bLeafLitter, wp, gp, mixp, lp } = T._t2;
+const HZ = PT.hz, DRm = PT.door;
+const pal6 = (b, hi) => { const r = RP(b); return [r[0], r[1], r[2], r[3], r[4], C(hi || mix(r[4], '#ffffff', .6))]; };
+const ph4 = f => f * PI / 2;
+function bub(P, f, s, pal, n) { for (let i = 0; i < (n || 2); i++) { const q = (f + i * 2) % 4, x = 2 + floor(H(i, 7, s + 2) * 11), y = 2 + floor(H(i, 8, s + 2) * 11); if (q === 1) P.px(x, y, pal[5]); else if (q === 2) { P.px(x, y, pal[5]); P.px(x + 1, y, pal[4]); P.px(x, y + 1, pal[4]); P.px(x + 1, y + 1, pal[3]); } else if (q === 3) { P.px(x - 1, y, pal[5]); P.px(x + 2, y, pal[5]); P.px(x, y - 1, pal[4]); P.px(x + 1, y + 2, pal[4]); } } }
+/* generic fluid: wave field + optional features */
+function fluid(P, f, pal, s, o) {
+  o = o || {}; const ph = ph4(f), k = o.k || 1;
+  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+    const v = .5 + .25 * sin(TAU * (x * k + y * (o.dir || 1)) / 16 + ph) + .2 * sin(TAU * (y * 2 - x) / 16 - ph + (o.p2 || 0)) + (bay(x, y) - .5) * .14 + (o.nz ? (wn(x, y, s, 4) - .5) * o.nz : 0);
+    P.px(x, y, pal[v < .4 ? 1 : v < .68 ? 2 : v < .9 ? 3 : 4]);
+  }
+  if (o.foam) for (let x = 0; x < 16; x++) { const y = md(round(4 + 8 * ((x + f * 4) % 16) / 16 * 0 + 3 * sin(TAU * x / 16 + ph)) + (o.foam === 2 ? 8 : 0), 16); P.px(x, y, pal[5]); if ((x + f) % 3) P.px(x, md(y + 1, 16), pal[4]); }
+  if (o.sparkle) for (let i = 0; i < 2; i++) { const x = 2 + floor(H(i, 2, s) * 11), y = 2 + floor(H(i, 3, s) * 12); if ((f + i) % 3 === 0) { P.px(x, y, pal[5]); P.px(x + 1, y, pal[4]); } }
+  if (o.bubbles) bub(P, f, s, pal, o.bubbles);
+  if (o.lily) for (const [x, y] of [[4, 5], [11, 11]]) { const g = ['#2e7a3a', '#48a850', '#78d060']; P.rect(x - 2, y - 1, 5, 3, g[1]); P.hl(x - 1, y - 2, 3, g[1]); P.hl(x - 2, y - 1, 5, g[2]); P.px(x, y - 1, pal[2]); P.px(x + 1, y, pal[2]); P.hl(x - 1, y + 2, 3, g[0]); if (o.lily === 2) { P.px(x - 1, y - 2, '#f8e0f0'); P.px(x - 1, y - 3, '#f070a0'); P.px(x, y - 2, '#f070a0'); } }
+  if (o.leaves) for (let i = 0; i < 4; i++) { const x = md(floor(H(i, 1, s) * 16) + f, 16), y = 1 + floor(H(i, 2, s) * 14), c = o.leaves[i % o.leaves.length]; P.px(x, y, c); P.px(x + 1, y, mix(c, '#000', .35)); }
+  if (o.floes) for (let i = 0; i < 3; i++) { const cx = md(floor(H(i, 1, s) * 16) + (f >> 1), 16), cy = 2 + floor(H(i, 2, s) * 12); for (let y = -1; y <= 1; y++) for (let x = -2; x <= 2; x++) { if (abs(x) + abs(y) * 1.5 > 2.6) continue; const wx = md(cx + x, 16), wy = md(cy + y, 16); P.px(wx, wy, y < 0 || (x < 0 && y === 0) ? '#f4fcff' : '#bfe0f4'); } }
+  if (o.streak) for (let i = 0; i < 3; i++) { const y = 2 + floor(H(i, 1, s) * 12), x0 = md(floor(H(i, 2, s) * 16) + f * 2, 16); for (let k2 = 0; k2 < 4; k2++) P.px(md(x0 + k2, 16), y, pal[4]); }
+  if (o.caustic) for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const a = sin(TAU * (x * 2 + y) / 16 + ph) + sin(TAU * (y * 2 - x * 1) / 16 - ph * 1) ; if (abs(a) < .22) P.px(x, y, pal[4]); }
+  if (o.drift) for (let i = 0; i < 3; i++) { const x = md(floor(H(i, 1, s) * 16) + f * 2, 16), y = 2 + floor(H(i, 2, s) * 12); P.px(x, y, o.drift[0]); P.px(x + 1, y, o.drift[1]); P.px(x, y + 1, o.drift[1]); }
+}
+const mkf = (base, hi, o, sk) => (P, f, s) => fluid(P, f, pal6(base, hi), s + (sk || 0), o);
+HZ.forest = mkf('#2e6a4e', '#c8f0d8', { lily: 1, sparkle: 1, nz: .2 });
+HZ.meadow = mkf('#2e7ab0', '#d8f4ff', { lily: 2, sparkle: 1 });
+HZ.coast = mkf('#2a9ab8', '#ffffff', { foam: 1, sparkle: 1, k: 1 });
+HZ.canyon = mkf('#8a5a34', '#e8c898', { streak: 1, nz: .3 });
+HZ.mine = mkf('#2a9a8a', '#c8fff0', { bubbles: 2, sparkle: 1 });
+HZ.mushroom = mkf('#5a3a98', '#a8fff0', { bubbles: 3, sparkle: 1, nz: .2 });
+HZ.mansion = mkf('#6a2a98', '#e8b8ff', { bubbles: 2, nz: .35 });
+HZ.autumn = mkf('#2a4a5a', '#b8d8e0', { leaves: ['#d8661c', '#b8321c', '#e8a02c', '#8a2a14'], sparkle: 1 });
+HZ.icecave = mkf('#4a8ac0', '#ffffff', { floes: 1, sparkle: 1 });
+HZ.sunken = mkf('#1a4a6a', '#9aeaf8', { caustic: 1, k: 1 });
+HZ.sandruin = (P, f, s) => { const pal = pal6('#2a2430', '#a89060'); fluid(P, f, pal, s, { nz: .5, k: 1 }); bub(P, f, s, pal, 3); for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) if (H(x, y, s + 9) < .02) P.px(x, y, '#d8b448'); };
+HZ.swamp = (P, f, s) => { hzSwamp(P, f, K.HPAL.swamp.map(C), s); };
+HZ.bog = (P, f, s) => { const pal = pal6('#3a2e1c', '#9a8a58'); fluid(P, f, pal, s, { nz: .5, bubbles: 3 }); for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const n = wn(x, y, s + 2, 4); if (n > .66) P.px(x, y, mix(P.get(x, y), '#5a7a2a', .7)); } };
+HZ.jungle = (P, f, s) => { const pal = pal6('#4ab828', '#e8ff98'); fluid(P, f, pal, s, { bubbles: 3, nz: .25 }); for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const n = wn(x, y, s + 2, 4); if (n > .7) P.px(x, y, mix(P.get(x, y), '#1a5a1c', .7)); } };
+HZ.graveyard = (P, f, s) => { const pal = pal6('#4a7a6a', '#e8fff0'); fluid(P, f, pal, s, { nz: .5, k: 1 }); bub(P, f, s, pal, 2); const q = f % 4; for (const [x, y] of [[5, 10], [11, 4]]) { const k = (q + x) % 4; if (k === 1) { P.px(x, y, '#e8f0e0'); P.px(x + 1, y, '#e8f0e0'); P.px(x, y + 1, '#2a3a30'); P.px(x + 1, y + 1, '#2a3a30'); } } };
+HZ.volcano = (P, f, s) => hzMolten(P, f, HPAL.lava.map(C), s, .58);
+HZ.snow = (P, f, s) => {
+  const rp = RP('#a8d0ec');
+  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const q = vor(x + .5, y + .5, s, 3), t = H(q.id, 2, s), fl = (f + q.id) % 4 === 0 && H(q.id, 4, s) < .4; let c = t < .35 ? rp[3] : t < .7 ? rp[2] : mix(rp[3], '#fff', .4); if (fl) c = mix(c, '#fff', .5); if (q.e < 1.2) c = mix('#1a3a60', rp[1], .3); else if (q.e < 2) c = mix(c, rp[1], .25); P.px(x, y, c); }
+  for (let i = 0; i < 2; i++) { const x = 2 + floor(H(i, 1, s) * 12), y = 2 + floor(H(i, 2, s) * 12); if ((f + i) % 2 === 0) { P.px(x, y, '#fff'); P.px(x + 1, y, '#e8f8ff'); } }
+};
+HZ.desert = (P, f, s) => {
+  const rp = RP('#d4a860'); const ph = ph4(f);
+  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const v = sin(TAU * 3 * y / 16 + 1.5 * sin(TAU * x / 16) - ph) ; P.px(x, y, v > .6 ? rp[3] : v < -.6 ? rp[1] : rp[2]); }
+  for (const [cx, cy] of [[5, 5], [11, 11]]) { const r = (f + (cx > 8 ? 2 : 0)) % 4; for (let y = -3; y <= 3; y++) for (let x = -4; x <= 4; x++) { const d = sqrt(x * x + y * y * 1.6); if (d < 1.6 + r * .35) P.px(cx + x, cy + y, '#4a3418'); else if (d < 2.4 + r * .35) P.px(cx + x, cy + y, d < 2.6 ? '#7a5828' : rp[1]); } P.px(cx - 1, cy - 1, '#2a1c0c'); }
+  for (let i = 0; i < 3; i++) P.px(floor(H(i, 1, s) * 16), floor(H(i, 2, s) * 16), '#f4dca0');
+};
+function electric(P, f, s, base, c1, c2) {
+  const rp = RP(base);
+  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const n = wn(x, y, s, 4); P.px(x, y, mix(rp[1], n < .5 ? rp[0] : rp[2], abs(n - .5))); }
+  for (let b = 0; b < 2; b++) { let x = 0, y = 3 + b * 8 + floor(H(f, b, s) * 3); for (; x < 16; x++) { P.px(x, y, c2); P.px(x, y + 1, mix(c1, '#000', .45)); const r = H(x, f * 3 + b, s + 4); y += r < .3 ? -1 : r > .7 ? 1 : 0; y = max(1, min(14, y)); P.px(x, y, c1); if (r > .85) { P.px(x, y + 1, c1); P.px(x, y + 2, c2); } } }
+  for (let i = 0; i < 3; i++) { const x = floor(H(i, f, s) * 16), y = floor(H(i, f + 9, s) * 16); P.px(x, y, '#fff'); }
+}
+HZ.crystal = (P, f, s) => electric(P, f, s, '#2a1a5a', '#a070ff', '#ffffff');
+HZ.clockwork = (P, f, s) => electric(P, f, s, '#2a2418', '#ffd848', '#ffffff');
+HZ.void = (P, f, s) => {
+  const ph = ph4(f);
+  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const a = sin(TAU * (x + y) / 16 + ph) + sin(TAU * (2 * x - y) / 16 - ph + 1) , n = wn(x, y, s, 4); let c = mix('#05020c', '#1a0e38', n); if (a > 1.3) c = '#6a40e8'; else if (a > .8) c = '#3a2290'; else if (a > .3) c = '#1a1048'; P.px(x, y, c); }
+  for (let i = 0; i < 4; i++) { const x = floor(H(i, 1, s) * 16), y = floor(H(i, 2, s) * 16); if ((f + i) % 3) P.px(x, y, (f + i) % 3 === 1 ? '#fff' : '#b090ff'); }
+  for (let i = 0; i < 16; i++) { const d = i; P.px(i, 0, mix(gp(P, i, 0), '#8a60ff', .4)); P.px(0, i, mix(gp(P, 0, i), '#8a60ff', .4)); }
+};
+HZ.sky = (P, f, s) => {
+  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const t = y / 16; P.px(x, y, mix('#2a5aa8', '#78b8f0', t * .6 + wn(x, y, s, 8) * .25)); }
+  for (const [cx, cy, r] of [[4, 4, 3], [12, 11, 4], [8, 14, 2]]) { const X = md(cx + f * 2, 16); for (let y = -2; y <= 2; y++) for (let x = -r; x <= r; x++) { const q = x * x / (r * r) + y * y / 5; if (q < 1) wp(P, X + x, cy + y, y < 0 ? '#ffffff' : q < .6 ? '#dce8f8' : '#a8c4e8'); } }
+  for (let i = 0; i < 2; i++) P.px(floor(H(i, 1, s) * 16), floor(H(i, 2, s) * 16), '#fff');
+};
+/* ---------------- doors ---------------- */
+DRm.forest = { c: '#6a4a2a', m: '#3a4a2a', style: 'wood', g: '#a8e890', d: '#10281a', frame: '#2a5424' };
+DRm.snow = { c: '#7aa8d0', m: '#c8e0f4', style: 'crystal', g: '#e0f4ff', d: '#10203a', k: '#ffffff' };
+DRm.desert = { c: '#8a6a34', m: '#a8884a', style: 'stone', g: '#ffd070', d: '#2a1a0c', k: '#e8c060' };
+DRm.swamp = { c: '#4a3a22', m: '#3a4a30', style: 'wood', g: '#a8c060', d: '#0c1a10', k: '#8a9a50' };
+DRm.coast = { c: '#6a5a3a', m: '#7a8a9a', style: 'wood', g: '#a8e8f0', d: '#0c2030', k: '#c8d8e0' };
+DRm.volcano = { c: '#2a1c20', m: '#c4400c', style: 'bars', g: '#ff8a30', d: '#3a0c08' };
+DRm.crystal = { c: '#7a58d0', m: '#8a6af0', style: 'crystal', g: '#d0b0ff', d: '#1a1040', k: '#ffffff' };
+DRm.graveyard = { c: '#2a2a32', m: '#5a5a66', style: 'bars', g: '#90e0a8', d: '#0a1410' };
+DRm.meadow = { c: '#8a5a2a', m: '#6a4a2a', style: 'wood', g: '#fff0b0', d: '#4a3a20', k: '#f0d060', frame: '#3e8a3c' };
+DRm.canyon = { c: '#6a3a24', m: '#8a5a3a', style: 'wood', g: '#ffb860', d: '#2a1008', k: '#e0a050' };
+DRm.jungle = { c: '#5a3a1a', m: '#2e6a30', style: 'wood', g: '#c8f080', d: '#0c2810', frame: '#2c7a2c' };
+DRm.icecave = { c: '#8ac8f0', m: '#e0f4ff', style: 'crystal', g: '#e8fbff', d: '#0a1830', k: '#ffffff' };
+DRm.mine = { c: '#6a4a28', m: '#7a7a86', style: 'wood', g: '#ffc858', d: '#201408', k: '#d0a040' };
+DRm.mansion = { c: '#4a2418', m: '#c8a038', style: 'wood', g: '#fff0b8', d: '#301820', k: '#e8c848', frame: '#c8a038' };
+DRm.sunken = { c: '#2a5a5a', m: '#5a8a80', style: 'stone', g: '#7ae8c8', d: '#041820', k: '#9ae8d0' };
+DRm.void = { c: '#1a0e38', m: '#8a60ff', style: 'stone', g: '#b090ff', d: '#08040e', k: '#8a60ff' };
+DRm.sky = { c: '#e8f0ff', m: '#f0d878', style: 'stone', g: '#fffbe0', d: '#6a8ac8', k: '#f0d878', frame: '#f0d878' };
+DRm.clockwork = { c: '#5a4a28', m: '#b89038', style: 'bars', g: '#ffd070', d: '#2a1c0c' };
+DRm.mushroom = { c: '#7a3a8a', m: '#d8508a', style: 'wood', g: '#80fff0', d: '#1a0c28', k: '#f0e0f8' };
+DRm.autumn = { c: '#6a3a1a', m: '#8a4a28', style: 'wood', g: '#ffd070', d: '#301808', k: '#e0a040', frame: '#c8581c' };
+DRm.sandruin = { c: '#9a7a40', m: '#3a6a8a', style: 'stone', g: '#ffd878', d: '#2a1c0a', k: '#3a6a8a' };
+DRm.bog = { c: '#3a3022', m: '#4a5a2a', style: 'wood', g: '#a8b860', d: '#0c1008', k: '#8a9a50' };
 })();
 (function () {'use strict';
 const SB = window.SB = window.SB || {};
