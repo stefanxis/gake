@@ -227,3 +227,182 @@ const drawG = (ctx, layer) => {
   }
 };
 const _ds = FX.drawSkill; FX.drawSkill = function (ctx, layer) { _ds.call(FX, ctx, layer); if (q0()) drawG(ctx, layer); };
+
+/* ================= helpers for casts ================= */
+const hand = (a, ang, d) => ({ x: a.x + cos(ang) * (d || 8), y: a.y - 3 + sin(ang) * (d || 8) });
+const muzzle = (a, ang, col, r) => { const h = hand(a, ang, 9); add({ k: 'flare', x: h.x, y: h.y, r: r || 8, col, dur: 0.16, n: 6 }); FX.spawn(h.x, h.y, col, 4, 60, 0.25, 'spark'); };
+const shock = (x, y, r, col, o) => add(Object.assign({ k: 'shock', x, y, r, col, dur: 0.5, w: 2 }, o || {}));
+const puffMin = m => { for (const mm of (G.sk && G.sk.mins) || []) if (mm.t < 0.2 && !mm._fx && (!m || mm.a === m)) { mm._fx = 1; S('summon', mm.x, mm.y + 7, { scale: 0.42, speed: 1.5 }); FX.spawn(mm.x, mm.y, '#cfe8ff', 6, 60, 0.5, 'spark'); } };
+const slashAt = (x, y, ang, r, arc, col, dur, flip) => add({ k: 'arc', x, y, ang, r, arc, col, dur: dur || 0.2, w: 3, flip });
+const glowLine = (x1, y1, x2, y2, col, dur, w) => add({ k: 'line', x1, y1, x2, y2, col, col2: '#fff', dur: dur || 0.2, w: w || 3 });
+
+/* ================= swordsman ================= */
+SK2.lunge = (a, q, ang) => { const h = hand(a, ang, 5), len = q.len; glowLine(h.x, h.y, a.x + cos(ang) * len, a.y - 3 + sin(ang) * len, '#ffe9a0', 0.2, 3); S('thrust', h.x, h.y + 3, { scale: len / 82, rot: ang, speed: 1.6 }); FX.spawn(a.x + cos(ang) * len, a.y + sin(ang) * len, '#fff', 5, 90, 0.25, 'spark'); };
+SK2.whirlwind = (a, q) => { shock(a.x, foot(a) - 1, q.r * 0.7, '#9fd8ff', { dur: 0.4, al: 0.6 }); };
+SK2.rend = (a, q, ang) => { slashAt(a.x, a.y - 2, ang - 0.5, q.r, q.arc, '#ff6a5a', 0.24); later(0.12, () => slashAt(a.x, a.y - 2, ang + 0.5, q.r, q.arc, '#ff9a8a', 0.24, true)); };
+SK2.leap = (a, q, ang, info) => { const fl = cos(ang) < 0, key = 'player_' + a.cls; FX.spawn(a.x, foot(a), '#c9b896', 8, 70, 0.5, 'dust'); shock(a.x, foot(a), 14, '#e0d0a8', { dur: 0.3, al: 0.7 }); for (let i = 0; i < 5; i++) later(i * 0.05, () => { if (SB.Sprites && SB.Sprites.info(key)) FX.addGhost(key, 'dodge', 0.1, a.x, a.y + 5, fl, null); }); };
+SK2.boomerang = (a, q, ang) => { muzzle(a, ang, '#d8e8ff', 7); };
+SK2.riposte = (a, q) => { shock(a.x, foot(a) - 1, 16, '#ffe9a8', { dur: 0.4, al: 0.8 }); add({ k: 'castc', follow: a, r: 16, col: '#ffe9a8', col2: '#fff', dur: 0.4 }); };
+SK2.flurry = (a, q, ang, info) => { const t = info.tgt; add({ k: 'flare', x: a.x, y: a.y - 4, r: 12, col: '#bfefff', dur: 0.2, n: 6 }); if (t) glowLine(a.x, a.y - 4, t.x, t.y - 4, '#bfefff', 0.15, 2); };
+SK2.frenzy = (a, q) => { S('rage', a.x, a.y, { follow: a, oy: 6, scale: 0.95, hold: q.dur || 6 }); add({ k: 'chev', follow: a, dur: 2.4, col: '#ff4d4d', col2: '#ffb347' }); shock(a.x, foot(a) - 1, 18, '#ff6a4a', { dur: 0.45 }); };
+SK2.ten_thousand_cuts = (a, q) => { add({ k: 'castc', follow: a, r: 20, col: '#bfefff', col2: '#fff', dur: 0.4 }); dashRingLater(a.x, foot(a) - 1, q.rng, '#bfefff', 0.9); };
+SK2.shield_bash = (a, q, ang) => { slashAt(a.x, a.y - 1, ang, q.r, q.arc, '#c8d4e0', 0.22); const p = hand(a, ang, q.r * 0.8); add({ k: 'flare', x: p.x, y: p.y, r: 9, col: '#ffe9a0', dur: 0.2, n: 8 }); };
+SK2.iron_guard = (a, q) => { S('shield', a.x, a.y, { follow: a, oy: 5, scale: 0.85, hold: 0.9, alpha: 0.7 }); shock(a.x, foot(a) - 1, 14, '#cfe0f0', { dur: 0.35 }); };
+SK2.provoke = (a, q) => { add({ k: 'ring', x: a.x, y: foot(a) - 2, r: q.r, col: '#ff4a3a', dur: 0.5, spk: 14, spkL: 8, col2: '#ffb0a0', w: 2 }); FX.spawn(a.x, a.y - 12, '#ff4a3a', 8, 70, 0.5, 'spark'); };
+SK2.second_wind = (a) => { S('heal', a.x, a.y, { follow: a, oy: 14, scale: 0.7, speed: 1.4 }); shock(a.x, foot(a) - 1, 16, '#7bff9a', { dur: 0.5 }); };
+SK2.shockwave = (a, q, ang) => { const h = hand(a, ang, 10); FX.spawn(h.x, h.y + 6, '#c9b896', 6, 60, 0.4, 'dust'); add({ k: 'flare', x: h.x, y: h.y, r: 8, col: '#ffe9c0', dur: 0.18, n: 6 }); };
+SK2.thorns = (a, q) => { add({ k: 'ring', x: a.x, y: foot(a) - 1, r: 15, col: '#7acc4a', dur: 0.5, spk: 10, spkL: 7, col2: '#c8f08a', w: 2 }); };
+SK2.war_banner = (a, q) => { shock(a.x, a.y + 6, q.r, '#ffd23f', { dur: 0.7, al: 0.8 }); FX.spawn(a.x, a.y + 4, '#ffd23f', 8, 50, 0.7, 'spark'); };
+SK2.stomp = (a, q) => { FX.spawn(a.x, foot(a), '#c9b896', 6, 60, 0.5, 'dust'); };
+SK2.avatar_of_war = (a, q) => { S('rage', a.x, a.y, { follow: a, oy: 6, scale: 1.5, hold: q.dur }); add({ k: 'chev', follow: a, dur: 3, col: '#ffd23f', col2: '#ff8a3d' }); add({ k: 'castc', follow: a, r: 20, col: '#ffd23f', col2: '#fff', dur: 0.4 }); shock(a.x, a.y + 6, q.nr, '#ffd23f', { dur: 0.6, w: 3 }); S('slam', a.x, a.y + 8, { scale: sc('slam', q.nr, 46) * 0.9, speed: 1.3 }); };
+function dashRingLater(x, y, r, col, al) { add({ k: 'shock', x, y, r, col, dur: 0.7, w: 1, al: al || 0.6 }); }
+
+/* ================= archer ================= */
+for (const id of ['seeker', 'ricochet', 'bomb_arrow', 'poison_arrow', 'net_shot']) SK2[id] = (a, q, ang) => muzzle(a, ang, { seeker: '#9fe8ff', ricochet: '#ffd24a', bomb_arrow: '#ff8a3d', poison_arrow: '#9be07a', net_shot: '#c9a86a' }[id], 7);
+SK2.volley = (a, q, ang) => { add({ k: 'castc', follow: a, r: 14, col: '#b5e88a', col2: '#fff', dur: 0.4 }); };
+SK2.hunters_mark = (a, q, ang, info) => { const t = info.tgt; if (!t) return; glowLine(a.x, a.y - 4, t.x, t.y - 6, '#ff4d4d', 0.18, 1); add({ k: 'ring', x: t.x, y: t.y - 4, r: 16, col: '#ff4d4d', dur: 0.35, w: 1 }); };
+SK2.snipe = (a, q, ang, info) => { const h = hand(a, ang, 9), len = info.len || q.len, ex = a.x + cos(ang) * len, ey = a.y - 3 + sin(ang) * len;
+  add({ k: 'line', x1: h.x, y1: h.y, x2: ex, y2: ey, col: '#ffe9a0', col2: '#fff', dur: 0.3, w: 3 }); add({ k: 'flare', x: h.x, y: h.y, r: 11, col: '#fff', dur: 0.2, n: 8 });
+  for (const t of info.hits || []) { S('hit_phys', t.x, t.y + 4, { scale: 0.7, speed: 1.8 }); add({ k: 'flare', x: t.x, y: t.y - 4, r: 14, col: '#ffd24a', dur: 0.25, n: 8 }); } };
+SK2.steady_aim = (a, q) => { add({ k: 'chev', follow: a, dur: 2.4, col: '#ffd23f', col2: '#fff' }); add({ k: 'castc', follow: a, r: 16, col: '#ffd23f', col2: '#fff', dur: 0.45 }); };
+SK2.sunpiercer = (a, q, ang, info) => { const h = hand(a, ang, 9), len = info.len || q.len, ex = info.ex, ey = info.ey;
+  add({ k: 'line', x1: h.x, y1: h.y, x2: ex, y2: ey, col: '#ffb030', col2: '#fff6c0', dur: 0.7, w: q.w * 1.8, grow: true, flick: true });
+  add({ k: 'line', x1: h.x, y1: h.y, x2: ex, y2: ey, col: '#ffe9a0', col2: '#fff', dur: 0.45, w: q.w * 0.9 });
+  add({ k: 'castc', follow: a, r: 20, col: '#ffd24a', col2: '#fff', dur: 0.4 }); add({ k: 'flare', x: h.x, y: h.y, r: 18, col: '#ffe9a0', dur: 0.4, n: 12 });
+  later(0.12, () => { const er = q.er; S('sunburst', ex, ey, { scale: er * 2 / 64 * 0.9, speed: 1.1, hold: 0.3 }); S('boom_fire', ex, ey + 14, { scale: sc('boom_fire', er, 48) * 0.8, speed: 1.4 }); shock(ex, ey, er, '#ffd24a', { dur: 0.6, w: 3 }); decal(ex, ey, er * 0.8, 'scorch', 3, 0); FX.spawn(ex, ey, '#fff0a0', 18, 150, 0.7, 'spark'); }); };
+SK2.vanish = (a, q, ang, info) => { S('poof', info.ox, info.oy + 8, { scale: 0.9, speed: 1.4 }); glowLine(info.ox, info.oy, a.x, a.y, '#9a8ae0', 0.25, 4); FX.spawn(info.ox, info.oy, '#6a5acd', 10, 70, 0.6, 'dust'); };
+const trapCast = (a, q, ang, info) => { const x = info.gx != null ? info.gx : a.x, y = info.gy != null ? info.gy : a.y; FX.spawn(x, y, '#c9b896', 6, 50, 0.4, 'dust'); shock(x, y, 10, '#e0d0a8', { dur: 0.3, al: 0.7 }); };
+SK2.bear_trap = SK2.fire_trap = SK2.freeze_trap = trapCast;
+SK2.call_wolf = (a, q) => { puffMin(a); shock(a.x, foot(a) - 1, 16, '#9fd8ff', { dur: 0.4 }); };
+SK2.decoy = (a, q) => { puffMin(a); };
+SK2.turret = (a, q) => { puffMin(a); };
+SK2.mirror_image = (a, q) => { puffMin(a); S('circle', a.x, foot(a) + 4, { scale: 0.42, speed: 1.4 }); };
+SK2.spirit_stampede = (a, q, ang) => { shock(a.x, foot(a) - 1, 24, '#7fe8ff', { dur: 0.6, w: 3 }); FX.spawn(a.x, a.y, '#a8f0ff', 14, 90, 0.7, 'spark'); add({ k: 'castc', follow: a, r: 20, col: '#7fe8ff', col2: '#fff', dur: 0.4 }); };
+
+/* ================= mage ================= */
+SK2.flame_wall = (a, q, ang, info) => { const nx = info.nx || 0, ny = info.ny || 1, h = q.len / 2; glowLine(info.gx - nx * h, info.gy - ny * h, info.gx + nx * h, info.gy + ny * h, '#ff8a3d', 0.35, 3); for (let i = 0; i < 8; i++) FX.spawn(info.gx + nx * (i / 3.5 - 1) * h, info.gy + ny * (i / 3.5 - 1) * h, '#ff8a3d', 2, 60, 0.5, 'ember'); };
+SK2.fire_orbs = (a, q) => { add({ k: 'castc', follow: a, r: 16, col: '#ff8a3d', col2: '#ffe9a0', dur: 0.4 }); };
+SK2.flame_breath = SK2.searing_ray = (a, q, ang) => { muzzle(a, ang, '#ff9a3a', 9); };
+SK2.ball_lightning = (a, q, ang) => { muzzle(a, ang, '#ffe94d', 8); };
+SK2.thunderstorm = (a, q, ang, info) => { shock(info.gx, info.gy, q.r, '#9fc2ff', { dur: 0.7, al: 0.7 }); FX.bolt(info.gx, info.gy - 90, info.gx, info.gy, '#dfe8ff', 0.25); };
+SK2.detonate = (a, q, ang, info) => { const gx = info.gx, gy = info.gy; shock(gx, gy, q.r, '#d070ff', { dur: 0.5, w: 2 }); add({ k: 'flare', x: gx, y: gy, r: 14, col: '#ff9ad0', dur: 0.3, n: 8 });
+  for (const p of (info.pts || []).slice(0, 5)) { S('boom_fire', p.x, p.y + 10, { scale: (p.c ? 0.3 + 0.08 * p.c : 0.22), speed: 2 }); FX.spawn(p.x, p.y, p.c ? '#d070ff' : '#ff8a3d', 5, 80, 0.4, 'spark'); } };
+SK2.meteor_swarm = (a, q, ang, info) => { shock(info.gx, info.gy, q.area, '#ff8a3d', { dur: 1.2, al: 0.5, w: 2 }); add({ k: 'castc', follow: a, r: 20, col: '#ff8a3d', col2: '#ffe9a0', dur: 0.5 }); };
+SK2.ice_spikes = (a, q, ang) => { const h = hand(a, ang, 8); FX.spawn(h.x, h.y, '#bfefff', 6, 70, 0.4, 'spark'); add({ k: 'flare', x: h.x, y: h.y, r: 8, col: '#bfefff', dur: 0.18, n: 6 }); };
+SK2.blink = (a, q, ang, info) => { S('blink_out', info.ox, info.oy + 6, { scale: 1.3, speed: 1.5 }); S('blink_in', info.nx, info.ny + 6, { scale: 1.3, speed: 1.5 }); glowLine(info.ox, info.oy, info.nx, info.ny, '#b79cff', 0.25, 3); shock(info.ox, info.oy + 5, q.r, '#9fe0ff', { dur: 0.4, al: 0.8 }); };
+SK2.arcane_barrier = (a, q) => { S('circle', a.x, foot(a) + 4, { scale: 0.4, speed: 1.4 }); S('shield', a.x, a.y, { follow: a, oy: 5, scale: 1.1, hold: 0.4, alpha: 0.9 }); };
+SK2.gravity_well = (a, q, ang, info) => { shock(info.gx, info.gy, q.r, '#b06cff', { dur: 0.6, al: 0.8 }); add({ k: 'flare', x: info.gx, y: info.gy, r: 12, col: '#c89cff', dur: 0.3, n: 8 }); };
+SK2.mana_siphon = (a, q, ang, info) => { add({ k: 'flare', x: a.x, y: a.y - 6, r: 9, col: '#7fc4ff', dur: 0.2, n: 6 }); };
+SK2.ice_prison = (a, q, ang, info) => { shock(info.gx, info.gy, q.area, '#bfefff', { dur: 0.5 }); for (const e of info.list || []) { S('icecrystal', e.x, e.y + e.r, { scale: 0.7, speed: 2, hold: 0.3 }); FX.spawn(e.x, e.y, '#bfefff', 6, 60, 0.4, 'spark'); } };
+SK2.chrono_field = (a, q, ang, info) => { shock(info.gx, info.gy, q.r, '#c0a8ff', { dur: 0.6, al: 0.8 }); add({ k: 'flare', x: info.gx, y: info.gy, r: 14, col: '#e8dcff', dur: 0.3, n: 12 }); };
+SK2.glacial_aura = (a, q) => { shock(a.x, foot(a) - 1, q.r, '#bff0ff', { dur: 0.6, w: 3 }); S('burst_ice', a.x, a.y + 20, { scale: 0.45, speed: 1.8 }); };
+SK2.absolute_zero = (a, q) => { add({ k: 'castc', follow: a, r: 20, col: '#bff0ff', col2: '#fff', dur: 0.5 }); shock(a.x, foot(a) - 1, q.r, '#bff0ff', { dur: 0.9, al: 0.5, w: 1 }); };
+
+/* ================= events fired by the executors (combat.js V(...)) ================= */
+V.start = (p, id, def, lv, act) => { if (!q0() || !p || !act || !(act.at >= 0.1)) return; const ult = def && def.ult, el = def && def.ele; add({ k: 'castc', follow: p, r: ult ? 20 : 15, col: ec(el || 'phys'), col2: '#fff', dur: Math.max(0.15, act.at) }); };
+V.spinTick = (a, q, i) => { S('spin_slash', a.x, a.y + 6, { scale: q.r * 2 / 104 / 0.85, speed: 1.6 }); if (i === 0) FX.spawn(a.x, foot(a), '#c9b896', 4, 60, 0.4, 'dust'); };
+V.land = (a, q) => { S('slam', a.x, a.y + 8, { scale: sc('slam', q.r, 46) * 0.85, speed: 1.6 }); shock(a.x, foot(a), q.r, '#e0d0a8', { dur: 0.4, w: 2 }); decal(a.x, foot(a), q.r * 0.7, 'crack', 2, 0); FX.spawn(a.x, foot(a), '#c9b896', 10, 90, 0.6, 'dust'); };
+V.boomCatch = a => { add({ k: 'flare', x: a.x, y: a.y - 3, r: 9, col: '#bfe9ff', dur: 0.2, n: 6 }); };
+V.counter = (tgt, att, q, ang) => { const x = tgt.x + cos(ang) * 11, y = tgt.y - 3 + sin(ang) * 11; S('parry', x, y + 12, { scale: 0.7, speed: 1.4 }); add({ k: 'flare', x, y, r: 14, col: '#ffe9a8', dur: 0.3, n: 8 }); FX.spawn(x, y, '#ffe9a8', 10, 130, 0.35, 'spark'); later(0.08, () => slashAt(tgt.x, tgt.y - 2, ang, q.r, q.arc, '#ffe9a8', 0.24)); };
+V.flurryStep = (a, bx, by, i, ult) => { glowLine(a.x, a.y - 3, bx, by - 3, ult ? '#9fe8ff' : '#bfefff', 0.14, ult ? 2 : 3); if (!ult || i % 2 === 0) add({ k: 'flare', x: bx, y: by - 3, r: 7, col: '#fff', dur: 0.14, n: 6 }); };
+V.flurryHit = (a, t, i, ult) => { const an = hsh(i, 3) * TAU; slashAt(t.x, t.y - 3, an, 12, 160, ult ? '#9fe8ff' : '#ffe9c0', 0.16); if (!ult || i % 3 === 0) FX.spawn(t.x, t.y, '#fff', 3, 110, 0.2, 'spark'); if (!ult && i % 2 === 0) S('double_slash', t.x, t.y + 6, { scale: 0.55, rot: a.face + (i % 2 ? 0.7 : -0.7), speed: 1.8 }); };
+V.cutsFinale = (a, q) => { flash('#e8fbff', 0.85, 0.5); shock(a.x, foot(a), q.fr, '#bfefff', { dur: 0.6, w: 3 }); for (let i = 0; i < 4; i++) S('double_slash', a.x, a.y + 6, { scale: 1.1, rot: i * Math.PI / 2 + 0.4, speed: 1.4, delay: i * 0.04 }); add({ k: 'flare', x: a.x, y: a.y - 2, r: q.fr * 0.8, col: '#bfefff', dur: 0.45, n: 12 }); decal(a.x, foot(a), q.fr * 0.8, 'crack', 3, 0); };
+V.ringPulse = (a, r, i, q, ult) => {
+  const k = q && q.kind;
+  if (k === 'abszero') { shock(a.x, foot(a) - 1, r, i % 2 ? '#bff0ff' : '#fff', { dur: 0.5, w: 3 }); S('burst_ice', a.x, a.y + 24, { scale: sc('burst_ice', r, 60) * 0.7, speed: 2, alpha: 0.8 }); decal(a.x, foot(a), r, 'frost', 2.5, 0); }
+  else if (k === 'avatar') { shock(a.x, foot(a) - 1, r, '#ffd23f', { dur: 0.45, w: 3 }); FX.spawn(a.x, foot(a), '#ffd23f', 8, 100, 0.5, 'spark'); }
+  else { shock(a.x, foot(a) - 1, r, i === 2 ? '#ffe9a0' : '#e0c9a0', { dur: 0.45, w: 2 + i }); if (i === 0) S('slam', a.x, a.y + 8, { scale: sc('slam', r, 46) * 0.8, speed: 1.6 }); decal(a.x, foot(a), r * 0.8, 'crack', 2.5, 0); FX.spawn(a.x, foot(a), '#c9b896', 8, 100 + i * 20, 0.6, 'dust'); } };
+V.waveEnd = w => { FX.spawn(w.x, w.y, '#c9b896', 6, 60, 0.4, 'dust'); };
+V.thornHit = (tgt, att) => { glowLine(tgt.x, tgt.y - 3, att.x, att.y - 3, '#9be07a', 0.12, 2); FX.spawn(att.x, att.y, '#9be07a', 4, 80, 0.3, 'spark'); };
+V.unstealth = a => { S('poof', a.x, a.y + 8, { scale: 0.6, speed: 1.8 }); };
+V.shot = (a, an, id) => { const h = hand(a, an, 9); FX.spawn(h.x, h.y, '#ffe9a0', 2, 50, 0.2, 'spark'); };
+V.ricochetJump = (p, nx) => { S('ricochet', p.x, p.y + 6, { scale: 0.5, rot: Math.atan2(nx.y - p.y, nx.x - p.x), speed: 1.6 }); glowLine(p.x, p.y, nx.x, nx.y, '#ffd24a', 0.1, 1); };
+V.fuse = (t, d) => { FX.spawn(t.x, t.y - 4, '#ff6a3a', 3, 40, 0.3, 'spark'); };
+V.bomb = f => { S('boom_fire', f.x, f.y + 14, { scale: sc('boom_fire', f.r, 48), speed: 1.5 }); shock(f.x, f.y, f.r, '#ff8a3d', { dur: 0.45, w: 3, col2: '#ffd24a' }); decal(f.x, f.y, f.r * 0.8, 'scorch', 3, 0); FX.spawn(f.x, f.y, '#ff8a3d', 14, 120, 0.7, 'ember'); };
+V.cloud = (x, y, r) => { shock(x, y, r, '#9be07a', { dur: 0.45 }); FX.spawn(x, y, '#9be07a', 8, 50, 0.7, 'dust'); };
+V.trapTrigger = t => { const q = t.q, r = q.r || 24;
+  if (t.fx === 'bear') { S('root', t.x, t.y + 6, { scale: 0.6, speed: 1.2 }); FX.spawn(t.x, t.y, '#c8ccd2', 8, 100, 0.35, 'spark'); shock(t.x, t.y, 14, '#c8ccd2', { dur: 0.25 }); }
+  else if (t.fx === 'fire') { S('boom_fire', t.x, t.y + 14, { scale: sc('boom_fire', r * 0.8, 48), speed: 1.5 }); shock(t.x, t.y, r * 0.8, '#ff8a3d', { dur: 0.4, w: 2 }); decal(t.x, t.y, r * 0.7, 'scorch', 3, 0); FX.spawn(t.x, t.y, '#ff8a3d', 12, 110, 0.7, 'ember'); }
+  else { S('burst_ice', t.x, t.y + 22, { scale: sc('burst_ice', r, 60), speed: 1.8 }); shock(t.x, t.y, r, '#bff0ff', { dur: 0.45, w: 2 }); FX.spawn(t.x, t.y, '#bfefff', 10, 90, 0.5, 'shard'); } };
+V.minGone = m => { FX.spawn(m.x, m.y, m.type === 'clone' ? '#b79cff' : '#cfe8ff', 6, 60, 0.5, 'spark'); if (m.type === 'clone') S('blink_out', m.x, m.y + 6, { scale: 1.0, speed: 1.8, alpha: 0.7 }); };
+V.decoyBlast = m => { S('boom_fire', m.x, m.y + 14, { scale: sc('boom_fire', m.q.er, 48), speed: 1.5 }); shock(m.x, m.y, m.q.er, '#ff8a3d', { dur: 0.4, w: 3 }); decal(m.x, m.y, m.q.er * 0.7, 'scorch', 2.5, 0); FX.spawn(m.x, m.y, '#e0c47a', 12, 120, 0.7, 'ember'); };
+V.bite = (m, t) => { slashAt(t.x, t.y - 2, Math.atan2(t.y - m.y, t.x - m.x), 11, 120, '#e8f6ff', 0.15); FX.spawn(t.x, t.y, '#e8f6ff', 3, 70, 0.2, 'spark'); };
+V.turretShot = m => { FX.spawn(m.x + cos(m.face) * 9, m.y - 8 + sin(m.face) * 9, '#ffe9a0', 3, 50, 0.2, 'spark'); };
+V.strike = (a, px, py, z) => { FX.bolt(px + (rnd() - 0.5) * 6, py - 80, px, py, '#e8f0ff', 0.22); S('zap', px, py + 8, { scale: 0.5, speed: 2 }); add({ k: 'flare', x: px, y: py, r: 14, col: '#ffe94d', dur: 0.18, n: 8 }); decal(px, py, 10, 'scorch', 1.5, 0); };
+V.spike = (x, y, i, ang) => { add({ k: 'icesp', x, y: y + 5, h: 15 + Math.min(8, i * 1.4), dur: 0.65 }); FX.spawn(x, y, '#bfefff', 4, 70, 0.4, 'shard'); };
+V.meteorFall = (a, px, py, r, delay) => { add({ k: 'fall', kind: 'meteor', ease: true, x0: px - 60, y0: py - 150, x1: px, y1: py, dur: Math.max(0.2, delay), t: 0, land() { S('boom_fire', px, py + 14, { scale: sc('boom_fire', r, 44), speed: 1.5 }); shock(px, py, r, '#ff8a3d', { dur: 0.45, w: 2, col2: '#ffd24a' }); decal(px, py, r * 0.8, 'scorch', 4, 0); FX.spawn(px, py, '#ff8a3d', 10, 120, 0.8, 'ember'); } }); };
+V.ballEnd = b => { S('zap', b.x, b.y + 6, { scale: 0.6, speed: 1.8 }); FX.spawn(b.x, b.y, '#ffe94d', 8, 100, 0.4, 'spark'); };
+V.siphonTick = (a, t) => { FX.spawn(a.x, a.y - 6, '#7fc4ff', 2, 40, 0.3, 'spark'); };
+V.implode = z => { shock(z.x, z.y, z.r * 0.7, '#c89cff', { dur: 0.4, w: 3 }); S('boom_dark', z.x, z.y + 14, { scale: sc('boom_fire', z.r * 0.7, 48), speed: 1.5 }); add({ k: 'flare', x: z.x, y: z.y, r: z.r * 0.6, col: '#c89cff', dur: 0.35, n: 10 }); FX.spawn(z.x, z.y, '#b06cff', 14, 110, 0.6, 'spark'); };
+V.barrierBurst = (a, b) => { shock(a.x, foot(a) - 1, b.r, '#9fc2ff', { dur: 0.5, w: 3 }); S('burst_arcane', a.x, a.y + 24, { scale: sc('burst_ice', b.r, 60) * 0.8, speed: 2 }); FX.spawn(a.x, a.y, '#cfe0ff', 10, 120, 0.5, 'shard'); };
+V.prisonEnd = c => { let n = 0; for (const e of c.list) { if (e.dead) continue; if (n++ < 3) S('shatter', e.x, e.y + 14, { scale: 0.5, speed: 1.6 }); FX.spawn(e.x, e.y, '#bfefff', 8, 110, 0.6, 'shard'); } };
+V.shatterAll = (a, q) => { flash('#e8fbff', 0.9, 0.6); shock(a.x, foot(a) - 1, q.r, '#fff', { dur: 0.6, w: 4 }); S('burst_ice', a.x, a.y + 26, { scale: sc('burst_ice', q.r, 60), speed: 1.4 }); let n = 0; for (const e of G.ents) { if (e.dead || e.team === a.team || e.nohit || hyp(e.x - a.x, e.y - a.y) > q.r + e.r) continue; if (n++ < 5) S('shatter', e.x, e.y + 14, { scale: 0.55, speed: 1.6 }); FX.spawn(e.x, e.y, '#bfefff', 6, 120, 0.7, 'shard'); } };
+
+/* ================= ultimates: screen flourish + banner ================= */
+const ULTCOL = { ten_thousand_cuts: '#bfefff', avatar_of_war: '#ffd23f', sunpiercer: '#ffd24a', spirit_stampede: '#7fe8ff', meteor_swarm: '#ff8a3d', absolute_zero: '#bff0ff' };
+let ov = null;
+function overlay() {
+  if (ov && ov.isConnected) return ov; if (typeof document === 'undefined') return null;
+  if (!document.getElementById('ultfx-css')) { const st = document.createElement('style'); st.id = 'ultfx-css'; st.textContent =
+    '#ultfx{position:fixed;left:0;top:0;right:0;bottom:0;pointer-events:none;z-index:25;overflow:hidden}#ultfx .fl{position:absolute;left:0;top:0;right:0;bottom:0;opacity:0;animation:ultfl .9s ease-out forwards}' +
+    '@keyframes ultfl{0%{opacity:0}10%{opacity:1}100%{opacity:0}}#ultfx .vg{position:absolute;left:0;top:0;right:0;bottom:0;opacity:0;animation:ultvg 1.7s ease-in-out forwards}@keyframes ultvg{0%{opacity:0}15%{opacity:.8}70%{opacity:.5}100%{opacity:0}}' +
+    '#ultfx .bn{position:absolute;left:0;right:0;top:20%;text-align:center;font-weight:700;font-size:2.3em;letter-spacing:.2em;text-transform:uppercase;opacity:0;animation:ultbn 2s ease-out forwards;text-shadow:0 0 .5em currentColor,0 .1em 0 #000,0 0 1em #000}' +
+    '#ultfx .bn small{display:block;font-size:.34em;letter-spacing:.5em;opacity:.8;margin-top:.5em}@keyframes ultbn{0%{opacity:0;transform:scale(1.7)}10%{opacity:1;transform:scale(1)}75%{opacity:1;transform:scale(1.02)}100%{opacity:0;transform:scale(.97) translateY(-.4em)}}' +
+    '#ultfx .ln{position:absolute;left:0;right:0;height:.1em;background:currentColor;opacity:0;animation:ultln 1.6s ease-out forwards}@keyframes ultln{0%{opacity:0;transform:scaleX(0)}15%{opacity:.9;transform:scaleX(1)}100%{opacity:0}}';
+    document.head.appendChild(st); }
+  ov = document.createElement('div'); ov.id = 'ultfx'; document.body.appendChild(ov); return ov;
+}
+const addEl = (cls, css, html, life) => { const o = overlay(); if (!o) return; const d = document.createElement('div'); d.className = cls; if (css) d.style.cssText = css; if (html) d.innerHTML = html; o.appendChild(d); setTimeout(() => d.remove(), life || 2200); return d; };
+function flash(col, al, dur) { addEl('fl', 'background:radial-gradient(circle at 50% 55%,' + col + ' 0%,' + col + '55 45%,transparent 80%);opacity:' + (al || 0.8) + ';animation-duration:' + (dur || 0.9) + 's', '', (dur || 0.9) * 1000 + 200); }
+V.ult = (a, id, q) => {
+  const def = D.SKILLS[id] || {}, col = ULTCOL[id] || clsCol(a);
+  C.shake(6); C.stop(0.12); flash(col, 0.75, 0.9);
+  if (a.kind === 'player' || a.kind === 'bot') {
+    addEl('vg', 'background:radial-gradient(ellipse at center,transparent 35%,' + col + '44 100%)', '', 1900);
+    addEl('ln', 'top:17%;color:' + col, '', 1800); addEl('ln', 'top:31%;color:' + col, '', 1800);
+    addEl('bn', 'color:' + col, '<span>' + (SB.n ? SB.n(def.name || id) : id) + '</span><small>' + (SB.t ? SB.t('st_ult') : 'ULTIMATE') + '</small>', 2100);
+  }
+  add({ k: 'flare', x: a.x, y: a.y - 4, r: 24, col, dur: 0.5, n: 12 }); FX.spawn(a.x, a.y, col, 18, 140, 0.8, 'spark');
+};
+const clearOv = () => { if (ov) while (ov.firstChild) ov.firstChild.remove(); };
+
+/* ================= per-hit extras ================= */
+const hitBlood = (a, t) => FX.spawn(t.x, t.y, '#c0191a', 4, 80, 0.4, 'blood');
+HIT.lunge = HIT.rend = (a, t) => { hitBlood(a, t); FX.spawn(t.x, t.y, '#fff', 3, 100, 0.2, 'spark'); };
+HIT.shield_bash = (a, t) => { for (let i = 0; i < 3; i++) FX.spawn(t.x + (i - 1) * 4, t.y - t.r - 4, '#ffe066', 1, 30, 0.5, 'spark'); S('hit_phys', t.x, t.y + 4, { scale: 0.6, speed: 2 }); };
+HIT.boomerang = (a, t) => FX.spawn(t.x, t.y, '#d8e8ff', 3, 90, 0.2, 'spark');
+HIT.ricochet = (a, t) => FX.spawn(t.x, t.y, '#ffd24a', 4, 110, 0.25, 'spark');
+HIT.seeker = (a, t) => { FX.spawn(t.x, t.y, '#9fe8ff', 4, 100, 0.25, 'spark'); };
+HIT.poison_arrow = (a, t) => FX.spawn(t.x, t.y, '#7bd64a', 5, 60, 0.5, 'blood');
+HIT.net_shot = (a, t) => { S('root', t.x, t.y + t.r * 0.9, { scale: 0.55, speed: 1.2 }); };
+HIT.ice_spikes = HIT.ice_prison = HIT.glacial_aura = (a, t) => FX.spawn(t.x, t.y, '#bfefff', 4, 80, 0.4, 'shard');
+HIT.flame_breath = HIT.fire_orbs = HIT.flame_wall = (a, t) => FX.spawn(t.x, t.y, '#ff8a3d', 2, 60, 0.3, 'ember');
+HIT.thunderstorm = HIT.ball_lightning = HIT.chain_light = (a, t) => FX.spawn(t.x, t.y, '#ffe94d', 3, 90, 0.2, 'spark');
+HIT.mana_siphon = (a, t) => FX.spawn(t.x, t.y, '#b06cff', 3, 60, 0.3, 'spark');
+HIT.stomp = HIT.shockwave = HIT.earthsplit = (a, t) => FX.spawn(t.x, t.y + t.r, '#c9b896', 3, 60, 0.3, 'dust');
+
+/* ================= projectile art ================= */
+const arrow = (c, x, y, an, o) => { c.save(); c.translate(x, y); c.rotate(an); const L = o.len || 11; c.fillStyle = o.shaft || '#6a4a22'; c.fillRect(-L, 0, L, 1); c.fillStyle = o.head || '#e8edf2'; c.fillRect(0, -1, 4, 3); c.fillRect(4, 0, 2, 1); c.fillStyle = o.fl || '#9be07a'; c.fillRect(-L - 1, -1, 3, 1); c.fillRect(-L - 1, 1, 3, 1); c.restore(); };
+const trail = (c, x, y, an, n, col, w, step) => { c.save(); c.globalCompositeOperation = 'lighter'; c.fillStyle = col; for (let i = 1; i < n; i++) { c.globalAlpha = (1 - i / n) * 0.7; dot(c, x - cos(an) * i * (step || 1.5), y - sin(an) * i * (step || 1.5), Math.max(1, w - Math.floor(i / 4))); } c.restore(); };
+PA.seeker = (c, x, y, an, T) => { trail(c, x, y, an, 14, '#7fd8ff', 3); arrow(c, x, y, an, { shaft: '#4a7a9a', head: '#fff', fl: '#7fd8ff' }); c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.5 + 0.3 * sin(T * 30); c.fillStyle = '#9fe8ff'; dot(c, x + cos(an) * 5, y + sin(an) * 5, 4); c.restore(); };
+PA.ricochet = (c, x, y, an, T) => { trail(c, x, y, an, 12, '#ffd24a', 3); arrow(c, x, y, an, { shaft: '#8a6a22', head: '#fff6c0', fl: '#ffd24a' }); c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.6; c.fillStyle = '#fff0a0'; dot(c, x + cos(an) * 5, y + sin(an) * 5, 3); c.restore(); };
+PA.bomb_arrow = (c, x, y, an, T) => { trail(c, x, y, an, 8, '#ff8a3d', 2); arrow(c, x, y, an, { shaft: '#5a3a22', head: '#d8d0b8', fl: '#c0391a', len: 12 }); c.save(); c.translate(x, y); c.rotate(an); c.fillStyle = '#222'; c.beginPath(); c.arc(-4, 0, 3, 0, TAU); c.fill(); c.fillStyle = Math.floor(T * 16) % 2 ? '#ff3a2a' : '#ffd24a'; c.fillRect(-4, -5, 1, 2); c.restore(); };
+PA.poison_arrow = (c, x, y, an, T) => { trail(c, x, y, an, 12, '#7bd64a', 2); arrow(c, x, y, an, { shaft: '#3a5a22', head: '#b6f080', fl: '#7bd64a' }); c.save(); c.fillStyle = '#9be07a'; for (let i = 0; i < 3; i++) { const ph = (T * 3 + i / 3) % 1; c.globalAlpha = 1 - ph; dot(c, x - cos(an) * (3 + i * 3), y - sin(an) * (3 + i * 3) + ph * 6, 2); } c.restore(); };
+PA.net_shot = (c, x, y, an, T) => { c.save(); c.translate(x, y); c.rotate(T * 14); c.fillStyle = '#c9a86a'; c.fillRect(-4, 0, 9, 1); c.fillRect(0, -4, 1, 9); c.fillRect(-3, -3, 1, 1); c.fillRect(3, -3, 1, 1); c.fillRect(-3, 3, 1, 1); c.fillRect(3, 3, 1, 1); c.fillStyle = '#6a4a22'; c.fillRect(-1, -1, 3, 3); c.fillStyle = '#e8d8a8'; c.fillRect(-4, -1, 1, 1); c.fillRect(4, 1, 1, 1); c.restore(); trail(c, x, y, an, 6, '#c9a86a', 2, 2); };
+PA.volley = PA.turret = (c, x, y, an) => { trail(c, x, y, an, 8, '#ffe9a0', 1); arrow(c, x, y, an, { shaft: '#7a5a2a', head: '#e8edf2', fl: '#ffe9a0', len: 10 }); };
+PA.mirror_image = (c, x, y, an, T) => { trail(c, x, y, an, 8, '#b79cff', 3, 1.4); c.save(); c.globalCompositeOperation = 'lighter'; c.fillStyle = '#b79cff'; dot(c, x, y, 7); c.fillStyle = '#e8dcff'; dot(c, x, y, 5); c.fillStyle = '#fff'; dot(c, x, y, 2); c.restore(); };
+const _dpk = FX.drawProjSk; FX.drawProjSk = function (ctx, q, T) { const sk = q.o && q.o.sk, f = sk && PA[sk]; if (f && q.team === 0 && q0()) { f(ctx, R(q.x), R(q.y), q.ang, T); return true; } return _dpk.call(FX, ctx, q, T); };
+const _ex = FX.explode; FX.explode = function (p) { const sk = p.o && p.o.sk; if (sk === 'net_shot') { S('root', p.x, p.y + 10, { scale: sc('slam', p.explode || 20, 46) * 1.1, speed: 1.4 }); shock(p.x, p.y, p.explode || 20, '#c9a86a', { dur: 0.4 }); return; } return _ex.call(FX, p); };
+
+/* ================= wiring ================= */
+const _cast = FX.cast; FX.cast = function (a, id, q, ang, info) {
+  const f = SK2[id]; if (!f || !a) return _cast.call(FX, a, id, q, ang, info); if (!q0()) return;
+  try { f(a, q, ang, info || {}); } catch (er) { if (SB.dbgFx) console.error('SK2.' + id, er); }
+};
+const _sh = FX.skillHit; FX.skillHit = function (att, tgt, ele, crit, sk) { _sh.call(FX, att, tgt, ele, crit, sk); if (!q0() || !att || !sk) return; const f = HIT[sk]; if (f) try { f(att, tgt); } catch (er) { /* visual */ } };
+const _up = FX.update; FX.update = function (dt) { _up.call(FX, dt); TT += dt; if (!q0()) return; const s = G.sk; if (!s || s.map !== G.map) return;
+  for (const w of s.waves) { if (w.k === 'wave') { if (rnd() < 0.5) FX.spawn(w.x - cos(w.ang) * 4 + (rnd() - 0.5) * w.w, w.y + (rnd() - 0.5) * w.w, '#c9b896', 1, 30, 0.4, 'dust'); } else if (rnd() < 0.5) FX.spawn(w.x, w.y, '#9fe8ff', 1, 30, 0.4, 'spark'); }
+  for (const m of s.mins) if (m.type === 'wolf' && m.moving > 0 && rnd() < 0.2) FX.spawn(m.x, m.y + 4, '#cfe8ff', 1, 20, 0.3, 'spark'); };
+const _rs = FX.reset; FX.reset = function () { _rs.call(FX); if (C.skReset) try { C.skReset(); } catch (er) { /* */ } clearOv(); };
+FX.V = Object.assign(FX.V || {}, V); FX._sk2 = { SK2, V, PA, HIT, flash, dsheet };
+})();

@@ -405,6 +405,7 @@ function scoreTgt(e) {
 function chooseTarget(list) { let best = null, bs = 1e9; for (const e of list) { const s = scoreTgt(e); if (s < bs) { bs = s; best = e; } } return best; }
 
 const intent = () => ({ mx: 0, my: 0, attack: false, skill: null, dodge: false, potion: null, interact: false, town: false, aim: null, mode: 'idle', sp: 1 });
+function cancelIn(p) { const a = p.act; if (!a) return 0; if (a.type === 'dodge') return 99; if (a.type === 'attack') return Math.max(0, (a.hit ? 0 : a.hitAt - a.t)); if (a.type === 'skill') return Math.max(0, (a.hit ? 0 : a.at - a.t)); return 0.2; }
 function think(dt) {
   const p = G.p, c = G.c, a = AS(), I = intent(); const wt = weapon(), ranged = !!wt.proj;
   const foesAll = []; for (const e of G.ents) if (isFoe(e)) foesAll.push(e);
@@ -412,17 +413,17 @@ function think(dt) {
   // ---- bookkeeping
   if (!anchor) anchor = { x: p.x, y: p.y };
   for (const [k, v] of brain.tgtBL) if (v < G.time) brain.tgtBL.delete(k); for (const [k, v] of brain.lootBL) if (v < G.time) brain.lootBL.delete(k);
-  const challenge = !!(G.run && G.run.challenge);
+  const challenge = !!(G.run && G.run.challenge); const tgt0 = lockValid() ? lock : (autoTgt && !autoTgt.dead ? autoTgt : null);
   // ---- survival: potions / scroll
   if (p.potCd <= 0 && !challenge) {
     let want = null;
-    if (p.hp < p.maxHp * a.hpPot / 100 + (a.mode === 'def' ? p.maxHp * 0.05 : 0)) want = pickPotion('heal');
+    if (p.hp < p.maxHp * (a.hpPot + (a.mode === 'def' ? 5 : 0) + (tgt0 && tgt0.kind === 'boss' ? 15 : 0)) / 100) want = pickPotion('heal');
     else if (p.mp < p.st.maxMp * a.mpPot / 100) want = pickPotion('mana');
     if (want) I.potion = want;
   }
   if (a.recall && p.hp < p.maxHp * 0.22 && !G.recall && G.map.id !== 'town' && SB.countOf(c, 'cons', 'scroll') > 0 && !pickPotion('heal') && !safeZone()) I.town = true;
   // ---- danger
-  let teles = [], pthr = null, esc = null, inZone = null, minT = 9;
+  let teles = [], pthr = null, esc = null, inZone = null, minT = 9, holdOff = false;
   if (a.dodge) {
     teles = activeTeles(0.75); pthr = projThreat(0.5);
     for (const tl of teles) if (zoneHit(tl, p.x, p.y, p.r + 0.5)) { const w = teleWeight(tl); if (w >= 1 || tl.t < 0.3) { if (!inZone || tl.t < minT) { inZone = tl; minT = tl.t; } } }
@@ -443,8 +444,10 @@ function think(dt) {
     const dir = escapeDir(len, teles, 0.9, tpos && !ranged ? tpos : null, pthr);
     const threatened = (inZone && minT < 0.55) || (pthr && pthr.eta < 0.45);
     if (dir && threatened) { I.mx = dir.x; I.my = dir.y; I.mode = 'dodge'; }
-    const imminent = (inZone && minT <= 0.15 + dt) || (pthr && pthr.eta <= 0.12 + dt);
-    if (imminent && p.dodgeCd <= 0 && dir) { I.dodge = true; I.mx = dir.x; I.my = dir.y; I.mode = 'dodge'; }
+    const ci = cancelIn(p);
+    const imminent = (inZone && minT <= 0.15 + dt + ci) || (pthr && pthr.eta <= 0.12 + dt + ci);
+    if (imminent && p.dodgeCd <= 0 && dir && ci < 90) { I.dodge = true; I.mx = dir.x; I.my = dir.y; I.mode = 'dodge'; }
+    if (p.dodgeCd <= 0 && ((inZone && minT < 0.5) || (pthr && pthr.eta < 0.42))) holdOff = true; // keep the action slot free so the dodge can fire on time
   }
   if (tgt && !hz) {
     const d = dist(tgt, p);
@@ -470,12 +473,13 @@ function think(dt) {
       if (d <= hi && los && !(kite && thr.some(e => dist(e, p) < 30))) I.attack = true;
     }
     // skills
-    if (!I.dodge) {
+    if (!I.dodge && !holdOff) {
       const ps = pickSkill(tgt, foes, {});
       if (ps && G.time - brain.castPress > 0.14) { I.skill = ps; if (ps.ground || ps.kind === 'proj' || ps.kind === 'chain') I.aim = ps.aim; I.attack = false; if (ps.score >= 28 && I.mode === 'idle') I.mode = 'fight'; }
     }
     anchor = a.mode === 'aggr' ? { x: p.x, y: p.y } : anchor;
   } else if (!hz && I.mode !== 'dodge') idleBrain(I, dt, foesAll);
+  if (holdOff && !I.dodge) I.attack = false;
   // pending ground-skill aim sticks until the cast really started
   if (brain.pend && G.time < brain.pend.until) { I.aim = brain.pend.aim; I.attack = false; }
   // low hp flee (no potion, no heal skill): kite away from foes while recall is going / try to survive

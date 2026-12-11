@@ -313,12 +313,12 @@ const thName = th => { const t = THI(th); return t && t.name ? N(t.name) : th; }
 panels.worldmap = function () {
   const c = C0(), cur = G.zone, sel = (UI.st.wm && D.ZONES[UI.st.wm]) ? UI.st.wm : (D.ZONES[cur] && D.ZONES[cur].grid ? cur : 'town');
   const ids = Object.keys(D.ZONES).filter(id => D.ZONES[id].grid), vis = id => !!c.codex.zone[id] || id === cur;
-  const CX = 100, CY = 78, ox = 4.5 * CX, oy = 3.6 * CY, pos = id => { const g = D.ZONES[id].grid; return [ox + g[0] * CX, oy + g[1] * CY]; };
-  let svg = `<svg viewBox="0 0 ${9 * CX} ${7.2 * CY}" class="wmap" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:auto;background:#0d0a07;border:1px solid #3a2e22">`;
+  const CX = 100, CY = 82, ox = 4.5 * CX, oy = 3.6 * CY, pos = id => { const g = D.ZONES[id].grid; return [ox + g[0] * CX, oy + g[1] * CY]; };
+  let svg = `<svg viewBox="0 0 ${9 * CX} ${7.3 * CY}" class="wmap" xmlns="http://www.w3.org/2000/svg" style="width:100%;max-height:52vh;background:#0d0a07;border:1px solid #3a2e22">`;
   const drawn = {};
   for (const id of ids) for (const l of D.ZONES[id].links || []) { const k = [id, l.to].sort().join('|'); if (drawn[k] || !D.ZONES[l.to] || !D.ZONES[l.to].grid) continue; drawn[k] = 1; const a = pos(id), b = pos(l.to), both = vis(id) && vis(l.to); svg += `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="${both ? '#c9a45c' : '#4a3d2c'}" stroke-width="${both ? 3 : 2}" ${both ? '' : 'stroke-dasharray="4 4"'}/>`; }
   for (const id of ids) {
-    const Z = D.ZONES[id], [x, y] = pos(id), v = vis(id), locked = Z.req && c.lv > 0 && c.lv < Z.req, isCur = id === cur, isSel = id === sel, r = id === 'town' ? 19 : 14;
+    const Z = D.ZONES[id], [x, y] = pos(id), v = vis(id), locked = Z.req && c.lv > 0 && c.lv < Z.req, isCur = id === cur, isSel = id === sel, r = id === 'town' ? 21 : 16;
     const fill = v ? thCol(Z.theme || 'town') : '#2a2218', stroke = isCur ? '#fff' : isSel ? '#ffd23f' : v ? thAcc(Z.theme || 'town') : '#4a3d2c';
     svg += `<g ${v ? `data-a="wmsel" data-z="${id}" style="cursor:pointer"` : ''}>`;
     if (isCur) svg += `<circle cx="${x}" cy="${y}" r="${r + 6}" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="3 3"><animate attributeName="r" values="${r + 4};${r + 9};${r + 4}" dur="1.6s" repeatCount="indefinite"/></circle>`;
@@ -327,8 +327,8 @@ panels.worldmap = function () {
     else if (!v) svg += `<text x="${x}" y="${y + 5}" text-anchor="middle" font-size="14" fill="#8a7a62">?</text>`;
     if (locked) svg += `<text x="${x}" y="${y + 5}" text-anchor="middle" font-size="13" fill="#ff7a7a">&#128274;</text>`;
     if (Z.inst && Z.inst.length) svg += `<path d="M${x + r - 2} ${y - r - 6}l6 6-6 6-6-6z" fill="#ff9d2e" stroke="#000" stroke-width="1"/>`;
-    svg += `<text x="${x}" y="${y + r + 12}" text-anchor="middle" font-size="11" fill="${v ? '#f1e6cf' : '#7a6e5c'}" stroke="#000" stroke-width="2.5" paint-order="stroke">${v ? E(N(Z.name)) : '???'}</text>`;
-    if (Z.lv) svg += `<text x="${x}" y="${y + r + 23}" text-anchor="middle" font-size="9.5" fill="${locked ? '#ff7a7a' : '#a89a80'}" stroke="#000" stroke-width="2" paint-order="stroke">Lv ${Z.lv[0]}-${Z.lv[1]}</text>`;
+    svg += `<text x="${x}" y="${y + r + 14}" text-anchor="middle" font-size="13" fill="${v ? '#f1e6cf' : '#7a6e5c'}" stroke="#000" stroke-width="2.5" paint-order="stroke">${v ? E(N(Z.name)) : '???'}</text>`;
+    if (Z.lv) svg += `<text x="${x}" y="${y + r + 27}" text-anchor="middle" font-size="11" fill="${locked ? '#ff7a7a' : '#a89a80'}" stroke="#000" stroke-width="2" paint-order="stroke">Lv ${Z.lv[0]}-${Z.lv[1]}</text>`;
     svg += `</g>`;
   }
   svg += `</svg>`;

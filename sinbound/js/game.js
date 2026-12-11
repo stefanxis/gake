@@ -668,6 +668,7 @@ function render() {
     else st_t = T + (e.ph || 0);
     if (e.kind === 'dummy') { st = e.flash > 0 ? 'hurt' : 'idle'; st_t = e.flash > 0 ? 0 : T; }
     if (e.iframes > 0 && e.kind === 'player') ctx.globalAlpha = 0.55 + 0.2 * Math.sin(T * 40);
+    if (e.sk && e.sk.stealth && !dead) ctx.globalAlpha = Math.min(ctx.globalAlpha, 0.38);
     if (dead && e.fade < 0.3) ctx.globalAlpha = Math.max(0, e.fade / 0.3);
     if (e.kind === 'player' && st === 'dodge' && Math.floor(T * 60) % 3 === 0) FX.addGhost(key, st, st_t, e.x, e.y + foot, flip, null);
     const sy = Math.round(e.y + foot);

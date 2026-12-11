@@ -434,7 +434,8 @@ function decoSet(T, theme) {
   if (theme === 'town') { const okk = a => a.filter(k => T.obj(k)), tr = okk(['town_tree_oak', 'town_tree_birch', 'town_tree_cypress', 'town_tree_round', 'town_tree_oak']); if (tr.length) return { solid: tr, med: [], open: [], small: okk(['town_flowerbed_red', 'town_flowerbed_yellow', 'town_flowerbed_blue', 'town_flowers_town']), wall: [] }; }
   const d = T.deco && T.deco[theme], g = FB[GROUP[theme] || 'nature'], ok = a => (a || []).filter(k => T.obj(k));
   const pick = (a, b) => { const r = ok(a); return r.length ? r : ok(b); };
-  return { solid: pick(d && d.solid, g.solid), med: pick(d && d.med, g.med), open: pick(d && d.open, g.open), small: pick(d && d.small, g.small), wall: pick(d && d.wall, ['torch_wall']) };
+  const SPEC = /lighthouse|windmill|crypt|piano|clock|armor|mesa|tower|obelisk|statue/, wsol = a => { const g1 = a.filter(k => !SPEC.test(k)), g2 = a.filter(k => SPEC.test(k)); if (!g1.length) return a; let o = []; for (let i = 0; i < 6; i++) o = o.concat(g1); return o.concat(g2); };
+  return { solid: wsol(pick(d && d.solid, g.solid)), med: pick(d && d.med, g.med), open: pick(d && d.open, g.open), small: pick(d && d.small, g.small), wall: pick(d && d.wall, ['torch_wall']) };
 }
 function bakeArt(m, T) {
   const th = T.themes.includes(m.theme) ? m.theme : ((D.THEME_FALLBACK && D.THEME_FALLBACK[m.theme]) || 'ash'), W = m.w, H = m.h, mode = m.mode || 'wall', town = mode === 'town';
