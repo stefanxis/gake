@@ -552,6 +552,13 @@ function applyIntent(I, int, dt) {
   // stuck detector: we want to move but the position does not change
   const want = Math.hypot(mx, my) > 0.1 && int.mode !== 'wait';
   if (jig(mx, my, want, dt)) { const j = brain.jig; mx = j.x; my = j.y; }
+  { // never walk onto hazard tiles voluntarily: slide along the edge, or stop (unless already standing on one)
+    const l0 = Math.hypot(mx, my), m = G.map;
+    if (l0 > 0.05 && m && SB.tileAt(m, p.x, p.y) !== 2) {
+      const ux = mx / l0, uy = my / l0, haz = (dx, dy) => SB.tileAt(m, p.x + dx * 8, p.y + dy * 8) === 2;
+      if (haz(ux, uy)) { if (!haz(ux, 0) && Math.abs(ux) > 0.2) { mx = ux; my = 0; } else if (!haz(0, uy) && Math.abs(uy) > 0.2) { mx = 0; my = uy; } else { mx = 0; my = 0; } }
+    }
+  }
   const l = Math.hypot(mx, my);
   if (l > 0.05) { const ux = mx / l, uy = my / l, th = 0.38; if (ux > th) pad.right = true; if (ux < -th) pad.left = true; if (uy > th) pad.down = true; if (uy < -th) pad.up = true; }
   const upd = G.hitstop <= 0;
