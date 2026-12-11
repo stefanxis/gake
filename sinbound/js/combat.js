@@ -588,7 +588,7 @@ X.detonate = (a, id, q, o, ang, tx, ty) => {
 };
 X.swarm = (a, id, q, o, ang, tx, ty) => {
   const g = ground(a, ang, tx, ty, q.rng), n = q.n; V('ult', a, id, q); SB.FX.cast(a, id, q, ang, { gx: g.x, gy: g.y });
-  for (let i = 0; i < n; i++) at(0.5 + i * q.span / n, a, () => { const an = Math.random() * TAU, d = Math.sqrt(Math.random()) * q.area; let px = g.x + cos(an) * d, py = g.y + sin(an) * d; if (!free(px, py)) { px = g.x; py = g.y; } C.tele(a, 'circle', px, py, q.r, q.delay, O(o, { sk: 'meteor_swarm_hit' }), { col: '#ff8a3d' }); V('meteorFall', a, px, py, q.r, q.delay); });
+  for (let i = 0; i < n; i++) at(0.5 + i * q.span / n, a, () => { const an = Math.random() * TAU, d = Math.sqrt(Math.random()) * q.area; let px = g.x + cos(an) * d, py = g.y + sin(an) * d; const near = G.ents.filter(e => !e.dead && e.team !== a.team && !e.nohit && Math.hypot(e.x - g.x, e.y - g.y) < q.area + 20); if (near.length && Math.random() < 0.65) { const e = near[(Math.random() * near.length) | 0]; px = e.x + (Math.random() - 0.5) * 12; py = e.y + (Math.random() - 0.5) * 12; } if (!free(px, py)) { px = g.x; py = g.y; } C.tele(a, 'circle', px, py, q.r, q.delay, O(o, { sk: 'meteor_swarm_hit' }), { col: '#ff8a3d' }); V('meteorFall', a, px, py, q.r, q.delay); });
 };
 X.spikes = (a, id, q, o, ang) => {
   const n = q.n; for (let i = 0; i < n; i++) { const d = 14 + i * q.sp, x = a.x + cos(ang) * d, y = a.y + sin(ang) * d; at(0.05 + i * q.gap, a, () => { if (!free(x, y)) return; for (const e of foesNear(a, x, y, 13)) C.hit(a, e, O(o, { from: a, kb: q.kb })); V('spike', x, y, i, ang); }); }

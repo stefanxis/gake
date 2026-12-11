@@ -24,7 +24,7 @@ def('boomerang', 'swordsman', 'a', 'r8', 17, 5, 'boomerang', { range: 120, speed
 def('riposte', 'swordsman', 'a', 'r7', 20, 3, 'counter', { dur: 1.4, r: 46, arc: 140, mul: 3.4, cd: 14, mp: 14, kb: 60, stag: 1, cast: 0.1, mod: { dur: 1.5 } });
 def('flurry', 'swordsman', 'a', 'r9', 23, 3, 'flurry', { hits: 5, gap: 0.1, rng: 150, mul: 1.0, cd: 15, mp: 24, cast: 0.1, mod: { hits: 2 } });
 def('frenzy', 'swordsman', 'a', 'r10', 26, 3, 'buff', { buff: { aspd: 35, leech: 8, allDmg: 12 }, dur: 10, hpCost: 0.1, cd: 30, mp: 12, cast: 0.15, mod: { dur: 1.4 } });
-def('ten_thousand_cuts', 'swordsman', 'a', 'ult', 30, 3, 'bladedance', { hits: 12, gap: 0.18, rng: 170, mul: 1.5, fr: 74, fmul: 6, cd: 90, mp: 70, cast: 0.3, ult: true, mod: { hits: 4 } });
+def('ten_thousand_cuts', 'swordsman', 'a', 'ult', 30, 3, 'bladedance', { hits: 12, gap: 0.18, rng: 170, mul: 4, fr: 74, fmul: 16, cd: 90, mp: 70, cast: 0.3, ult: true, mod: { hits: 4 } });
 
 /* ======================= SWORDSMAN : Bulwark (b) ======================= */
 def('shield_bash', 'swordsman', 'b', 'r1', 2, 5, 'arc', { r: 28, arc: 80, mul: 1.6, cd: 6, mp: 8, kb: 45, stun: 1.2, cast: 0.18, mod: { r: 1.25 } });
@@ -37,7 +37,7 @@ def('shockwave', 'swordsman', 'b', 'r6', 13, 5, 'wave', { len: 150, speed: 190, 
 def('thorns', 'swordsman', 'b', 'r7', 16, 3, 'thorns', { dur: 8, refl: 0.6, cd: 22, mp: 16, cast: 0.12, mod: { dur: 1.4 } });
 def('war_banner', 'swordsman', 'b', 'r10', 19, 3, 'banner', { r: 64, dur: 10, buff: { def: 14, allDmg: 12 }, cd: 32, mp: 22, cast: 0.2, mod: { r: 1.3, dur: 1.3 } });
 def('stomp', 'swordsman', 'b', 'r9', 22, 5, 'rings', { radii: [28, 48, 68], r: 68, rs: 1, gap: 0.18, mul: 1.3, cd: 14, mp: 22, stag: 1, kb: 40, cast: 0.25, mod: { rs: 1.2 } });
-def('avatar_of_war', 'swordsman', 'b', 'ult', 24, 3, 'avatar', { dur: 14, buff: { def: 30, allDmg: 30, aspd: 15, move: 10 }, pulse: 1.4, r: 66, mul: 2.4, nr: 84, nmul: 4.5, cd: 100, mp: 60, cast: 0.35, ult: true, mod: { dur: 1.3 } });
+def('avatar_of_war', 'swordsman', 'b', 'ult', 24, 3, 'avatar', { dur: 14, buff: { def: 30, allDmg: 30, aspd: 15, move: 10 }, pulse: 1.4, r: 66, mul: 5, nr: 84, nmul: 10, cd: 100, mp: 60, cast: 0.35, ult: true, mod: { dur: 1.3 } });
 
 /* ======================= ARCHER : Marksman (a) ======================= */
 def('power_shot', 'archer', 'a', 'r1', 1, 5, 'proj', { speed: 260, n: 1, pierce: 3, mul: 2.4, cd: 3.5, mp: 8, cast: 0.2, mod: { pierce: 3 } });
@@ -50,7 +50,7 @@ def('hunters_mark', 'archer', 'a', 'r6', 14, 3, 'mark', { rng: 190, dur: 8, amp:
 def('bomb_arrow', 'archer', 'a', 'r9', 17, 5, 'proj', { speed: 230, n: 1, pierce: 0, stick: 1.3, explode: 36, mul: 4.2, cd: 10, mp: 18, cast: 0.2, mod: { explode: 1.3 } });
 def('snipe', 'archer', 'a', 'r7', 20, 5, 'snipe', { len: 300, w: 5, pierce: 2, mul: 5.6, cd: 12, mp: 24, cast: 0.5, mod: { pierce: 1 } });
 def('steady_aim', 'archer', 'a', 'r10', 23, 3, 'buff', { buff: { crit: 20, critDmg: 35 }, dur: 10, cd: 30, mp: 16, cast: 0.15, mod: { dur: 1.4 } });
-def('sunpiercer', 'archer', 'a', 'ult', 30, 3, 'sunpiercer', { len: 380, w: 16, mul: 10, er: 48, emul: 5, cd: 100, mp: 72, cast: 0.85, ult: true, mod: { len: 1.15 } });
+def('sunpiercer', 'archer', 'a', 'ult', 30, 3, 'sunpiercer', { len: 380, w: 16, mul: 28, er: 48, emul: 12, cd: 100, mp: 72, cast: 0.85, ult: true, mod: { len: 1.15 } });
 
 /* ======================= ARCHER : Wildhunter (b) ======================= */
 def('poison_arrow', 'archer', 'b', 'r1', 2, 5, 'proj', { speed: 240, n: 1, pierce: 0, mul: 1.5, ele: 'poison', status: 'poison', cloud: 26, clouddur: 3, cd: 5, mp: 9, cast: 0.2, mod: { cloud: 1.3 } });
@@ -63,7 +63,7 @@ def('fire_trap', 'archer', 'b', 'r6', 14, 5, 'trap', { fx: 'fire', rng: 90, tr: 
 def('decoy', 'archer', 'b', 'r9', 17, 3, 'summon', { type: 'decoy', dur: 6, taunt: 130, er: 40, mul: 3.5, cd: 22, mp: 16, cast: 0.2, mod: { dur: 1.4 } });
 def('turret', 'archer', 'b', 'r10', 20, 3, 'summon', { type: 'turret', dur: 14, rate: 0.9, range: 150, mul: 1.1, cd: 30, mp: 24, cast: 0.3, mod: { dur: 1.3 } });
 def('freeze_trap', 'archer', 'b', 'r7', 23, 5, 'trap', { fx: 'freeze', rng: 90, tr: 15, life: 25, r: 40, mul: 2.2, ele: 'ice', status: 'freeze', cd: 14, mp: 16, cast: 0.2, mod: { r: 1.3 } });
-def('spirit_stampede', 'archer', 'b', 'ult', 24, 3, 'stampede', { n: 5, speed: 200, len: 250, w: 16, mul: 4.2, kb: 40, cd: 90, mp: 60, cast: 0.4, ult: true, mod: { n: 2 } });
+def('spirit_stampede', 'archer', 'b', 'ult', 24, 3, 'stampede', { n: 5, speed: 200, len: 250, w: 16, mul: 9, kb: 40, cd: 90, mp: 60, cast: 0.4, ult: true, mod: { n: 2 } });
 
 /* ======================= MAGE : Pyroclast (a) ======================= */
 def('fireball', 'mage', 'a', 'r1', 1, 5, 'proj', { speed: 150, n: 1, pierce: 0, explode: 26, mul: 2.4, ele: 'fire', mag: true, status: 'burn', cd: 2.5, mp: 10, cast: 0.25, mod: { explode: 1.4 } });
@@ -76,7 +76,7 @@ def('ball_lightning', 'mage', 'a', 'r6', 14, 5, 'ball', { speed: 55, life: 5, ti
 def('searing_ray', 'mage', 'a', 'r7', 16, 5, 'beam', { len: 150, dur: 1.6, tick: 0.2, mul: 0.75, ele: 'fire', mag: true, status: 'burn', sc: 0.3, cd: 12, mp: 20, cast: 0.2, mod: { len: 1.25, dur: 1.3 } });
 def('thunderstorm', 'mage', 'a', 'r9', 19, 5, 'storm', { rng: 120, r: 70, dur: 6, tick: 0.4, mul: 1.0, ele: 'lightning', mag: true, status: 'shock', sc: 0.3, cd: 26, mp: 36, cast: 0.3, mod: { r: 1.25, dur: 1.3 } });
 def('detonate', 'mage', 'a', 'r10', 22, 5, 'detonate', { rng: 120, r: 76, mul: 1.2, per: 1.0, ele: 'fire', mag: true, cd: 14, mp: 20, cast: 0.25, mod: { r: 1.25 } });
-def('meteor_swarm', 'mage', 'a', 'ult', 30, 3, 'swarm', { rng: 120, n: 9, span: 4, r: 30, area: 120, delay: 0.9, mul: 3.4, ele: 'fire', mag: true, status: 'burn', cd: 110, mp: 80, cast: 0.5, ult: true, mod: { n: 3 } });
+def('meteor_swarm', 'mage', 'a', 'ult', 30, 3, 'swarm', { rng: 120, n: 9, span: 4, r: 30, area: 120, delay: 0.9, mul: 6, ele: 'fire', mag: true, status: 'burn', cd: 110, mp: 80, cast: 0.5, ult: true, mod: { n: 3 } });
 
 /* ======================= MAGE : Frost & Arcane (b) ======================= */
 def('ice_spikes', 'mage', 'b', 'r1', 2, 5, 'spikes', { n: 5, sp: 17, gap: 0.09, mul: 1.5, ele: 'ice', mag: true, status: 'freeze', sc: 0.25, kb: 25, cd: 6, mp: 11, cast: 0.2, mod: { n: 2 } });
@@ -89,7 +89,7 @@ def('ice_prison', 'mage', 'b', 'r7', 14, 5, 'prison', { rng: 150, area: 100, n: 
 def('mirror_image', 'mage', 'b', 'r10', 17, 3, 'summon', { type: 'clone', n: 2, dur: 10, rate: 1.2, mul: 0.9, ele: 'light', mag: true, cd: 40, mp: 30, cast: 0.25, mod: { n: 1 } });
 def('chrono_field', 'mage', 'b', 'r6', 20, 5, 'field', { rng: 110, r: 70, dur: 6, slow: 0.65, tick: 0.5, mul: 0.3, ele: 'light', mag: true, cd: 28, mp: 30, cast: 0.25, mod: { r: 1.25, dur: 1.3 } });
 def('glacial_aura', 'mage', 'b', 'r9', 23, 3, 'aura', { r: 46, dur: 10, tick: 0.5, mul: 0.5, slow: 0.4, ele: 'ice', mag: true, status: 'freeze', sc: 0.1, cd: 26, mp: 22, cast: 0.2, mod: { r: 1.25, dur: 1.3 } });
-def('absolute_zero', 'mage', 'b', 'ult', 24, 3, 'abszero', { r: 130, pulses: 3, gap: 0.5, mul: 2.2, fmul: 5, ele: 'ice', mag: true, cd: 100, mp: 70, cast: 0.6, ult: true, mod: { r: 1.15 } });
+def('absolute_zero', 'mage', 'b', 'ult', 24, 3, 'abszero', { r: 130, pulses: 3, gap: 0.5, mul: 4, fmul: 12, ele: 'ice', mag: true, cd: 100, mp: 70, cast: 0.6, ult: true, mod: { r: 1.15 } });
 
 /* ---- old-save compat: the 12 original ids kept; their level gates / tree position are new. ---- */
 
