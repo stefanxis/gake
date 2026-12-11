@@ -36,7 +36,7 @@ def('warcry', 'swordsman', 'b', 'r8', 10, 5, 'buff', { buff: { aspd: 30, allDmg:
 def('shockwave', 'swordsman', 'b', 'r6', 13, 5, 'wave', { len: 150, speed: 190, w: 20, mul: 2.3, kb: 70, stag: 1, cd: 9, mp: 16, cast: 0.22, mod: { len: 1.3 } });
 def('thorns', 'swordsman', 'b', 'r7', 16, 3, 'thorns', { dur: 8, refl: 0.6, cd: 22, mp: 16, cast: 0.12, mod: { dur: 1.4 } });
 def('war_banner', 'swordsman', 'b', 'r10', 19, 3, 'banner', { r: 64, dur: 10, buff: { def: 14, allDmg: 12 }, cd: 32, mp: 22, cast: 0.2, mod: { r: 1.3, dur: 1.3 } });
-def('stomp', 'swordsman', 'b', 'r9', 22, 5, 'rings', { radii: [28, 48, 68], gap: 0.18, mul: 1.3, cd: 14, mp: 22, stag: 1, kb: 40, cast: 0.25, mod: { r: 1.2 } });
+def('stomp', 'swordsman', 'b', 'r9', 22, 5, 'rings', { radii: [28, 48, 68], r: 68, rs: 1, gap: 0.18, mul: 1.3, cd: 14, mp: 22, stag: 1, kb: 40, cast: 0.25, mod: { rs: 1.2 } });
 def('avatar_of_war', 'swordsman', 'b', 'ult', 24, 3, 'avatar', { dur: 14, buff: { def: 30, allDmg: 30, aspd: 15, move: 10 }, pulse: 1.4, r: 66, mul: 2.4, nr: 84, nmul: 4.5, cd: 100, mp: 60, cast: 0.35, ult: true, mod: { dur: 1.3 } });
 
 /* ======================= ARCHER : Marksman (a) ======================= */

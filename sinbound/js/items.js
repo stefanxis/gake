@@ -147,7 +147,7 @@ SB.addXp = function (c, amount) { // returns number of level-ups
   }
   c.xp += amount;
   while (c.lv < D.MAX_LV && c.xp >= SB.expNeed(c.lv)) {
-    c.xp -= SB.expNeed(c.lv); c.lv++; c.ap += 4; c.sp += 1; ups++;
+    c.xp -= SB.expNeed(c.lv); c.lv++; c.ap += 4; c.sp += (D.SP_PER_LV || 1); ups++;
     const g = D.CLASSES[c.cls].grow; for (const k in g) c.attr[k] += g[k]; // auto growth
     for (const k in c.attr) c.attr[k] = Math.round(c.attr[k] * 10) / 10;
     c.stats.maxLv = Math.max(c.stats.maxLv || 1, c.lv);
@@ -216,7 +216,7 @@ SB.botChar = function (lv, cls, tier) {
   c.equip = {}; c.equip.weapon = SB.genItem(lv, { rar, slot: 'weapon', wtype: wt });
   for (const s of ARMOR) c.equip[s] = SB.genItem(lv, { rar: Math.max(1, rar - 1), slot: s });
   c.skillLv = {}; c.hotbar = [];
-  for (const s of D.CLASSES[cls].skills) if (D.SKILLS[s].lv <= lv) c.skillLv[s] = 1 + (tier);
+  for (const s of (D.CLASSES[cls].botSkills || D.CLASSES[cls].skills)) if (D.SKILLS[s].lv <= lv) c.skillLv[s] = Math.min(D.SKILLS[s].max || 5, 1 + (tier));
   c.skillLv[D.SINS[sin].skill] = 1 + tier;
   return c;
 };

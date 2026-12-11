@@ -853,7 +853,7 @@ function mkBuilding(key, wt, ht, col) {
   P.hl(inset, tm, W - 2 * inset, mix(RP(rc)[4], '#fff', .3));
   P.hl(1, rh, W - 2, '#0e0a10'); for (let x = 3; x < W - 3; x++) { P.px(x, rh + 1, '#241a1a'); if (x & 1) P.px(x, rh + 2, '#3a2c2a'); }
   // eaves lip over walls
-  const dw = 12, dh = 18, dy = Hh - 3;
+  const dw = 14, dh = Math.min(24, Hh - 3 - rh - 8), dy = Hh - 3;
   // windows
   const wy = rh + 5, wn = [[12, 'l'], [W - 12 - 9, 'r']];
   const winGlow = key === 'merc' ? '#fff0a0' : '#ffe080';

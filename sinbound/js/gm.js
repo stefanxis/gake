@@ -152,7 +152,8 @@ function closeChat() {
 }
 GM.openChat = openChat; GM.closeChat = closeChat;
 const isSlash = e => e.code === 'Slash' || e.code === 'NumpadDivide' || e.key === '/';
-const typingIn = () => { const a = document.activeElement; const t = a && a.tagName; return t === 'INPUT' || t === 'TEXTAREA' || t === 'SELECT'; };
+const typingIn = () => { const a = document.activeElement; const t = a && a.tagName; return (t === 'INPUT' || t === 'TEXTAREA' || t === 'SELECT') && a.getClientRects().length > 0; };
+const blurMenu = () => { const a = document.activeElement; if (a && a !== document.body && a.closest && a.closest('#gmmenu') && a.blur) a.blur(); };
 window.addEventListener('keydown', e => {
   if (GM.chatOpen) { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeChat(); } return; }
   if (G.state !== 'play') return;
@@ -554,8 +555,8 @@ function buildMenu() {
   menu = document.createElement('div'); menu.id = 'gmmenu';
   menu.innerHTML = `<div class="gmhd"><img class="cr" src="${art('crown')}" alt=""><span class="ttl">${E(T('gm_title'))}</span><span class="chips" id="gmchips"></span><label title="${E(T('gm_pause_tip'))}"><input type="checkbox" data-g="pause" id="gmpause"> ${E(T('gm_pause'))}</label><button data-g="collapse" title="${E(T('gm_collapse'))}">&#8211;</button><button data-g="close" title="${E(T('gm_close'))}">&#10005;</button></div><div class="gmmain"><div class="gmtabs" id="gmtabs"></div><div class="gmbody" id="gmbody"></div></div>`;
   document.body.appendChild(menu); bindTips();
-  menu.addEventListener('click', e => { const el = e.target.closest('[data-g]'); if (!el || el.tagName === 'INPUT') return; const f = A[el.dataset.g]; if (f) { try { f(el.dataset, e, el); } catch (er) { console.error(er); bad('GM error: ' + er.message); } } });
-  menu.addEventListener('change', e => { const el = e.target; if (el.dataset.g === 'pause') { GM.pauseOpen = el.checked; return; } onField(el); if (el.dataset.ga && A[el.dataset.ga]) A[el.dataset.ga](el.dataset, e, el); });
+  menu.addEventListener('click', e => { const el = e.target.closest('[data-g]'); if (!el || el.tagName === 'INPUT') return; const f = A[el.dataset.g]; if (f) { try { f(el.dataset, e, el); } catch (er) { console.error(er); bad('GM error: ' + er.message); } } if (e.target.tagName === 'BUTTON') e.target.blur(); });
+  menu.addEventListener('change', e => { const el = e.target; if (el.dataset.g === 'pause') { GM.pauseOpen = el.checked; el.blur(); return; } onField(el); if (el.dataset.ga && A[el.dataset.ga]) A[el.dataset.ga](el.dataset, e, el); });
   menu.addEventListener('input', e => { const el = e.target; if (el.type !== 'checkbox' && el.tagName !== 'SELECT') onField(el); });
   menu.addEventListener('keydown', e => e.stopPropagation()); // typing inside the menu never reaches the game
 }
@@ -566,7 +567,7 @@ function onField(el) {
 GM.openMenu = function () {
   if (!G.c || G.state !== 'play') return; if (!menu) buildMenu(); GM.open = true; GM.min = false; menu.classList.add('on'); menu.classList.remove('col'); menu.style.display = ''; clearKeys(); paintBadge(); renderAll();
 };
-GM.closeMenu = function () { GM.open = false; GM.min = false; GM.picking = null; if (menu) menu.classList.remove('on'); if (tipEl) tipEl.style.display = 'none'; clearKeys(); };
+GM.closeMenu = function () { blurMenu(); GM.open = false; GM.min = false; GM.picking = null; if (menu) menu.classList.remove('on'); if (tipEl) tipEl.style.display = 'none'; clearKeys(); };
 function renderAll() { renderTabs(); GM.refreshHeader(); renderTab(); $('gmpause').checked = GM.pauseOpen; }
 function renderTabs() {
   $('gmtabs').innerHTML = TABS.map(t => `<div class="gmtab ${GM.tab === t.id ? 'on' : ''}" data-g="tab" data-id="${t.id}" data-tip="tab" data-tt="${t.tip}">${IC(t.ic)}<b>${E(T(t.k))}</b>${t.id === 'save' && GM.errs.length ? `<i>${GM.errs.length}</i>` : ''}</div>`).join('');
@@ -585,7 +586,7 @@ function renderTab() {
 /* ---------- actions ---------- */
 const A = {
   tab(d) { GM.tab = d.id; renderTabs(); renderTab(); },
-  close() { GM.closeMenu(); }, collapse() { GM.min = !GM.min; menu.classList.toggle('col', GM.min); },
+  close() { GM.closeMenu(); }, collapse() { blurMenu(); GM.min = !GM.min; menu.classList.toggle('col', GM.min); },
   pause() { },
   tog(d) { A.tog0(d); syncTogs(); },
   tog0(d) { if (d.k === 'worldPause') { GM.worldPause = !GM.worldPause; mark(); GM.refreshHeader(); GM.refreshTab(); ok('HALT ' + (GM.worldPause ? 'ON' : 'OFF')); } else if (d.k === 'view') { GM.view.master = !GM.view.master; GM.refreshHeader(); GM.refreshTab(); ok('GOD VIEW ' + (GM.view.master ? 'ON' : 'OFF')); } else if (d.k === 'hud') { const h = $('hud'); h.style.visibility = h.style.visibility === 'hidden' ? '' : 'hidden'; GM.refreshTab(); } else GM.toggle(d.k); },

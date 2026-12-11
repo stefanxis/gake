@@ -256,4 +256,5 @@ FX.drawProjSk = function (ctx, q, T) {
   return false;
 };
 const _dp = FX.drawProj; FX.drawProj = function (ctx, q, T) { if (FX.drawProjSk(ctx, q, T)) return; _dp(ctx, q, T); };
+FX._sk = { SK, DRAW, L, add, later, ring, decal, sheet, sc, dot, spike, ec, SCALE, arrowFall }; // exported for skillfx2.js
 })();

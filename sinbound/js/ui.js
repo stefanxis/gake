@@ -91,7 +91,7 @@ UI.render = function () {
   w.innerHTML = `<div class="hd"><span>${E(out.title)}</span><span class="gold">${IC('ui:gold', 's')} ${U.fmt(C0().gold)}</span>${m === "death" ? "" : `<button data-a="close">✕</button>`}</div><div class="body">${out.html}</div>`;
   const nb = w.querySelector('.body'); if (nb) nb.scrollTop = st;
 };
-const acts = {};
+const acts = {}; UI.panels = panels; UI.acts = acts;
 $('modal').addEventListener('click', e => { if (e.target.id === 'modal') { UI.close(); return; } const el = e.target.closest('[data-a]'); if (!el) return; const a = el.dataset.a; if (acts[a]) { acts[a](el.dataset, e); } });
 $('modal').addEventListener('change', e => { const el = e.target.closest('[data-c]'); if (!el) return; const a = el.dataset.c; if (acts[a]) acts[a](el.dataset, e, el.value); });
 $('modal').addEventListener('input', e => { const el = e.target.closest('[data-i]'); if (el && acts[el.dataset.i]) acts[el.dataset.i](el.dataset, e, el.value); });

@@ -130,8 +130,8 @@ C.hit = function (att, tgt, o) {
   if (C.skPost) C.skPost(att, tgt, o, d);
   if (reaction) { C.text(tgt.x, tgt.y - tgt.r - 12, SB.t('re_' + reaction), '#ffb86b', true); if (isPl) stat('reactions'); C.burst(tgt.x, tgt.y, '#ffb86b', 10, 70);
     if (reaction === 'overload') C.aoe(att, tgt.x, tgt.y, 30, { mul: o.mul * 0.6, ele: 'lightning', mag: true, noReact: true }, tgt); }
-  SB.FX.onHit(att, tgt, ele, crit, reaction, d, o && o.sk);
-  if (isPl) { C.stop(crit ? 0.06 : 0.03); C.shake(crit ? 2 : 1); }
+  if (!o.quiet) SB.FX.onHit(att, tgt, ele, crit, reaction, d, o && o.sk);
+  if (isPl && !o.tick) { C.stop(crit ? 0.06 : 0.03); C.shake(crit ? 2 : 1); }
   if (o.stun && tgt.kind !== 'player') { if (tgt.kind === 'boss') { tgt.poise -= 40 * o.stun; } else { tgt.stun = Math.max(tgt.stun || 0, o.stun); tgt.act = null; } }
   if (o.kb && !tgt.noKb) { const f = tgt.kind === 'boss' ? 0.08 : (tgt.poiseMax ? Math.max(0.3, 1 - tgt.poiseMax / 400) : 1); const src = o.from || att; const a = Math.atan2(tgt.y - src.y, tgt.x - src.x); tgt.kx += Math.cos(a) * o.kb * 6 * f; tgt.ky += Math.sin(a) * o.kb * 6 * f; }
   if (tgt.poiseMax && tgt.kind !== 'player') {
@@ -348,10 +348,10 @@ C.execSkill = function (a, id, lv, ang, tx, ty) {
       C.aoe(a, a.x, a.y, q.r, o); C.shake(2); break;
     }
     case 'proj': {
-      const n = q.n || 1, sp = (q.spread || 0) * Math.PI / 180;
+      const n = q.n || 1, sp = (q.spread || 0) * Math.PI / 180, ext = C.projExt ? C.projExt(a, q, o, id) : null;
       for (let i = 0; i < n; i++) {
         const an = n === 1 ? ang : ang - sp / 2 + sp * i / (n - 1);
-        C.shoot(a, a.x + Math.cos(an) * 6, a.y + Math.sin(an) * 6, an, o, { speed: q.speed, pierce: q.pierce || 0, explode: q.explode || 0, col, kind: a.cls === 'archer' || def.cls === 'archer' ? 'arrow' : 'orb', life: 1.1 });
+        C.shoot(a, a.x + Math.cos(an) * 6, a.y + Math.sin(an) * 6, an, o, { speed: q.speed, pierce: q.pierce || 0, explode: q.explode || 0, col, kind: a.cls === 'archer' || def.cls === 'archer' ? 'arrow' : 'orb', life: 1.1, ext });
       }
       SB.FX.cast(a, id, q, ang);
       break;
@@ -386,6 +386,360 @@ C.execSkill = function (a, id, lv, ang, tx, ty) {
     default: { const f = C.SKX && C.SKX[q.kind]; if (f) f(a, id, q, o, ang, tx, ty, def); }
   }
 };
+
+/* ---------- skill runtime: executors for the 60 class skills + 6 ultimates (kinds registered in C.SKX) ----------
+   Persistent things (zones, channels, summons, traps, waves, orbs) live in G.sk, which is dropped when the map changes or the player dies.
+   Every list entry has an owner `a`; entries whose owner is dead are removed. All damage goes through C.hit / C.aoe so sin modifiers, crits,
+   leech, resistances, reactions and kill credit apply. Visuals are requested through V(name, ...) (skillfx2.js), never required. */
+const X = C.SKX = {};
+const PI = Math.PI, TAU = PI * 2, cos = Math.cos, sin = Math.sin, hyp = Math.hypot;
+const V = (n, ...a) => { const F = SB.FX && SB.FX.V; if (!F || !F[n]) return; try { F[n](...a); } catch (er) { if (SB.dbgFx) console.error('V.' + n, er); } };
+const SKS = () => { let s = G.sk; if (!s || s.map !== G.map) { if (s) C.skReset(); s = G.sk = { map: G.map, tl: [], zones: [], chans: [], mins: [], traps: [], waves: [], orbs: [], balls: [], booms: [], fuses: [], taunted: [], flagged: new Set() }; } return s; };
+C.skReset = function () { const s = G.sk; if (s) for (const a of s.flagged) { if (a.sk && a.sk.bar) a.barrier = 0; a.sk = null; } G.sk = null; };
+C.botOk = def => !!def && D.BOT_KINDS.includes(def.kind) && def.bot !== false;
+const flag = a => { const s = SKS(); if (!a.sk) a.sk = {}; s.flagged.add(a); return a.sk; };
+const at = (t, own, fn) => { SKS().tl.push({ t, own, fn }); };
+const free = (x, y) => !(SB.solidAt(G.map, x - 4, y - 4) || SB.solidAt(G.map, x + 4, y - 4) || SB.solidAt(G.map, x - 4, y + 4) || SB.solidAt(G.map, x + 4, y + 4));
+const freeDest = (a, ang, dist) => { let x = a.x, y = a.y; for (let d = 4; d <= dist; d += 4) { const nx = a.x + cos(ang) * d, ny = a.y + sin(ang) * d; if (!free(nx, ny)) break; x = nx; y = ny; } return { x, y }; };
+const foesNear = (a, x, y, r) => { const out = []; for (const e of G.ents) { if (e.dead || e.team === a.team || e.nohit) continue; if (hyp(e.x - x, e.y - y) <= r + e.r) out.push(e); } return out; };
+const nearestFoe = (a, x, y, rng, excl) => { let best = null, bd = rng; for (const e of G.ents) { if (e.dead || e.team === a.team || e.nohit || (excl && excl.has && excl.has(e))) continue; const d = hyp(e.x - x, e.y - y) - e.r; if (d < bd) { bd = d; best = e; } } return best; };
+const lockAct = (a, d) => { if (a.act) a.act.dur = Math.max(a.act.dur, a.act.t + d); };
+const chanOk = (a, id) => !a.dead && C.canAct(a) && !!a.act && (a.kind !== 'player' || (a.act.type === 'skill' && a.act.id === id));
+const O = (o, x) => Object.assign({}, o, x);
+const ground = (a, ang, tx, ty, rng) => { const dd = Math.min(hyp(tx - a.x, ty - a.y), rng), x = a.x + cos(ang) * dd, y = a.y + sin(ang) * dd; return free(x, y) ? { x, y } : freeDest(a, ang, dd); };
+const segDist = (px, py, x1, y1, x2, y2) => { const dx = x2 - x1, dy = y2 - y1, l2 = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((px - x1) * dx + (py - y1) * dy) / l2)); return hyp(px - x1 - dx * t, py - y1 - dy * t); };
+const scaleBuff = (b, k) => { const o = {}; for (const x in b) o[x] = b[x] * k; return o; };
+const taunt = (e, by, t) => { if (e.kind === 'boss') return; const s = SKS(); if (!e.taunted) { s.taunted.push(e); } e.taunted = { by, t }; };
+
+/* ----- hit pipeline hooks (called from C.hit) ----- */
+C.skPre = function (att, tgt, o) { // returns true to negate the hit (riposte)
+  const f = tgt.sk; if (!f || !f.counter || o.dot || o.thorn || !att || att.team === tgt.team) return false;
+  const c = f.counter; f.counter = null; tgt.iframes = Math.max(tgt.iframes || 0, 0.35); tgt.stagger = 0; tgt.act = tgt.act && tgt.act.type === 'skill' ? tgt.act : null;
+  const ang = Math.atan2(att.y - tgt.y, att.x - tgt.x); tgt.face = ang;
+  C.text(tgt.x, tgt.y - tgt.r - 6, SB.t('parry') === 'parry' ? 'PARRY' : SB.t('parry'), '#ffe9a8', true);
+  V('counter', tgt, att, c.q, ang);
+  const oo = O(c.o, { from: tgt, tick: false, noCounter: true });
+  at(0.08, tgt, () => { for (const e of C.foes(tgt)) if (inCone(tgt, e, ang, c.q.arc, c.q.r)) C.hit(tgt, e, oo); if (att.hp && !att.dead && hyp(att.x - tgt.x, att.y - tgt.y) > c.q.r + att.r) C.hit(tgt, att, oo); C.shake(3); });
+  return true;
+};
+C.skMul = function (att, tgt, o) {
+  let m = 1;
+  const f = tgt.sk;
+  if (f && f.guard && att) { const a = Math.atan2(att.y - tgt.y, att.x - tgt.x); const front = Math.abs(U.angDiff(tgt.face || 0, a)) < 1.25; m *= 1 - f.guard.red * (front ? 1 : 0.3); }
+  if (tgt.status && tgt.status.mark) m *= 1 + tgt.status.mark.amp;
+  if (att && att.sk && att.sk.stealth && !o.dot) m *= 1 + att.sk.stealth.bonus;
+  return m;
+};
+C.skPost = function (att, tgt, o, d) {
+  const f = tgt.sk;
+  if (f && f.guard && tgt.kind === 'player') tgt.stagger = 0;
+  if (f && f.thorns && att && att.team !== tgt.team && !o.thorn && !o.dot && att.hp && !att.dead) { const n = d * f.thorns.refl; C.raw(tgt, att, n, '#9be07a'); V('thornHit', tgt, att); }
+  if (att && att.sk && att.sk.stealth && !o.dot && !o.tick) { att.sk.stealth = null; V('unstealth', att); }
+};
+C.raw = function (src, tgt, n, col) {
+  n = Math.max(1, Math.round(n)); if (tgt.dead || tgt.nohit) return;
+  if (tgt.kind === 'dummy') C.dummyLog(tgt, n); else tgt.hp -= n; tgt.flash = 0.1; C.text(tgt.x, tgt.y - tgt.r - 2, String(n), col || '#fff');
+  if (tgt.hp <= 0 && tgt.kind !== 'dummy') C.die(tgt, src, {});
+};
+
+/* ----- projectile extras: homing, ricochet, bomb-arrow fuse, poison cloud ----- */
+C.projExt = function (a, q, o, id) {
+  const e = {}; const s = SKS();
+  if (q.homing) { e.life = 1.7; e.upd = (p, dt) => { const t = nearestFoe({ team: p.team }, p.x, p.y, 110, p.hit); if (!t) return; const sp = hyp(p.vx, p.vy), want = Math.atan2(t.y - p.y, t.x - p.x), cur = Math.atan2(p.vy, p.vx), da = U.angDiff(cur, want), step = Math.max(-q.homing * dt, Math.min(q.homing * dt, da)); p.ang = cur + step; p.vx = cos(p.ang) * sp; p.vy = sin(p.ang) * sp; }; }
+  if (q.bounce) { e.life = 1.9; e.bounce = q.bounce; e.after = (p, t) => { if (p.bounce <= 0) return false; const nx = nearestFoe({ team: p.team }, t.x, t.y, 130, p.hit); if (!nx || nx === t) return false; p.bounce--; const sp = hyp(p.vx, p.vy), an = Math.atan2(nx.y - p.y, nx.x - p.x); p.ang = an; p.vx = cos(an) * sp; p.vy = sin(an) * sp; V('ricochetJump', p, nx); return false; }; }
+  if (q.stick) {
+    e.explode = 0; e.o = O(o, { mul: o.mul * 0.2 });
+    e.after = (p, t) => { s.fuses.push({ a, tgt: t, x: t.x, y: t.y, t: q.stick, dur: q.stick, r: q.explode, o: O(o, { from: null, stag: 1, kb: 40 }), id }); V('fuse', t, q.stick); return true; };
+  }
+  if (q.cloud) e.onEnd = p => { s.zones.push({ k: 'cloud', a, x: p.x, y: p.y, r: q.cloud, t: 0, dur: q.clouddur, tick: 0.5, acc: 0, o: O(o, { mul: o.mul * 0.35, quiet: true, tick: true, status: 'poison', sc: 0.7, sk: null }), id }); V('cloud', p.x, p.y, q.cloud); };
+  return e;
+};
+
+/* ----- executors ----- */
+X.thrust = (a, id, q, o, ang) => {
+  const len = q.len, w = q.w, ax = cos(ang), ay = sin(ang);
+  for (const e of C.foes(a)) { const px = e.x - a.x, py = e.y - a.y, al = px * ax + py * ay; if (al < -4 || al > len + e.r) continue; if (Math.abs(-px * ay + py * ax) <= w + e.r) C.hit(a, e, o); }
+  a.kx += ax * 70; a.ky += ay * 70; SB.FX.cast(a, id, q, ang, { len });
+};
+X.spin = (a, id, q, o, ang) => {
+  const n = q.hits, s = SKS(); const ch = { k: 'spin', id, a, t: 0, dur: n * q.gap, r: q.r, n }; s.chans.push(ch); lockAct(a, n * q.gap + 0.05);
+  for (let i = 0; i < n; i++) at(i * q.gap, a, () => { for (const e of foesNear(a, a.x, a.y, q.r)) C.hit(a, e, O(o, { from: a, tick: i < n - 1, quiet: false })); V('spinTick', a, q, i); C.shake(1); });
+  SB.FX.cast(a, id, q, ang);
+};
+X.xslash = (a, id, q, o, ang) => {
+  for (let i = 0; i < 2; i++) at(i * 0.12, a, () => { const an = ang + (i ? 0.5 : -0.5); for (const e of C.foes(a)) if (inCone(a, e, an, q.arc, q.r)) C.hit(a, e, O(o, { from: a })); a.kx += cos(an) * 25; a.ky += sin(an) * 25; });
+  SB.FX.cast(a, id, q, ang);
+};
+X.leap = (a, id, q, o, ang, tx, ty) => {
+  let dd = Math.min(hyp(tx - a.x, ty - a.y), q.dist); if (!(dd > 24)) dd = Math.min(q.dist, 36); const dst = freeDest(a, ang, dd), T = 0.3;
+  a.dash = { t: T, vx: (dst.x - a.x) / T, vy: (dst.y - a.y) / T, o: null, hit: new Set(), r: 0 }; a.iframes = Math.max(a.iframes || 0, T + 0.05); a.leapT = T;
+  SB.FX.cast(a, id, q, ang, { dx: dst.x - a.x, dy: dst.y - a.y, T });
+  at(T, a, () => { C.aoe(a, a.x, a.y, q.r, O(o, { from: a })); C.shake(3); V('land', a, q); });
+};
+X.boomerang = (a, id, q, o, ang) => {
+  SKS().booms.push({ a, x: a.x + cos(ang) * 6, y: a.y + sin(ang) * 6, ang, speed: q.speed, range: q.range, d: 0, back: false, r: q.pr, hit: new Set(), o: O(o, { from: a, tick: true }), t: 0, id });
+  SB.FX.cast(a, id, q, ang);
+};
+X.counter = (a, id, q, o, ang) => { flag(a).counter = { t: q.dur, q, o: O(o, { mul: q.mulL, kb: q.kb, stag: 1 }), id }; SB.FX.cast(a, id, q, ang); };
+X.flurry = (a, id, q, o, ang, tx, ty) => {
+  const n = q.hits; let t = nearestFoe(a, tx, ty, 70) ; if (!t || hyp(t.x - a.x, t.y - a.y) > q.rng) t = nearestFoe(a, a.x, a.y, q.rng);
+  const T = n * q.gap + 0.1; a.iframes = Math.max(a.iframes || 0, T + 0.1); lockAct(a, T);
+  if (!t) { const d = freeDest(a, ang, 40); a.dash = { t: 0.15, vx: (d.x - a.x) / 0.15, vy: (d.y - a.y) / 0.15, o: null, hit: new Set(), r: 0 }; SB.FX.cast(a, id, q, ang, { none: true }); return; }
+  SB.FX.cast(a, id, q, ang, { tgt: t });
+  for (let i = 0; i < n; i++) at(i * q.gap + 0.04, a, () => {
+    if (!t || t.dead) t = nearestFoe(a, a.x, a.y, 90); if (!t) return;
+    const an = i % 2 ? PI * 0.75 : -PI * 0.25, bx = t.x + cos(an + i) * (t.r + 8), by = t.y + sin(an + i) * (t.r + 8);
+    V('flurryStep', a, bx, by, i); if (free(bx, by)) { a.x = bx; a.y = by; } a.face = Math.atan2(t.y - a.y, t.x - a.x);
+    C.hit(a, t, O(o, { kb: i === n - 1 ? 50 : 0, from: a, tick: i < n - 1, quiet: i < n - 1 && i % 2 === 1 })); V('flurryHit', a, t, i);
+  });
+};
+X.bladedance = (a, id, q, o, ang) => {
+  const n = q.hits, T = n * q.gap + 0.5; a.iframes = Math.max(a.iframes || 0, T + 0.4); lockAct(a, T + 0.2); const ox = a.x, oy = a.y;
+  V('ult', a, id, q); SB.FX.cast(a, id, q, ang);
+  for (let i = 0; i < n; i++) at(0.35 + i * q.gap, a, () => {
+    const list = foesNear(a, ox, oy, q.rng).sort((x, y) => hyp(x.x - ox, x.y - oy) - hyp(y.x - ox, y.y - oy)).slice(0, 8); if (!list.length) return;
+    const t = list[i % list.length], an = i * 2.4, bx = t.x + cos(an) * (t.r + 9), by = t.y + sin(an) * (t.r + 9);
+    V('flurryStep', a, bx, by, i, true); if (free(bx, by)) { a.x = bx; a.y = by; } a.face = Math.atan2(t.y - a.y, t.x - a.x);
+    C.hit(a, t, O(o, { from: a, tick: true, quiet: i % 2 === 1 })); V('flurryHit', a, t, i, true);
+  });
+  at(0.35 + n * q.gap + 0.1, a, () => { C.aoe(a, a.x, a.y, q.fr, O(o, { mul: q.fmul * q.mulL / q.mul, stag: 1, kb: 70, from: a })); C.shake(7); C.stop(0.12); V('cutsFinale', a, q); });
+};
+X.guard = (a, id, q, o, ang) => { flag(a).guard = { t: q.dur, red: Math.min(0.85, q.red + 0.03 * (q.rank - 1)) }; SB.FX.cast(a, id, q, ang); };
+X.taunt = (a, id, q, o, ang) => {
+  for (const e of foesNear(a, a.x, a.y, q.r)) { C.hit(a, e, O(o, { from: a })); taunt(e, a, q.dur); }
+  if (a.kind === 'player') SB.Game.addTBuff(id, { def: q.defb * q.pw }, q.dur); SB.FX.cast(a, id, q, ang);
+};
+X.heal = (a, id, q, o, ang) => { SKS().chans.push({ k: 'hot', id, a, t: 0, dur: q.dur, acc: 0, pct: Math.min(0.9, q.pct * q.pw) }); SB.FX.cast(a, id, q, ang); };
+X.wave = (a, id, q, o, ang) => { SKS().waves.push({ k: 'wave', id, a, x: a.x + cos(ang) * 8, y: a.y + sin(ang) * 8, ang, speed: q.speed, len: q.len, d: 0, w: q.w, hit: new Set(), o: O(o, { from: a }), t: 0 }); SB.FX.cast(a, id, q, ang); };
+X.thorns = (a, id, q, o, ang) => { flag(a).thorns = { t: q.dur, refl: Math.min(1.2, q.refl * q.pw) }; SB.FX.cast(a, id, q, ang); };
+X.banner = (a, id, q, o, ang) => { const s = SKS(), z = { k: 'banner', a, x: a.x, y: a.y, r: q.r, t: 0, dur: q.dur, tick: 0.4, acc: 0, buff: scaleBuff(q.buff, q.pw), id }; s.zones.push(z); SB.FX.cast(a, id, q, ang); };
+X.rings = (a, id, q, o, ang) => {
+  const rs = q.radii.map(r => r * q.rs);
+  rs.forEach((r, i) => at(i * q.gap, a, () => { for (const e of foesNear(a, a.x, a.y, r)) C.hit(a, e, O(o, { from: a })); C.shake(2 + i); V('ringPulse', a, r, i, q); }));
+  SB.FX.cast(a, id, q, ang, { radii: rs });
+};
+X.avatar = (a, id, q, o, ang) => {
+  V('ult', a, id, q); SB.FX.cast(a, id, q, ang);
+  flag(a).avatar = { t: q.dur }; if (a.kind === 'player') SB.Game.addTBuff(id, scaleBuff(q.buff, q.pw), q.dur);
+  at(0.15, a, () => { C.aoe(a, a.x, a.y, q.nr, O(o, { mul: q.nmul * q.mulL / q.mul, stag: 1, kb: 90, from: a })); C.shake(7); C.stop(0.1); });
+  for (let t = q.pulse; t < q.dur; t += q.pulse) at(t, a, () => { if (!(a.sk && a.sk.avatar)) return; C.aoe(a, a.x, a.y, q.r, O(o, { stag: 1, kb: 50, from: a })); C.shake(3); V('ringPulse', a, q.r, 0, q, true); });
+};
+X.volley = (a, id, q, o, ang) => {
+  const n = q.n; lockAct(a, n * q.gap + 0.12); SB.FX.cast(a, id, q, ang);
+  for (let i = 0; i < n; i++) at(0.06 + i * q.gap, a, () => { if (!chanOk(a, id)) return; const base = a.kind === 'player' ? a.aim : ang, an = base + (Math.random() - 0.5) * q.spread * PI / 180; C.shoot(a, a.x + cos(an) * 6, a.y + sin(an) * 6, an, O(o, { tick: true }), { speed: q.speed, pierce: 0, col: '#ffe9a0', kind: 'arrow', life: 0.85 }); V('shot', a, an, id); });
+};
+X.mark = (a, id, q, o, ang, tx, ty) => {
+  let t = nearestFoe(a, tx, ty, 60); if (!t || hyp(t.x - a.x, t.y - a.y) > q.rng) t = nearestFoe(a, a.x, a.y, q.rng);
+  if (t) { t.status.mark = { t: q.dur, amp: Math.min(0.9, q.amp * q.pw) }; C.text(t.x, t.y - t.r - 8, '◎', '#ff4d4d', true); }
+  SB.FX.cast(a, id, q, ang, { tgt: t });
+};
+X.snipe = (a, id, q, o, ang) => {
+  const ax = cos(ang), ay = sin(ang); let reach = q.len; for (let d = 6; d <= q.len; d += 4) if (SB.solidAt(G.map, a.x + ax * d, a.y + ay * d)) { reach = d; break; }
+  const hits = []; for (const e of C.foes(a)) { const px = e.x - a.x, py = e.y - a.y, al = px * ax + py * ay; if (al < 0 || al > reach + e.r) continue; if (Math.abs(-px * ay + py * ax) <= q.w + e.r) hits.push({ e, al }); }
+  hits.sort((m, n) => m.al - n.al); const cnt = Math.min(hits.length, (q.pierce | 0) + 1);
+  for (let i = 0; i < cnt; i++) C.hit(a, hits[i].e, O(o, { forceCrit: true, from: a }));
+  const end = cnt && cnt >= (q.pierce | 0) + 1 ? hits[cnt - 1].al : reach; a.kx -= ax * 30; a.ky -= ay * 30; C.shake(2);
+  SB.FX.cast(a, id, q, ang, { len: end, hits: hits.slice(0, cnt).map(h => h.e) });
+};
+X.sunpiercer = (a, id, q, o, ang) => {
+  const ax = cos(ang), ay = sin(ang); let reach = q.len; for (let d = 6; d <= q.len; d += 4) if (SB.solidAt(G.map, a.x + ax * d, a.y + ay * d)) { reach = d; break; }
+  for (const e of C.foes(a)) { const px = e.x - a.x, py = e.y - a.y, al = px * ax + py * ay; if (al < -4 || al > reach + e.r) continue; if (Math.abs(-px * ay + py * ax) <= q.w + e.r) C.hit(a, e, O(o, { from: a, stag: 1, kb: 40 })); }
+  const ex = a.x + ax * reach, ey = a.y + ay * reach;
+  at(0.12, a, () => { C.aoe(a, ex, ey, q.er, O(o, { mul: q.emul * q.mulL / q.mul, stag: 1, kb: 60, from: { x: ex, y: ey } })); C.shake(8); C.stop(0.1); });
+  V('ult', a, id, q); SB.FX.cast(a, id, q, ang, { len: reach, ex, ey });
+};
+X.trap = (a, id, q, o, ang, tx, ty) => {
+  const g = ground(a, ang, tx, ty, q.rng), s = SKS(); const mine = s.traps.filter(t => t.a === a); if (mine.length >= 3) { const old = mine[0]; s.traps.splice(s.traps.indexOf(old), 1); }
+  s.traps.push({ a, id, fx: q.fx, x: g.x, y: g.y, tr: q.tr, t: 0, arm: 0.6, life: q.life, q, o: O(o, { from: null }) }); SB.FX.cast(a, id, q, ang, { gx: g.x, gy: g.y });
+};
+X.summon = (a, id, q, o, ang, tx, ty) => {
+  const s = SKS(), ty_ = q.type, mine = s.mins.filter(m => m.a === a && m.type === ty_);
+  const add = (m) => { const base = { a, id, type: ty_, t: 0, dur: q.dur, cd: 0.3, r: 5, face: ang, o: O(o, { from: null, tick: false }), q, dead: false, hp: 1 }; s.mins.push(Object.assign(base, m)); return base; };
+  if (ty_ === 'wolf') { const cnt = Math.min(3, Math.max(1, q.n | 0)); for (const m of mine.slice(0, Math.max(0, mine.length + cnt - 3))) { m.dead = true; s.mins.splice(s.mins.indexOf(m), 1); } for (let i = 0; i < cnt; i++) { const an = ang + (i - (cnt - 1) / 2) * 1.1, p = freeDest(a, an, 14); add({ x: p.x, y: p.y, o: O(o, { kb: 12, tick: false }) }); } }
+  else if (ty_ === 'turret') { for (const m of mine.slice(0, Math.max(0, mine.length + 1 - 2))) { m.dead = true; s.mins.splice(s.mins.indexOf(m), 1); } const p = ground(a, ang, tx, ty, 40); add({ x: p.x, y: p.y, r: 6 }); }
+  else if (ty_ === 'decoy') { for (const m of mine) { m.dead = true; s.mins.splice(s.mins.indexOf(m), 1); } const p = ground(a, ang, tx, ty, 90); add({ x: p.x, y: p.y, r: 6 }); }
+  else if (ty_ === 'clone') { for (const m of mine) { m.dead = true; s.mins.splice(s.mins.indexOf(m), 1); } const cnt = Math.min(4, Math.max(1, q.n | 0)); for (let i = 0; i < cnt; i++) { const sd = i % 2 ? 1 : -1, off = (18 + 6 * (i >> 1)) * sd; add({ x: a.x, y: a.y, offx: off, offy: 6 - (i >> 1) * 8, o: O(o, { mag: true, tick: false }) }); } for (const e of foesNear(a, a.x, a.y, 110)) taunt(e, s.mins[s.mins.length - 1], 1.2); }
+  SB.FX.cast(a, id, q, ang, { gx: a.x, gy: a.y });
+};
+X.vanish = (a, id, q, o, ang) => {
+  const ox = a.x, oy = a.y, dst = freeDest(a, ang + PI, q.dist), T = 0.2;
+  a.dash = { t: T, vx: (dst.x - ox) / T, vy: (dst.y - oy) / T, o: null, hit: new Set(), r: 0 }; a.iframes = Math.max(a.iframes || 0, 0.35);
+  flag(a).stealth = { t: q.dur, bonus: Math.min(1.2, q.bonus * q.pw) };
+  SKS().zones.push({ k: 'smoke', a, x: ox, y: oy, r: 30, t: 0, dur: 2.2, tick: 0.4, acc: 0, o: O(o, { mul: 0, status: 'slow', quiet: true, tick: true, sk: null }), id });
+  SB.FX.cast(a, id, q, ang, { ox, oy });
+};
+X.wall = (a, id, q, o, ang, tx, ty) => {
+  const g = ground(a, ang, tx, ty, q.rng), px = -sin(ang), py = cos(ang), h = q.len / 2;
+  SKS().zones.push({ k: 'wall', a, x: g.x, y: g.y, x1: g.x - px * h, y1: g.y - py * h, x2: g.x + px * h, y2: g.y + py * h, hw: q.hw, r: h, t: 0, dur: q.dur, tick: q.tick, acc: 0, o: O(o, { quiet: true, tick: true, sk: null }), id });
+  SB.FX.cast(a, id, q, ang, { gx: g.x, gy: g.y, len: q.len, nx: px, ny: py });
+};
+X.orbit = (a, id, q, o, ang) => {
+  const s = SKS(); for (let i = s.orbs.length - 1; i >= 0; i--) if (s.orbs[i].a === a) s.orbs.splice(i, 1);
+  s.orbs.push({ a, id, n: Math.min(7, q.n | 0), t: 0, dur: q.dur, orr: q.orr, ang: 0, o: O(o, { tick: true, from: a }), cds: new Map() }); SB.FX.cast(a, id, q, ang);
+};
+X.cone = (a, id, q, o, ang) => { SKS().chans.push({ k: 'cone', id, a, t: 0, dur: q.dur, tick: q.tick, acc: q.tick, r: q.r, arc: q.arc, ang, o: O(o, { tick: true, quiet: true, sk: null, kb: 0 }) }); lockAct(a, q.dur + 0.05); SB.FX.cast(a, id, q, ang); };
+X.beam = (a, id, q, o, ang) => { SKS().chans.push({ k: 'beam', id, a, t: 0, dur: q.dur, tick: q.tick, acc: q.tick, len: q.len, ang, ex: a.x, ey: a.y, o: O(o, { tick: true, quiet: true, sk: null }) }); lockAct(a, q.dur + 0.05); SB.FX.cast(a, id, q, ang); };
+X.ball = (a, id, q, o, ang) => { SKS().balls.push({ a, id, x: a.x + cos(ang) * 8, y: a.y + sin(ang) * 8, vx: cos(ang) * q.speed, vy: sin(ang) * q.speed, t: 0, life: q.life, tick: q.tick, acc: 0.1, r: q.r, jumps: q.jumps, o: O(o, { tick: true, quiet: true, sk: null }) }); SB.FX.cast(a, id, q, ang); };
+X.storm = (a, id, q, o, ang, tx, ty) => { const g = ground(a, ang, tx, ty, q.rng); SKS().zones.push({ k: 'storm', a, x: g.x, y: g.y, r: q.r, t: 0, dur: q.dur, tick: q.tick, acc: 0.2, o: O(o, { sk: null }), id }); SB.FX.cast(a, id, q, ang, { gx: g.x, gy: g.y }); };
+X.detonate = (a, id, q, o, ang, tx, ty) => {
+  const g = ground(a, ang, tx, ty, q.rng), pts = [], KS = ['burn', 'shock', 'poison', 'bleed', 'freeze', 'curse', 'mark'];
+  for (const e of foesNear(a, g.x, g.y, q.r)) { let c = 0; for (const k of KS) if (e.status[k]) c++; const oo = O(o, { mul: o.mul * (1 + q.per * c), noReact: true, from: { x: g.x, y: g.y }, kb: 20 }); for (const k of ['burn', 'shock', 'poison', 'bleed', 'freeze']) delete e.status[k]; pts.push({ x: e.x, y: e.y, c }); C.hit(a, e, oo); if (c) C.aoe(a, e.x, e.y, 24, O(oo, { mul: oo.mul * 0.35 }), e); }
+  C.shake(3); SB.FX.cast(a, id, q, ang, { gx: g.x, gy: g.y, pts });
+};
+X.swarm = (a, id, q, o, ang, tx, ty) => {
+  const g = ground(a, ang, tx, ty, q.rng), n = q.n; V('ult', a, id, q); SB.FX.cast(a, id, q, ang, { gx: g.x, gy: g.y });
+  for (let i = 0; i < n; i++) at(0.5 + i * q.span / n, a, () => { const an = Math.random() * TAU, d = Math.sqrt(Math.random()) * q.area; let px = g.x + cos(an) * d, py = g.y + sin(an) * d; if (!free(px, py)) { px = g.x; py = g.y; } C.tele(a, 'circle', px, py, q.r, q.delay, O(o, { sk: 'meteor_swarm_hit' }), { col: '#ff8a3d' }); V('meteorFall', a, px, py, q.r, q.delay); });
+};
+X.spikes = (a, id, q, o, ang) => {
+  const n = q.n; for (let i = 0; i < n; i++) { const d = 14 + i * q.sp, x = a.x + cos(ang) * d, y = a.y + sin(ang) * d; at(0.05 + i * q.gap, a, () => { if (!free(x, y)) return; for (const e of foesNear(a, x, y, 13)) C.hit(a, e, O(o, { from: a, kb: q.kb })); V('spike', x, y, i, ang); }); }
+  SB.FX.cast(a, id, q, ang, { n, sp: q.sp });
+};
+X.blink = (a, id, q, o, ang, tx, ty) => {
+  const dd = Math.min(hyp(tx - a.x, ty - a.y), q.dist), dst = freeDest(a, ang, dd), ox = a.x, oy = a.y;
+  C.aoe(a, ox, oy, q.r, O(o, { from: a })); a.x = dst.x; a.y = dst.y; a.kx = a.ky = 0; a.iframes = Math.max(a.iframes || 0, 0.25);
+  SKS().zones.push({ k: 'frostpatch', a, x: ox, y: oy, r: q.r * 0.8, t: 0, dur: 2.5, tick: 0.5, acc: 0, o: O(o, { mul: 0, status: 'slow', quiet: true, tick: true, sk: null }), id });
+  SB.FX.cast(a, id, q, ang, { ox, oy, nx: dst.x, ny: dst.y });
+};
+X.barrier = (a, id, q, o, ang) => {
+  const amt = a.maxHp * Math.min(0.9, q.pct * q.pw); a.barrier = (a.barrier || 0) + amt; const f = flag(a); f.bar = { t: q.dur, max: amt, r: q.r, o: O(o, { stag: 1, kb: 60, from: a }) }; SB.FX.cast(a, id, q, ang);
+};
+X.gravity = (a, id, q, o, ang, tx, ty) => { const g = ground(a, ang, tx, ty, q.rng); SKS().zones.push({ k: 'grav', a, x: g.x, y: g.y, r: q.r, t: 0, dur: q.dur, pull: q.pull, tick: q.tick, acc: 0.05, o: O(o, { quiet: true, tick: true, sk: null }), end: O(o, { mul: q.emul * q.mulL / q.mul, stag: 1, kb: 30, from: { x: g.x, y: g.y } }), id }); SB.FX.cast(a, id, q, ang, { gx: g.x, gy: g.y }); };
+X.siphon = (a, id, q, o, ang, tx, ty) => {
+  let t = nearestFoe(a, tx, ty, 70); if (!t || hyp(t.x - a.x, t.y - a.y) > q.rng) t = nearestFoe(a, a.x, a.y, q.rng); if (!t) { SB.FX.cast(a, id, q, ang, {}); return; }
+  SKS().chans.push({ k: 'siphon', id, a, tgt: t, t: 0, dur: q.dur, tick: q.tick, acc: 0, rng: q.rng * 1.35, mpt: q.mpt * q.pw, o: O(o, { tick: true, quiet: true, sk: null }) }); lockAct(a, q.dur + 0.05); SB.FX.cast(a, id, q, ang, { tgt: t });
+};
+X.prison = (a, id, q, o, ang, tx, ty) => {
+  const g = ground(a, ang, tx, ty, q.rng), list = foesNear(a, g.x, g.y, q.area).sort((m, n) => hyp(m.x - g.x, m.y - g.y) - hyp(n.x - g.x, n.y - g.y)).slice(0, q.n | 0);
+  for (const e of list) { if (e.kind === 'boss') e.status.slow = { t: q.dur, p: 0.6 }; else { e.status.freeze = { t: q.dur }; e.frzImm = Math.max(e.frzImm || 0, q.dur + 3); e.act = null; } }
+  SKS().chans.push({ k: 'prison', id, a, list, t: 0, dur: q.dur, o: O(o, { ele: 'phys', from: a, sk: 'ice_prison_end' }) }); SB.FX.cast(a, id, q, ang, { gx: g.x, gy: g.y, list });
+};
+X.field = (a, id, q, o, ang, tx, ty) => { const g = ground(a, ang, tx, ty, q.rng); SKS().zones.push({ k: 'chrono', a, x: g.x, y: g.y, r: q.r, t: 0, dur: q.dur, tick: q.tick, acc: 0, slow: Math.min(0.85, q.slow), o: O(o, { quiet: true, tick: true, sk: null }), id }); SB.FX.cast(a, id, q, ang, { gx: g.x, gy: g.y }); };
+X.aura = (a, id, q, o, ang) => { const s = SKS(); for (let i = s.zones.length - 1; i >= 0; i--) if (s.zones[i].k === 'aura' && s.zones[i].a === a) s.zones.splice(i, 1); s.zones.push({ k: 'aura', a, follow: a, x: a.x, y: a.y, r: q.r, t: 0, dur: q.dur, tick: q.tick, acc: 0, slow: q.slow, o: O(o, { quiet: true, tick: true, sk: null }), id }); SB.FX.cast(a, id, q, ang); };
+X.abszero = (a, id, q, o, ang) => {
+  V('ult', a, id, q); lockAct(a, 1.2); SB.FX.cast(a, id, q, ang); a.iframes = Math.max(a.iframes || 0, 0.6);
+  at(0.05, a, () => { for (const e of foesNear(a, a.x, a.y, q.r)) { if (e.kind === 'boss') e.status.slow = { t: 3, p: 0.6 }; else { e.status.freeze = { t: 2.3 }; e.frzImm = 6; e.act = null; } } });
+  for (let i = 0; i < q.pulses; i++) at(0.1 + i * q.gap, a, () => { C.aoe(a, a.x, a.y, q.r, O(o, { status: null, from: a, stag: 1 })); C.shake(3 + i); V('ringPulse', a, q.r, i, q); });
+  at(0.1 + q.pulses * q.gap, a, () => { C.aoe(a, a.x, a.y, q.r, O(o, { ele: 'phys', mul: q.fmul * q.mulL / q.mul, status: null, from: a, stag: 1, kb: 40 })); C.shake(8); C.stop(0.1); V('shatterAll', a, q); });
+};
+X.stampede = (a, id, q, o, ang) => {
+  const n = Math.min(9, q.n | 0); V('ult', a, id, q); SB.FX.cast(a, id, q, ang);
+  for (let i = 0; i < n; i++) at(0.1 + i * 0.1, a, () => { const an = ang + (i - (n - 1) / 2) * 0.17; SKS().waves.push({ k: 'spirit', id, a, x: a.x + cos(an) * 8, y: a.y + sin(an) * 8, ang: an, speed: q.speed * (0.9 + 0.2 * Math.random()), len: q.len, d: 0, w: q.w, hit: new Set(), o: O(o, { from: a, stag: 1 }), t: 0, idx: i }); });
+};
+
+/* ----- per-frame update of everything above ----- */
+const tickAcc = (z, dt, fn) => { z.acc += dt; let n = 0; while (z.acc >= z.tick && n++ < 4) { z.acc -= z.tick; fn(); } };
+C.updateSk = function (dt) {
+  const s = G.sk; if (!s) return; if (s.map !== G.map) { C.skReset(); return; }
+  for (let i = s.tl.length - 1; i >= 0; i--) { const e = s.tl[i]; e.t -= dt; if (e.own && e.own.dead) { s.tl.splice(i, 1); continue; } if (e.t <= 0) { s.tl.splice(i, 1); try { e.fn(); } catch (er) { console.error(er); } } }
+  for (let i = s.taunted.length - 1; i >= 0; i--) { const e = s.taunted[i]; if (!e.taunted || e.dead) { s.taunted.splice(i, 1); continue; } e.taunted.t -= dt; if (e.taunted.t <= 0 || e.taunted.by.dead) { e.taunted = null; s.taunted.splice(i, 1); } }
+  for (const a of s.flagged) {
+    const f = a.sk; if (!f || a.dead) { if (a.barrier && f && f.bar) a.barrier = 0; a.sk = null; s.flagged.delete(a); continue; }
+    for (const k of ['guard', 'counter', 'thorns', 'stealth', 'avatar']) if (f[k]) { f[k].t -= dt; if (f[k].t <= 0) { f[k] = null; if (k === 'stealth') V('unstealth', a); } }
+    if (f.bar) { f.bar.t -= dt; if (f.bar.t <= 0 || !(a.barrier > 0)) { const b = f.bar; f.bar = null; a.barrier = 0; C.aoe(a, a.x, a.y, b.r, b.o); C.shake(3); V('barrierBurst', a, b); } }
+  }
+  // channels
+  for (let i = s.chans.length - 1; i >= 0; i--) {
+    const c = s.chans[i], a = c.a; c.t += dt; if (a.dead || c.t >= c.dur) { if (c.k === 'prison' && !a.dead) prisonEnd(c); s.chans.splice(i, 1); continue; }
+    if (c.k === 'hot') { c.acc += dt; while (c.acc >= 0.4) { c.acc -= 0.4; C.heal(a, a.maxHp * c.pct * 0.4 / c.dur); } }
+    else if (c.k === 'cone') {
+      if (!chanOk(a, c.id)) { s.chans.splice(i, 1); continue; } const an = a.kind === 'player' ? a.aim : c.ang; c.curAng = an; a.face = an;
+      tickAcc(c, dt, () => { for (const e of C.foes(a)) if (inCone(a, e, an, c.arc, c.r)) { C.hit(a, e, c.o); if (Math.random() < 0.4) SB.FX.spawn(e.x, e.y, '#ff8a3d', 1, 40, 0.3, 'ember'); } });
+    } else if (c.k === 'beam') {
+      if (!chanOk(a, c.id)) { s.chans.splice(i, 1); continue; } const an = a.kind === 'player' ? a.aim : c.ang; c.curAng = an; a.face = an; const ax = cos(an), ay = sin(an);
+      let reach = c.len; for (let d = 6; d <= c.len; d += 4) if (SB.solidAt(G.map, a.x + ax * d, a.y + ay * d)) { reach = d; break; }
+      let best = null, bd = reach; for (const e of C.foes(a)) { const px = e.x - a.x, py = e.y - a.y, al = px * ax + py * ay; if (al < 0 || al > reach + e.r) continue; if (Math.abs(-px * ay + py * ax) <= 4 + e.r && al - e.r < bd) { bd = al - e.r; best = e; } }
+      const end = best ? Math.max(4, bd + best.r * 0.5) : reach; c.ex = a.x + ax * end; c.ey = a.y + ay * end; c.hitT = best;
+      tickAcc(c, dt, () => { if (best && !best.dead) C.hit(a, best, c.o); });
+    } else if (c.k === 'siphon') {
+      const t = c.tgt; if (!chanOk(a, c.id) || t.dead || hyp(t.x - a.x, t.y - a.y) > c.rng) { s.chans.splice(i, 1); continue; }
+      tickAcc(c, dt, () => { C.hit(a, t, c.o); if (a.mp != null && a.st) a.mp = Math.min(a.st.maxMp, a.mp + c.mpt); V('siphonTick', a, t); });
+    }
+  }
+  // zones
+  for (let i = s.zones.length - 1; i >= 0; i--) {
+    const z = s.zones[i], a = z.a; z.t += dt; if (a.dead || z.t >= z.dur) { if (z.k === 'grav' && !a.dead) { C.aoe(a, z.x, z.y, z.r * 0.7, z.end); C.shake(5); V('implode', z); } s.zones.splice(i, 1); continue; }
+    if (z.follow) { z.x = z.follow.x; z.y = z.follow.y; }
+    if (z.k === 'banner') { tickAcc(z, dt, () => { if (hyp(a.x - z.x, a.y - z.y) <= z.r && a.kind === 'player') SB.Game.addTBuff(z.id, z.buff, 0.9); }); }
+    else if (z.k === 'wall') { tickAcc(z, dt, () => { for (const e of C.foes(a)) if (segDist(e.x, e.y, z.x1, z.y1, z.x2, z.y2) <= z.hw + e.r) C.hit(a, e, z.o); }); }
+    else if (z.k === 'cloud' || z.k === 'firepool' || z.k === 'smoke' || z.k === 'frostpatch') { tickAcc(z, dt, () => { for (const e of foesNear(a, z.x, z.y, z.r)) { if (z.o.mul > 0) C.hit(a, e, z.o); else C.applyStatus(e, z.o.status, a, 1); } }); }
+    else if (z.k === 'storm') { tickAcc(z, dt, () => { const list = foesNear(a, z.x, z.y, z.r); let px, py; if (list.length && Math.random() < 0.8) { const e = list[(Math.random() * list.length) | 0]; px = e.x; py = e.y; } else { const an = Math.random() * TAU, d = Math.sqrt(Math.random()) * z.r; px = z.x + cos(an) * d; py = z.y + sin(an) * d; } C.aoe(a, px, py, 15, z.o); V('strike', a, px, py, z); }); }
+    else if (z.k === 'grav') {
+      for (const e of G.ents) { if (e.dead || e.team === a.team || e.nohit || e.kind === 'dummy') continue; const dx = z.x - e.x, dy = z.y - e.y, d = hyp(dx, dy); if (d > z.r * 1.25 || d < 3) continue; const f = e.kind === 'boss' ? 0.25 : 1, k = z.pull * 10 * f * dt / Math.max(8, d) * Math.min(1, d / 18 + 0.2); e.kx += dx * k; e.ky += dy * k; }
+      tickAcc(z, dt, () => { for (const e of foesNear(a, z.x, z.y, z.r)) C.hit(a, e, z.o); });
+    } else if (z.k === 'chrono') {
+      for (const p of G.proj) if (p.team !== a.team && !p.chrono && hyp(p.x - z.x, p.y - z.y) <= z.r) { p.chrono = true; p.vx *= 0.3; p.vy *= 0.3; }
+      tickAcc(z, dt, () => { for (const e of foesNear(a, z.x, z.y, z.r)) { if (e.kind !== 'dummy') e.status.slow = { t: 0.8, p: z.slow }; if (z.o.mul > 0) C.hit(a, e, z.o); } });
+    } else if (z.k === 'aura') { tickAcc(z, dt, () => { for (const e of foesNear(a, z.x, z.y, z.r)) { if (e.kind !== 'dummy') e.status.slow = { t: 0.9, p: z.slow }; C.hit(a, e, z.o); } }); }
+  }
+  // orbs
+  for (let i = s.orbs.length - 1; i >= 0; i--) {
+    const b = s.orbs[i], a = b.a; b.t += dt; if (a.dead || b.t >= b.dur) { s.orbs.splice(i, 1); continue; } b.ang += dt * 3.4;
+    b.pos = []; for (let k = 0; k < b.n; k++) { const an = b.ang + k * TAU / b.n, x = a.x + cos(an) * b.orr, y = a.y + sin(an) * b.orr * 0.85 - 2; b.pos.push({ x, y }); }
+    for (const [e, t] of b.cds) { if (e.dead || t - dt <= 0) b.cds.delete(e); else b.cds.set(e, t - dt); }
+    for (const p of b.pos) for (const e of G.ents) { if (e.dead || e.team === a.team || e.nohit || b.cds.has(e)) continue; if (hyp(e.x - p.x, e.y - p.y) <= e.r + 6) { b.cds.set(e, 0.6); C.hit(a, e, b.o); } }
+    for (const p of G.proj) if (p.team !== a.team && b.pos.some(q => hyp(p.x - q.x, p.y - q.y) < 8)) p.life = 0;
+  }
+  // balls
+  for (let i = s.balls.length - 1; i >= 0; i--) {
+    const b = s.balls[i], a = b.a; b.t += dt; if (a.dead || b.t >= b.life) { s.balls.splice(i, 1); V('ballEnd', b); continue; }
+    const nx = b.x + b.vx * dt, ny = b.y + b.vy * dt; if (SB.solidAt(G.map, nx, ny)) { b.vx = -b.vx * 0.5; b.vy = -b.vy * 0.5; } else { b.x = nx; b.y = ny; }
+    tickAcc(b, dt, () => { const used = new Set(); for (let k = 0; k < b.jumps; k++) { const e = nearestFoe(a, b.x, b.y, b.r, used); if (!e) break; used.add(e); C.hit(a, e, b.o); SB.FX.bolt(b.x, b.y, e.x, e.y, '#ffe94d', 0.15); } });
+  }
+  // boomerangs
+  for (let i = s.booms.length - 1; i >= 0; i--) {
+    const b = s.booms[i], a = b.a; b.t += dt; if (a.dead || b.t > 5) { s.booms.splice(i, 1); continue; }
+    if (!b.back) { const st = b.speed * dt; const nx = b.x + cos(b.ang) * st, ny = b.y + sin(b.ang) * st; if (SB.solidAt(G.map, nx, ny)) { b.back = true; b.hit.clear(); } else { b.x = nx; b.y = ny; b.d += st; if (b.d >= b.range) { b.back = true; b.hit.clear(); } } }
+    else { const dx = a.x - b.x, dy = a.y - b.y, d = hyp(dx, dy); if (d < 9) { s.booms.splice(i, 1); V('boomCatch', a); continue; } b.ang = Math.atan2(dy, dx); b.x += cos(b.ang) * b.speed * 1.15 * dt; b.y += sin(b.ang) * b.speed * 1.15 * dt; }
+    for (const e of G.ents) { if (e.dead || e.team === a.team || e.nohit || b.hit.has(e)) continue; if (hyp(e.x - b.x, e.y - b.y) <= e.r + b.r) { b.hit.add(e); C.hit(a, e, b.o); } }
+  }
+  // waves
+  for (let i = s.waves.length - 1; i >= 0; i--) {
+    const w = s.waves[i], a = w.a; w.t += dt; if (a.dead || w.d >= w.len) { s.waves.splice(i, 1); continue; }
+    const st = w.speed * dt, nx = w.x + cos(w.ang) * st, ny = w.y + sin(w.ang) * st; if (SB.solidAt(G.map, nx, ny)) { s.waves.splice(i, 1); V('waveEnd', w); continue; } w.x = nx; w.y = ny; w.d += st;
+    for (const e of G.ents) { if (e.dead || e.team === a.team || e.nohit || w.hit.has(e)) continue; if (hyp(e.x - w.x, e.y - w.y) <= e.r + w.w) { w.hit.add(e); C.hit(a, e, w.o); } }
+  }
+  // fuses (bomb arrows)
+  for (let i = s.fuses.length - 1; i >= 0; i--) {
+    const f = s.fuses[i]; f.t -= dt; if (f.a.dead) { s.fuses.splice(i, 1); continue; } if (f.tgt && !f.tgt.dead) { f.x = f.tgt.x; f.y = f.tgt.y; }
+    if (f.t <= 0) { s.fuses.splice(i, 1); C.aoe(f.a, f.x, f.y, f.r, O(f.o, { from: { x: f.x, y: f.y } })); C.shake(3); V('bomb', f); }
+  }
+  // traps
+  for (let i = s.traps.length - 1; i >= 0; i--) {
+    const t = s.traps[i], a = t.a; t.t += dt; if (a.dead || t.t > t.life) { s.traps.splice(i, 1); continue; } if (t.t < t.arm) continue;
+    let trig = null; for (const e of C.foes(a)) if (e.kind !== 'boss' || true) { if (hyp(e.x - t.x, e.y - t.y) <= t.tr + e.r) { trig = e; break; } }
+    if (!trig) continue; s.traps.splice(i, 1); const q = t.q, o = t.o;
+    if (t.fx === 'bear') { C.hit(a, trig, O(o, { stag: 1 })); C.applyStatus(trig, 'root', a, 1); if (trig.kind !== 'boss' && trig.status.slow) trig.status.slow.t = q.root; C.shake(2); }
+    else if (t.fx === 'fire') { C.aoe(a, t.x, t.y, q.r * 0.8, O(o, { mul: o.mul * 1.4, from: { x: t.x, y: t.y }, kb: 20 })); s.zones.push({ k: 'firepool', a, x: t.x, y: t.y, r: q.r, t: 0, dur: q.dur, tick: q.tick, acc: 0, o: O(o, { quiet: true, tick: true, sk: null }), id: t.id }); C.shake(2); }
+    else if (t.fx === 'freeze') { C.aoe(a, t.x, t.y, q.r, O(o, { from: { x: t.x, y: t.y } })); s.zones.push({ k: 'frostpatch', a, x: t.x, y: t.y, r: q.r, t: 0, dur: 3, tick: 0.5, acc: 0, o: O(o, { mul: 0, status: 'slow', quiet: true, tick: true, sk: null }), id: t.id }); C.shake(2); }
+    V('trapTrigger', t);
+  }
+  // minions
+  for (let i = s.mins.length - 1; i >= 0; i--) {
+    const m = s.mins[i], a = m.a; m.t += dt; m.cd -= dt; if (m.bite > 0) m.bite -= dt;
+    if (a.dead || m.t >= m.dur) { m.dead = true; s.mins.splice(i, 1); if (m.type === 'decoy' && !a.dead) { C.aoe(a, m.x, m.y, m.q.er, O(m.o, { mul: m.q.mulL, stag: 1, kb: 60, from: m })); C.shake(3); V('decoyBlast', m); } V('minGone', m); continue; }
+    const mv = (tx, ty, sp) => { const dx = tx - m.x, dy = ty - m.y, d = hyp(dx, dy); if (d < 1) return; const k = Math.min(d, sp * dt) / d, nx = m.x + dx * k, ny = m.y + dy * k; if (free(nx, m.y)) m.x = nx; if (free(m.x, ny)) m.y = ny; m.face = Math.atan2(dy, dx); m.moving = 0.15; };
+    if (m.moving > 0) m.moving -= dt;
+    if (m.type === 'wolf') {
+      let t = nearestFoe(a, m.x, m.y, 150); if (t && hyp(t.x - a.x, t.y - a.y) > 210) t = null;
+      if (t) { const d = hyp(t.x - m.x, t.y - m.y); if (d > t.r + 8) mv(t.x, t.y, 112); else { m.face = Math.atan2(t.y - m.y, t.x - m.x); if (m.cd <= 0) { m.cd = m.q.rate; m.bite = 0.22; C.hit(a, t, m.o); V('bite', m, t); } } }
+      else if (hyp(a.x - m.x, a.y - m.y) > 26) mv(a.x + (i % 2 ? 12 : -12), a.y + 6, 95);
+    } else if (m.type === 'turret') {
+      const t = nearestFoe(a, m.x, m.y, m.q.range); if (t) { m.face = Math.atan2(t.y - m.y, t.x - m.x); if (m.cd <= 0) { m.cd = m.q.rate; m.fire = 0.12; C.shoot(a, m.x + cos(m.face) * 7, m.y - 3 + sin(m.face) * 7, m.face, O(m.o, { tick: false }), { speed: 260, pierce: 0, col: '#d8c890', kind: 'arrow', life: 0.75 }); V('turretShot', m); } }
+      if (m.fire > 0) m.fire -= dt;
+    } else if (m.type === 'decoy') {
+      if (m.cd <= 0) { m.cd = 0.5; for (const e of foesNear(a, m.x, m.y, m.q.taunt)) taunt(e, m, 0.9); }
+    } else if (m.type === 'clone') {
+      mv(a.x + m.offx, a.y + m.offy, 140); const t = nearestFoe(a, m.x, m.y, 150);
+      if (t) { m.face = Math.atan2(t.y - m.y, t.x - m.x); if (m.cd <= 0) { m.cd = m.q.rate * (0.85 + Math.random() * 0.3); m.fire = 0.2; C.shoot(a, m.x, m.y - 2, m.face, m.o, { speed: 170, pierce: 0, col: '#ffe9a0', kind: 'orb', life: 0.9 }); } } else m.face = a.face || 0;
+      if (m.fire > 0) m.fire -= dt;
+    }
+  }
+};
+function prisonEnd(c) {
+  const a = c.a; V('prisonEnd', c);
+  for (const e of c.list) { if (e.dead) continue; if (e.status.freeze) { C.hit(a, e, c.o); C.aoe(a, e.x, e.y, 22, O(c.o, { mul: c.o.mul * 0.4, noReact: true }), e); } else if (e.kind === 'boss') C.hit(a, e, O(c.o, { mul: c.o.mul * 0.6 })); else C.hit(a, e, O(c.o, { mul: c.o.mul * 0.5 })); }
+}
+
 
 /* ---------- quests ---------- */
 const Q = SB.Q = {

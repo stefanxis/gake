@@ -97,11 +97,12 @@ function updateDash(e, dt) {
 /* ---------- AI helpers ---------- */
 function foeTargets(e) { // for team 1 attackers: player + mercs
   const out = []; const p = G.p;
-  if (p && !p.dead && !(SB.GM && SB.GM.cheat.invis)) out.push(p); // GM hook: invisible
+  if (p && !p.dead && !(SB.GM && SB.GM.cheat.invis) && !(p.sk && p.sk.stealth)) out.push(p); // GM hook: invisible
   for (const m of G.ents) if (m.kind === 'merc' && !m.dead) out.push(m);
   return out;
 }
 function pickTarget(e, range) {
+  const tn = e.taunted; if (tn && tn.t > 0 && tn.by && !tn.by.dead && Math.hypot(tn.by.x - e.x, tn.by.y - e.y) <= range + 90) return tn.by;
   let best = null, bs = 1e9;
   for (const t of foeTargets(e)) { const d = Math.hypot(t.x - e.x, t.y - e.y); const s = d - (t.taunt > 0 ? 70 : 0); if (d <= range && s < bs) { bs = s; best = t; } }
   return best;
@@ -264,8 +265,8 @@ function botAI(e, dt) {
   }
   if (e.cdA <= 0) {
     for (const id of e.skills) {
-      const def = D.SKILLS[id], lv = e.botc.skillLv[id] || 1; if ((e.cd[id] || 0) > 0 || e.mp < def.mp || def.kind === 'buff') continue;
-      const q = C.skillParams(def, lv); const reach = q.r || q.dist || (q.kind === 'proj' ? 140 : q.kind === 'chain' ? 100 : 100);
+      const def = D.SKILLS[id], lv = e.botc.skillLv[id] || 1; if ((e.cd[id] || 0) > 0 || e.mp < def.mp || !C.botOk(def)) continue;
+      const q = C.skillParams(def, lv); const reach = q.r || q.dist || q.len || (q.kind === 'proj' ? 140 : q.kind === 'chain' ? 100 : 100);
       if (dist <= reach + (q.kind === 'ground' ? 40 : 0) && (q.kind !== 'dash' || dist > 40)) {
         e.mp -= def.mp; e.cd[id] = C.skillCd(e, def, lv); e.act = { t: 0, dur: def.cast + 0.15, at: def.cast, fn: () => C.execSkill(e, id, lv, Math.atan2(p.y - e.y, p.x - e.x), p.x, p.y) }; e.cdA = 0.9 - e.diff * 0.2; return;
       }
@@ -325,6 +326,7 @@ Game.castSkill = function (id) {
   const cd = C.skillCd(p, def, lv); p.cd[id] = cd; p.cdMax[id] = cd;
   const m = SB.input.mouse;
   p.act = { type: 'skill', t: 0, dur: def.cast + 0.12, at: def.cast, hit: false, id, lv, ang: p.aim, tx: m.x + G.cam.x, ty: m.y + G.cam.y }; p.face = p.aim; p.gcd = 0.15;
+  if (SB.FX.V && SB.FX.V.start) try { SB.FX.V.start(p, id, def, lv, p.act); } catch (er) { }
   if (SB.tut) SB.tut('skill'); return true;
 };
 Game.useItem = function (kind, id) {
@@ -534,7 +536,7 @@ function update(dt) {
   updateKnock(p, dt); updateDash(p, dt); if (p.flash > 0) p.flash -= dt;
   // soft separation
   for (let i = 0; i < G.ents.length; i++) { const a = G.ents[i]; if (a.dead || a.kind === 'dummy' || a.kind === 'boss') continue; if (Math.abs(a.x - p.x) > 300) continue; for (let j = i + 1; j < G.ents.length; j++) { const b = G.ents[j]; if (b.dead || b.kind === 'dummy' || b.kind === 'boss' || a.team !== b.team) continue; const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy), md = a.r + b.r - 1; if (d < md && d > 0.01) { const push = (md - d) * 0.5; moveBy(a, -dx / d * push, -dy / d * push); moveBy(b, dx / d * push, dy / d * push); } } }
-  C.updateProj(dt); C.updateTele(dt);
+  C.updateProj(dt); C.updateTele(dt); if (C.updateSk) C.updateSk(dt);
   for (let i = G.delayed.length - 1; i >= 0; i--) { const d = G.delayed[i]; d.t -= dt; if (d.t <= 0) { G.delayed.splice(i, 1); try { d.fn(); } catch (e) { } } }
   for (let i = G.texts.length - 1; i >= 0; i--) { const t = G.texts[i]; t.t -= dt; t.y -= 18 * dt; if (t.t <= 0) G.texts.splice(i, 1); }
   SB.FX.updateParts(dt); SB.FX.update(dt); G.dtv = dt;
@@ -598,10 +600,12 @@ function render() {
   // entities sorted by y
   const list = G.ents.slice();
   for (const n of m.npcs) if (!n.dummy) list.push({ kind: 'npc', n, y: (n.y + 0.5) * TS, x: (n.x + 0.5) * TS });
+  if (G.sk && G.sk.map === m) for (const mn of G.sk.mins) list.push({ kind: 'skmin', mn, x: mn.x, y: mn.y });
   if (m.decor && SB.Tiles) for (const d of m.decor) if (d.x > cx - 40 && d.x < cx + W + 40 && d.y > cy - 8 && d.y < cy + H + 64) list.push({ kind: 'deco', d, x: d.x, y: d.y });
   list.sort((a, b) => a.y - b.y);
   for (const e of list) {
     if (e.kind === 'deco') { SB.Tiles.drawObj(ctx, e.d.key, e.d.x, e.d.y, T + e.d.ph); continue; }
+    if (e.kind === 'skmin') { if (FX.drawMin) FX.drawMin(ctx, e.mn, T); continue; }
     if (e.x < cx - 48 || e.x > cx + W + 48 || e.y < cy - 48 || e.y > cy + H + 48) continue;
     if (e.kind === 'npc') { if (SP) SP.draw(ctx, 'npc_' + e.n.id, 'idle', T + e.n.x, e.x, e.y + 6, false, false); else SB.drawNpc(ctx, e.n, e.x, e.y, T); continue; }
     ctx.globalAlpha = 1;

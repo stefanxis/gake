@@ -1016,6 +1016,7 @@ function bake(key) {
 const I = SB.Icons = SB.Icons || {};
 I.get = function (key) { try { return cache[key] || (cache[key] = bake(key)); } catch (e) { return fallback(); } };
 I.has = key => !!defs[key];
+I.def = def; I.G = G; // used by world.js to register icons for extra materials
 I.url = function (key) { return urls[key] || (urls[key] = I.get(key).toDataURL('image/png')); };
 I.img = function (key, px) {
   const im = document.createElement('img');
@@ -1044,5 +1045,6 @@ I.sheet = function (cols, scale) {
   return cv;
 };
 I._warn = warns;
+I._x = { def, Buf, plate, mix, ramp, rgb, hex, eleCol, sinCol, OL, N, MAT }; // exported for skill icons (skilltree.js)
 I._fallback = fallback;
 })();
