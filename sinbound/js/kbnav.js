@@ -94,7 +94,7 @@ function setRing(el) { doc.querySelectorAll('.kbf').forEach(x => { if (x !== el)
 function focusEl(el, opts) {
   if (!el) return; opts = opts || {};
   if (!el.hasAttribute('tabindex') && !/^(BUTTON|INPUT|SELECT|TEXTAREA|A)$/.test(el.tagName)) { el.setAttribute('tabindex', '-1'); el.setAttribute('data-kbx', '1'); }
-  try { el.focus({ preventScroll: true }); } catch (e) { }
+  if (KB.mode !== 'mouse' || (navigator.userActivation && navigator.userActivation.hasBeenActive)) { try { el.focus({ preventScroll: true }); } catch (e) { } }
   try { el.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (e) { }
   setRing(el); remember(el); if (!opts.quiet) tipFor(el);
 }

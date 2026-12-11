@@ -188,9 +188,10 @@ D.DIFFS = [
 /* enemy / boss scaling by level: the original linear formulas (kept verbatim up to Lv30) times a calibration curve beyond Lv30.
    D.LVCORR rows: [level, hp, atk, def] multipliers on the linear formula (geometric interpolation; 1 up to Lv30). Calibrated with the duel harness (see report). */
 D.LVCORR = [[30, 1, 1, 1], [60, 1, 1, 1], [100, 1, 1, 1], [150, 1, 1, 1], [200, 1, 1, 1], [250, 1, 1, 1]];
-D.lvCorr = (lv, k) => { const T = D.LVCORR; if (lv <= T[0][0]) return 1; for (let i = 1; i < T.length; i++) if (lv <= T[i][0]) { const a = T[i - 1], b = T[i], t = (lv - a[0]) / (b[0] - a[0]); return a[k] * Math.pow(b[k] / a[k], t); } return T[T.length - 1][k]; };
+D.BCORR = [[30, 1, 1, 1], [60, 1.27, 1.27, 1], [100, 1.3, 1.3, 1], [150, 1.45, 1.45, 1], [200, 1.6, 1.6, 1], [250, 1.65, 1.65, 1]]; /* same shape, for bosses */
+D.lvCorr = (lv, k, T) => { T = T || D.LVCORR; if (lv <= T[0][0]) return 1; for (let i = 1; i < T.length; i++) if (lv <= T[i][0]) { const a = T[i - 1], b = T[i], t = (lv - a[0]) / (b[0] - a[0]); return a[k] * Math.pow(b[k] / a[k], t); } return T[T.length - 1][k]; };
 D.enemyMul = lv => ({ hp: (1 + 0.45 * (lv - 1)) * D.lvCorr(lv, 1), atk: (1 + 0.35 * (lv - 1)) * D.lvCorr(lv, 2), def: (1 + 0.22 * (lv - 1)) * D.lvCorr(lv, 3) });
-D.bossMul = lv => ({ hp: (1 + 0.3 * (lv - 1)) * D.lvCorr(lv, 1), atk: (1 + 0.35 * (lv - 1)) * D.lvCorr(lv, 2), def: (1 + 0.22 * (lv - 1)) * D.lvCorr(lv, 3) });
+D.bossMul = lv => ({ hp: (1 + 0.3 * (lv - 1)) * D.lvCorr(lv, 1, D.BCORR), atk: (1 + 0.35 * (lv - 1)) * D.lvCorr(lv, 2, D.BCORR), def: (1 + 0.22 * (lv - 1)) * D.lvCorr(lv, 3, D.BCORR) });
 D.SWORD_HP_MUL = 1.3; D.BOSS_HP_MUL = 2.0; D.BOSS_ATK_MUL = 1.25;
 D.BOSS_TUNE = { pride_archon: { atk: 0.6 } }; /* per-boss multipliers on top of the global knobs (Archon's 16-orb rings crush melee classes: swordsman won 1/6 at the recommended level) */
 for (const k in D.BOSSES) { const b = D.BOSSES[k], t = D.BOSS_TUNE[k] || {}; b.hp = Math.round(b.hp * D.BOSS_HP_MUL * (t.hp || 1)); b.atk = Math.round(b.atk * D.BOSS_ATK_MUL * (t.atk || 1)); }
@@ -275,7 +276,8 @@ D.ACH = [
   { id: 'a_arena', stat: 'arenaWins', goal: 3, name: L('Arena Victor', 'ผู้ชนะสังเวียน'), gold: 250 },
   { id: 'a_perfect', stat: 'perfects', goal: 20, name: L('Perfect Timing', 'จังหวะสมบูรณ์'), gold: 200 },
   { id: 'a_react', stat: 'reactions', goal: 10, name: L('Elemental Alchemist', 'นักเล่นแร่ธาตุ'), gold: 200 },
-  { id: 'a_lv', stat: 'maxLv', goal: 30, name: L('Level Cap', 'เลเวลสูงสุด'), gold: 1000 },
+  { id: 'a_lv30', stat: 'maxLv', goal: 30, name: L('Seasoned Sinner', 'คนบาปผู้ช่ำชอง'), gold: 300 }, { id: 'a_lv100', stat: 'maxLv', goal: 100, name: L('Centurion of Sin', 'ร้อยเลเวลแห่งบาป'), gold: 6000 },
+  { id: 'a_lv', stat: 'maxLv', goal: 250, name: L('Level Cap', 'เลเวลสูงสุด'), gold: 30000 },
   { id: 'a_secret1', stat: 'deaths', goal: 10, name: L('Sinner Never Dies?', 'คนบาปไม่เคยตาย?'), gold: 200, secret: true },
   { id: 'a_secret2', stat: 'divine', goal: 1, name: L('Touched by Divinity', 'สัมผัสแห่งเทวะ'), gold: 5000, secret: true }
 ];

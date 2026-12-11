@@ -143,7 +143,7 @@ Bots.feedText = function (f) {
 
 /* ---------- progression (shared by the offline sim and by live fights) ---------- */
 const expNeed = lv => SB.expNeed ? SB.expNeed(lv) : Math.round(40 * Math.pow(lv, 1.6));
-const minsPerLevel = lv => { const top = maxLv(), x = lv * 30 / top; return (8 + 0.45 * x * x) * (30 / top) * 3; };
+const minsPerLevel = lv => { const x = lv / maxLv(); return 15 + 200 * x * x; }; // online minutes per level: ~40 h to 30 on a 30 cap, ~340 h to 250 on a 250 cap
 function levelUp(rec, quiet, t) {
   rec.lv++; rec.gear = Math.min(100, rec.gear + 0.9 + rr(rec) * 0.9 * (100 / maxLv() * 0.5 + 0.5)); Bots.emit('levelup', rec);
   if (!quiet) pushFeed(rec, 'lv', { lv: rec.lv }, t); const z = zonesFor(rec.lv); if (z.length && !z.includes(rec.home)) { rec.home = z[Math.floor(rr(rec) * z.length)]; if (!rec.live) rec.zone = rec.home; if (!quiet) pushFeed(rec, 'zone', { z: rec.home }, t); }
@@ -603,7 +603,7 @@ Bots.spawn = function (rec, x, y, o) { if (typeof rec === 'string') rec = Bots.g
 #botlab .bpl .hp{width:2.8em;height:3px;background:#2a0a0a;box-shadow:0 0 0 1px #000;margin-top:1px}#botlab .bpl .hp u{display:block;height:100%;background:#4fbf5a;text-decoration:none}
 #botlab .bpl .bub{background:#f2ecd8;color:#221c12;border-radius:4px;padding:.05em .4em;margin-bottom:2px;box-shadow:0 0 0 1px #000;max-width:13em;white-space:normal;font-size:1.05em;display:none}
 .botlist{display:flex;flex-direction:column;gap:2px;margin-top:.4em}
-.botrow{display:grid;grid-template-columns:.7em 3.2em minmax(7em,1.6fr) 1.2fr 3.6em 5em 1fr;gap:.5em;align-items:center;padding:.22em .4em;background:#14100c;border:1px solid #2a2018;cursor:pointer;font-size:.86em}
+.botrow{display:grid;grid-template-columns:.7em 3.2em minmax(7em,1.6fr) 1.2fr 5.6em 4.6em 1fr;gap:.5em;align-items:center;padding:.22em .4em;background:#14100c;border:1px solid #2a2018;cursor:pointer;font-size:.86em}
 .botrow:hover{border-color:#6a5238}.botrow.sel{border-color:#d9b36a;background:#1c150e}.botrow .od{width:.55em;height:.55em;border-radius:50%;background:#444}.botrow .od.on{background:#5c5;box-shadow:0 0 4px #5c5}
 .botdet{background:#14100c;border:1px solid #3a2d20;padding:.5em .7em;margin-top:.5em;display:grid;grid-template-columns:repeat(auto-fill,minmax(11em,1fr));gap:.2em .8em;font-size:.88em}
 .gmbotrow{display:flex;gap:.4em;align-items:center;padding:.15em .3em;border-bottom:1px solid #2a2018;font-size:.9em}.gmbotrow b{flex:1;min-width:8em}`;

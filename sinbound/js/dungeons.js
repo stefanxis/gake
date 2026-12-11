@@ -23,16 +23,16 @@ const Dg = SB.Dungeons = { modes: {}, order: ['rush', 'tower', 'horde', 'vault',
    1. categories (metadata); level requirements are fractions of the level cap (never hard-coded levels)
    ====================================================================================================== */
 const META = {
-  rush: { npc: 'dgrush', ico: 'sin:wrath', col: '#c0392b', frac: 0.40, min: 10 },
-  tower: { npc: 'dgtower', ico: 'sin:pride', col: '#5b8bd9', frac: 0.27, min: 8 },
-  horde: { npc: 'dghorde', ico: 'sin:gluttony', col: '#6aa84f', frac: 0.15, min: 4 },
-  vault: { npc: 'dgvault', ico: 'ui:gold', col: '#e0a526', frac: 0.17, min: 5 },
-  elem: { npc: 'dgelem', ico: 'sin:lust', col: '#9b59b6', frac: 0.45, min: 12 },
-  rift: { npc: 'dgrift', ico: 'sin:envy', col: '#8e1b4f', frac: 0.50, min: 14 },
-  daily: { npc: 'dgdaily', ico: 'ui:star', col: '#1abc9c', frac: 0.20, min: 6 }
+  horde: { npc: 'dghorde', ico: 'sin:gluttony', col: '#6aa84f', frac: 0.04 },
+  vault: { npc: 'dgvault', ico: 'ui:gold', col: '#e0a526', frac: 0.06 },
+  daily: { npc: 'dgdaily', ico: 'ui:star', col: '#1abc9c', frac: 0.08 },
+  tower: { npc: 'dgtower', ico: 'sin:pride', col: '#5b8bd9', frac: 0.12 },
+  rush: { npc: 'dgrush', ico: 'sin:wrath', col: '#c0392b', frac: 0.20 },
+  elem: { npc: 'dgelem', ico: 'sin:lust', col: '#9b59b6', frac: 0.30 },
+  rift: { npc: 'dgrift', ico: 'sin:envy', col: '#8e1b4f', frac: 0.40 }
 };
 for (const k of Dg.order) { Dg.modes[k] = Object.assign({ id: k }, META[k]); }
-Dg.reqLv = id => Math.max(Dg.modes[id].min, Math.round(MAXLV() * Dg.modes[id].frac));
+Dg.reqLv = id => Math.max(3, Math.round(MAXLV() * Dg.modes[id].frac));
 Dg.byNpc = npc => Dg.order.find(k => META[k].npc === npc) || null;
 
 /* ---------- per character records (migrated defensively) ---------- */
@@ -773,8 +773,7 @@ function modePanel(mode) {
   let h = `<div style="display:flex;gap:.7em;align-items:flex-start"><div>${IC(mt.ico, 'm')}</div><div class="dim">${T('dg_' + mode + '_desc')}</div></div>`;
   if (mode === 'daily') { const wd = Dg.weekday(), dd = ensure(c).daily, done = dd.day === Dg.today(); h += `<div class="quest"><b>${T('dg_today')}: ${E(T('dg_wd' + wd))}</b> <span class="dim sm">${T('dg_clock_note')}</span>${done ? `<div class="warn">${T('dg_daily_done')}</div>` : ''}</div>`; }
   h += `<h4>${T('dg_diff')}</h4><div class="btns">` + [0, 1, 2].map(i => `<button class="b sm ${s.diff === i ? 'act' : ''}" ${diffOpen(rec, i) ? '' : 'disabled'} data-a="dg_diff" data-v="${i}">${E(N(D.DIFFS[i]))}${diffOpen(rec, i) ? '' : ' 🔒'}</button>`).join('') + `</div>`;
-  if (s.diff > 0 && !diffOpen(rec, s.diff)) h += `<div class="dim sm">${T('dg_locked')}</div>`;
-  else if (!diffOpen(rec, Math.min(2, (rec.clears[0] ? 1 : 0) + (rec.clears[1] ? 1 : 0) + 1))) h += `<div class="dim sm">${T('dg_locked')}</div>`;
+  if ([1, 2].some(i => !diffOpen(rec, i))) h += `<div class="dim sm">${T('dg_locked')}</div>`;
   if (mode === 'tower') { const best = rec.best[s.diff + 'floor'] || 0, opts = []; for (let k = 0; k * 5 <= best; k++) opts.push(1 + k * 5); if (!opts.includes(s.start)) s.start = 1; h += `<h4>${T('dg_start_floor')}</h4><div class="btns">${opts.map(f => `<button class="b sm ${s.start === f ? 'act' : ''}" data-a="dg_opt" data-k="start" data-v="${f}">${f}</button>`).join('')}</div>`; }
   if (mode === 'elem') h += `<h4>${T('dg_choose_elem')}</h4><div class="btns">${['fire', 'ice', 'storm', 'shadow'].map(e => `<button class="b sm ${s.elem === e ? 'act' : ''}" style="border-color:${ELE[e].col}" data-a="dg_opt" data-k="elem" data-v="${e}">${T('dg_elem_' + e)}</button>`).join('')}</div><div class="sm"><span style="color:${ELE[s.elem].col}">${T('dg_elem_hint')}:</span> ${T('dg_elem_' + s.elem + '_m')}</div>`;
   if (mode === 'rift') h += `<h4>${T('dg_curse')}</h4><div class="btns">${[1, 2, 3, 4].map(n => `<button class="b sm ${s.curse === n ? 'act' : ''}" data-a="dg_opt" data-k="curse" data-v="${n}">${n} (x${Math.pow(1.3, n).toFixed(1)})</button>`).join('')}</div><div class="dim sm">${T('dg_affixes')}: ${Object.keys(AFF).map(a => T('dg_a_' + a).split(':')[0]).join(' · ')}</div>`;

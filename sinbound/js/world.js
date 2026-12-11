@@ -682,7 +682,7 @@ function post25(m, T, c, decor, flat, caps, glows, inBld, near) {
   for (const d of decor) { if (d.cv) continue; const o = T.obj(d.key); if (!o || o.h < 34 || o.frames > 1) continue; const sh = T.shadow25(Math.min(14, Math.round(o.w * .3)), 3, .3); c.drawImage(sh, Math.round(d.x + o.h * .16 - sh.width / 2), Math.round(d.y - 1 - sh.height / 2)); }
   /* wall-top lips */
   if (!caps.length) return;
-  const skip = new Set(); for (const d of decor) { if (d.cv) continue; skip.add(Math.floor(d.x / TS) + ',' + (Math.floor((d.y - 1) / TS) + 1)); } for (const f of flat) skip.add(Math.floor(f.x / TS) + ',' + (Math.floor((f.y - 1) / TS) + 1));
+  const skip = new Set(); for (const d of decor) { if (d.cv) continue; skip.add(Math.floor(d.x / TS) + ',' + (Math.floor((d.y - 1) / TS) + 1)); } for (const f of flat) { const fx = Math.floor(f.x / TS), fy = Math.floor((f.y - 1) / TS); skip.add(fx + ',' + (fy + 1)); skip.add(fx + ',' + fy); skip.add(fx + ',' + (fy - 1)); } /* wall-mounted lights live on the wall tile itself: keep their flame clear of the lip */
   const rows = {}; for (const q of caps) { if (near(q.x, q.y - 1, 26) || skip.has(q.x + ',' + q.y)) continue; (rows[q.y] = rows[q.y] || []).push(q); }
   const CH = T.CAPH || 6;
   for (const yy in rows) {
