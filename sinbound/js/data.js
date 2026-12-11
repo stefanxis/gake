@@ -164,6 +164,9 @@ D.DIFFS = [
   { en: 'Hard', th: 'ยาก', dmg: 1.25, rar: 0.5, elite: 0.1 },
   { en: 'Nightmare', th: 'ฝันร้าย', dmg: 1.55, rar: 1.1, elite: 0.16 }
 ];
+/* boss tuning knobs (measured with the auto-battle duel harness; tier-1 gear bots at the recommended level used to kill bosses in ~40-60s) */
+D.BOSS_HP_MUL = 2.0; D.BOSS_ATK_MUL = 1.25;
+for (const k in D.BOSSES) { const b = D.BOSSES[k]; b.hp = Math.round(b.hp * D.BOSS_HP_MUL); b.atk = Math.round(b.atk * D.BOSS_ATK_MUL); }
 D.ZONES = {
   town: { name: L('Haven of the Fallen', 'ที่พักผู้ตกต่ำ'), kind: 'town', w: 44, h: 30, theme: 'town' },
   plains: { name: L('Ashen Plains', 'ทุ่งเถ้าถ่าน'), kind: 'field', w: 70, h: 52, theme: 'ash', lv: [1, 8], mons: ['ash_imp', 'bone_archer', 'cinder_hound', 'mire_ogre'], count: 30, hazard: 'lava' },
