@@ -166,7 +166,8 @@ D.DIFFS = [
 ];
 /* boss tuning knobs (measured with the auto-battle duel harness; tier-1 gear bots at the recommended level used to kill bosses in ~40-60s) */
 D.SWORD_HP_MUL = 1.3; D.BOSS_HP_MUL = 2.0; D.BOSS_ATK_MUL = 1.25;
-for (const k in D.BOSSES) { const b = D.BOSSES[k]; b.hp = Math.round(b.hp * D.BOSS_HP_MUL); b.atk = Math.round(b.atk * D.BOSS_ATK_MUL); }
+D.BOSS_TUNE = { pride_archon: { atk: 0.6 } }; /* per-boss multipliers on top of the global knobs (Archon's 16-orb rings crush melee classes: swordsman won 1/6 at the recommended level) */
+for (const k in D.BOSSES) { const b = D.BOSSES[k], t = D.BOSS_TUNE[k] || {}; b.hp = Math.round(b.hp * D.BOSS_HP_MUL * (t.hp || 1)); b.atk = Math.round(b.atk * D.BOSS_ATK_MUL * (t.atk || 1)); }
 D.ZONES = {
   town: { name: L('Haven of the Fallen', 'ที่พักผู้ตกต่ำ'), kind: 'town', w: 44, h: 30, theme: 'town' },
   plains: { name: L('Ashen Plains', 'ทุ่งเถ้าถ่าน'), kind: 'field', w: 70, h: 52, theme: 'ash', lv: [1, 8], mons: ['ash_imp', 'bone_archer', 'cinder_hound', 'mire_ogre'], count: 30, hazard: 'lava' },

@@ -343,7 +343,7 @@ panels.worldmap = function () {
       if (Z.mini && D.ENEMIES[Z.mini.mon]) info += `<div class="sm">${T('wm_elite')}: ${E(N(D.ENEMIES[Z.mini.mon].name))}</div>`;
       const sd = { n: 'N', s: 'S', e: 'E', w: 'W' };
       info += `<div class="sm">${T('wm_links')}: ${(Z.links || []).map(l => `${sd[l.side] || ''} ${vis(l.to) ? E(N(D.ZONES[l.to].name)) : '???'}`).join(' · ')}</div>`;
-      if (Z.inst) info += `<div class="sm" style="color:#ff9d2e">${T('wm_gates')}: ${Z.inst.map(g => E(SB.instName ? SB.instName(g) : g.k)).join(', ')}</div>`;
+      if (Z.inst) info += `<div class="sm" style="color:#ff9d2e">${T('wm_gates')}: ${Z.inst.map(g => E(SB.n(SB.instName ? SB.instName(g) : g.k))).join(', ')}</div>`;
     } else info += `<div class="dim sm">${T('wm_unknown')}</div>`;
     info += `</div>`;
   }
