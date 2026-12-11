@@ -182,7 +182,7 @@ SB.calcStats = function (c, extra) {
   if (sin === 'sloth') { S.def = (S.def || 0) * 1.15; }
   const str = A.str + (S.str || 0), dex = A.dex + (S.dex || 0), int = A.int + (S.int || 0), vit = A.vit + (S.vit || 0), wis = A.wis + (S.wis || 0), luk = A.luk + (S.luk || 0);
   const o = { lv: c.lv, str, dex, int, vit, wis, luk, wtype: wp, fx, sets };
-  o.maxHp = Math.round(60 + vit * 8 + c.lv * 10 + (S.maxHp || 0));
+  o.maxHp = Math.round((60 + vit * 8 + c.lv * 10 + (S.maxHp || 0)) * (c.cls === 'swordsman' ? D.SWORD_HP_MUL : 1)); /* melee must absorb boss telegraph mistakes: see D.SWORD_HP_MUL */
   o.maxMp = Math.round(30 + wis * 5 + int * 2 + c.lv * 3 + (S.maxMp || 0));
   o.P = (S.atk || 0) + str * 1.0 + dex * 0.5;
   o.M = (S.matk || 0) + int * 1.3 + wis * 0.3;

@@ -7,6 +7,9 @@
 'use strict';
 const SB = window.SB, D = SB.DATA, U = SB.U, TS = SB.TS || 16, G = SB.G, C = SB.Combat;
 const Auto = SB.Auto = {};
+/* BUILD agent hooks (both null = original behaviour): Auto.overlay() -> {ult,hpPot,mpPot,mpReserve,kite} | null ; Auto.rotationHook(id, def, score, ctx) -> new score (<=0 vetoes) | null */
+Auto.overlay = null; Auto.rotationHook = null;
+const OV = () => { try { return Auto.overlay ? Auto.overlay() : null; } catch (e) { return null; } };
 const T = (k, v) => SB.t(k, v), N = o => SB.n(o), E = U.esc;
 const $ = id => document.getElementById(id);
 
@@ -302,16 +305,17 @@ function pickSkill(tgt, foes, ctx) {
   const c = G.c, p = G.p, a = AS(); if (!a.skills) return null;
   const d0 = dist(tgt, p), ang = Math.atan2(tgt.y - p.y, tgt.x - p.x), bossy = tgt.kind === 'boss' || !!tgt.elite;
   const near = foes.filter(e => Math.hypot(e.x - p.x, e.y - p.y) < 230), melee = near.filter(e => Math.hypot(e.x - p.x, e.y - p.y) < 70);
-  const hpf = p.hp / p.maxHp; let best = null;
+  const hpf = p.hp / p.maxHp; let best = null; const ov = OV();
   for (let i = 0; i < 10; i++) {
     const h = c.hotbar[i]; if (!h || h.t !== 'skill') continue; const id = h.id, def = D.SKILLS[id], lv = c.skillLv[id] || 0; if (!def || !lv) continue;
     if ((p.cd[id] || 0) > 0) continue; const cost = def.mp * (c.sin === 'sloth' ? 0.85 : 1); if (p.mp < cost) continue;
     if (def.hpCost && p.hp <= p.maxHp * (def.hpCost + 0.35)) continue;
     let q; try { q = C.skillParams(def, lv); } catch (e) { continue; }
     const ult = isUlt(def) || !!q.ult, kind = q.kind, mul = q.mulL || q.mul || 0;
-    if (ult && (a.ult === 'never')) continue;
-    if (ult && a.ult === 'boss' && !(bossy || near.length >= 4)) continue;
-    const reserve = p.st.maxMp * a.mpReserve / 100 * ((bossy || hpf < 0.5) ? 0.25 : 1);
+    const ultPol = (ov && ov.ult) || a.ult, mpRes = ov && ov.mpReserve != null ? ov.mpReserve : a.mpReserve;
+    if (ult && (ultPol === 'never')) continue;
+    if (ult && ultPol === 'boss' && !(bossy || near.length >= 4)) continue;
+    const reserve = p.st.maxMp * mpRes / 100 * ((bossy || hpf < 0.5) ? 0.25 : 1);
     let sc = 0, aim = tgt, n = 1, ground = false, needAim = false;
     if (SELFBUFF.has(kind)) {
       if (d0 > 210) continue;
@@ -371,6 +375,7 @@ function pickSkill(tgt, foes, ctx) {
       }
       if (ult) sc *= 1.2;
     }
+    if (Auto.rotationHook) { let h = null; try { h = Auto.rotationHook(id, def, sc, { bossy, near: near.length, melee: melee.length, hpf, mpf: p.mp / p.st.maxMp, ult, kind, tgt }); } catch (e) { h = null; } if (h != null) { if (!(h > 0)) continue; sc = h; } }
     if (!best || sc > best.score) best = { slot: i, id, aim, score: sc, kind, ground: ground || needAim };
   }
   return best;
@@ -417,8 +422,9 @@ function think(dt) {
   // ---- survival: potions / scroll
   if (p.potCd <= 0 && !challenge) {
     let want = null;
-    if (p.hp < p.maxHp * (a.hpPot + (a.mode === 'def' ? 5 : 0) + (tgt0 && tgt0.kind === 'boss' ? 15 : 0)) / 100) want = pickPotion('heal');
-    else if (p.mp < p.st.maxMp * a.mpPot / 100) want = pickPotion('mana');
+    const ov = OV();
+    if (p.hp < p.maxHp * ((ov && ov.hpPot != null ? ov.hpPot : a.hpPot) + (a.mode === 'def' ? 5 : 0) + (tgt0 && tgt0.kind === 'boss' ? 15 : 0)) / 100) want = pickPotion('heal');
+    else if (p.mp < p.st.maxMp * (ov && ov.mpPot != null ? ov.mpPot : a.mpPot) / 100) want = pickPotion('mana');
     if (want) I.potion = want;
   }
   if (a.recall && p.hp < p.maxHp * 0.22 && !G.recall && G.map.id !== 'town' && SB.countOf(c, 'cons', 'scroll') > 0 && !pickPotion('heal') && !safeZone()) I.town = true;
@@ -474,7 +480,7 @@ function think(dt) {
       }
       if (d <= reachM) { I.attack = true; if (I.mode === 'chase') I.mode = 'fight'; if (!I.mode || I.mode === 'idle') I.mode = 'fight'; }
     } else {
-      const rng = wt.range, hold = U.clamp(rng * 0.55, 66, 95), hi = rng * 0.82, thr = foesAll.filter(e => Math.hypot(e.x - p.x, e.y - p.y) - e.r < (e.kind === 'boss' ? 42 : 44));
+      const ovK = OV(), kiteMul = ovK && ovK.kite != null ? ovK.kite : 1; const rng = wt.range, hold = U.clamp(rng * 0.55, 66, 95), hi = rng * 0.82, thr = foesAll.filter(e => Math.hypot(e.x - p.x, e.y - p.y) - e.r < (e.kind === 'boss' ? 42 : 44) * kiteMul);
       const los = losShot(p.x, p.y, lp.x, lp.y);
       let kite = false;
       if (thr.length && I.mode !== 'dodge') { const rd = retreatDir(thr, 30); if (rd) { I.mx = rd.x; I.my = rd.y; I.mode = 'kite'; kite = true; brain.kiteT = G.time; } }

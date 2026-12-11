@@ -165,7 +165,7 @@ D.DIFFS = [
   { en: 'Nightmare', th: 'ฝันร้าย', dmg: 1.55, rar: 1.1, elite: 0.16 }
 ];
 /* boss tuning knobs (measured with the auto-battle duel harness; tier-1 gear bots at the recommended level used to kill bosses in ~40-60s) */
-D.BOSS_HP_MUL = 2.0; D.BOSS_ATK_MUL = 1.25;
+D.SWORD_HP_MUL = 1.3; D.BOSS_HP_MUL = 2.0; D.BOSS_ATK_MUL = 1.25;
 for (const k in D.BOSSES) { const b = D.BOSSES[k]; b.hp = Math.round(b.hp * D.BOSS_HP_MUL); b.atk = Math.round(b.atk * D.BOSS_ATK_MUL); }
 D.ZONES = {
   town: { name: L('Haven of the Fallen', 'ที่พักผู้ตกต่ำ'), kind: 'town', w: 44, h: 30, theme: 'town' },
