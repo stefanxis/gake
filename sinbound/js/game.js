@@ -19,6 +19,7 @@ function resize() {
   G.W = W; G.H = H; ctx.imageSmoothingEnabled = false;
   const cw = W * s / dpr, ch = H * s / dpr, st = cv.style;
   st.right = st.bottom = 'auto'; st.width = cw + 'px'; st.height = ch + 'px'; st.left = (innerWidth - cw) / 2 + 'px'; st.top = (innerHeight - ch) / 2 + 'px';
+  G.rect = { left: (innerWidth - cw) / 2, top: (innerHeight - ch) / 2, width: cw, height: ch };
 }
 Game.zoom = function (d) {
   const S = SB.settings, cur = Math.round(S.zoom || 0), r = G.zoomRange || [-2, 3];
@@ -756,15 +757,20 @@ function render() {
   if (hpf < 0.3 && !p.dead) { ctx.fillStyle = 'rgba(180,0,0,' + (0.15 + 0.1 * Math.sin(T * 8)) * (1 - hpf / 0.3) + ')'; ctx.fillRect(0, 0, W, H); }
   if (G.flashT > 0 && SB.settings.flash) { ctx.fillStyle = 'rgba(255,0,0,' + G.flashT * 0.5 + ')'; ctx.fillRect(0, 0, W, H); }
   if (G.slow > 0) { ctx.fillStyle = 'rgba(120,200,255,.12)'; ctx.fillRect(0, 0, W, H); }
-  const g = ctx.createRadialGradient(W / 2, H / 2, H * 0.45, W / 2, H / 2, H * 0.95); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.45)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  if (!G._vig || G._vig.width !== W || G._vig.height !== H) { const vc = document.createElement('canvas'); vc.width = W; vc.height = H; const vx = vc.getContext('2d'); const g = vx.createRadialGradient(W / 2, H / 2, H * 0.45, W / 2, H / 2, H * 0.95); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.45)'); vx.fillStyle = g; vx.fillRect(0, 0, W, H); G._vig = vc; }
+  ctx.drawImage(G._vig, 0, 0);
   if (G.run && G.run.zone === 'arena' && G.run.cd > 0) { ctx.fillStyle = '#fff'; ctx.font = 'bold 24px monospace'; ctx.textAlign = 'center'; ctx.fillText(String(Math.ceil(G.run.cd)), W / 2, H / 2 - 30); }
 }
 
 /* ---------- loop ---------- */
 let last = performance.now(), fpsAcc = 0, fpsN = 0;
+// frame-time smoothing: rAF timestamps jitter by +-1-2 ms; feeding that raw into movement makes the picture judder.
+// When a frame is within 35% of the recent average, use the average (steady steps); real hitches pass through unchanged.
+const dtH = []; function smoothDt(dt) { dtH.push(dt); if (dtH.length > 8) dtH.shift(); if (dtH.length < 4) return dt; let m = 0; for (const x of dtH) m += x; m /= dtH.length; return Math.abs(dt - m) < m * 0.35 ? m : dt; }
 function loop(now) {
   requestAnimationFrame(loop);
   let dt = Math.min(0.05, (now - last) / 1000); last = now;
+  dt = smoothDt(dt);
   fpsAcc += dt; fpsN++; if (fpsAcc >= 0.5) { G.fps = Math.round(fpsN / fpsAcc); fpsAcc = 0; fpsN = 0; }
   if (G.state === 'play' && G.p) {
     try {

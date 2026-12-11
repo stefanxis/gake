@@ -61,10 +61,10 @@ SB.DEFAULT_KEYS = {
   h5: 'Digit6', h6: 'Digit7', h7: 'Digit8', h8: 'Digit9', h9: 'Digit0'
 };
 SB.settings = Object.assign({
-  lang: 'th', shake: false, zoom: 0, setv: 3, flash: true, particles: true, dmgNums: true, hitstop: true, uiScale: 1, contrast: false,
+  lang: 'th', shake: false, zoom: 0, setv: 3, flash: true, particles: true, dmgNums: true, hitstop: false, uiScale: 1, contrast: false,
   cb: 'none', touch: false, lootMin: 1, aimAssist: true, fps: false, quality: 'high', mini: true, diffAssist: 1, keys: {}
 }, SB.ls.get('sb_settings', {}));
-if ((SB.settings.setv || 0) < 3) { SB.settings.setv = 3; SB.settings.shake = false; SB.settings.zoom = SB.settings.zoom || 0; } // v3: screen shake off by default
+if ((SB.settings.setv || 0) < 3) { SB.settings.setv = 3; SB.settings.shake = false; SB.settings.hitstop = false; SB.settings.zoom = SB.settings.zoom || 0; } // v3: screen shake off by default
 SB.settings.keys = Object.assign({}, SB.DEFAULT_KEYS, SB.settings.keys || {});
 SB.saveSettings = () => SB.ls.set('sb_settings', SB.settings);
 SB.key = a => SB.settings.keys[a];

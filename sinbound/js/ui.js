@@ -525,8 +525,11 @@ UI.frame = function (dt) {
   if (G.recall > 0) set('recall', T('recalling') + ' ' + G.recall.toFixed(1)); else set('recall', '');
 };
 UI.labels = function () {
-  const lab = $('labels'), cv = $('cv'), r = cv.getBoundingClientRect(), sx = r.width / G.W, sy = r.height / G.H; const out = [];
-  const add = (x, y, text, col) => { const px = (x - G.cam.x) * sx + r.left, py = (y - G.cam.y) * sy + r.top; if (px < -50 || py < -20 || px > innerWidth + 50 || py > innerHeight + 20) return; out.push(`<span style="left:${px}px;top:${py}px;color:${col || '#fff'}">${text}</span>`); };
+  // Labels live in a container that is moved with ONE transform per frame; the label HTML only changes when the
+  // label set changes (not every time the camera scrolls), so there is no per-frame DOM rebuild or layout.
+  const lab = $('labels'), r = G.rect || $('cv').getBoundingClientRect(), sx = r.width / G.W, sy = r.height / G.H, ccx = Math.round(G.cam.x), ccy = Math.round(G.cam.y); const out = [];
+  const tr = 'translate(' + Math.round(r.left - ccx * sx) + 'px,' + Math.round(r.top - ccy * sy) + 'px)'; if (last.labtr !== tr) { last.labtr = tr; lab.style.transform = tr; }
+  const add = (x, y, text, col) => { const px = (x - ccx) * sx, py = (y - ccy) * sy; if (px < -50 || py < -20 || px > innerWidth + 50 || py > innerHeight + 20) return; out.push(`<span style="left:${Math.round(x * sx)}px;top:${Math.round(y * sy)}px;color:${col || '#fff'}">${text}</span>`); };
   for (const n of G.map.npcs) if (!n.dummy) add((n.x + 0.5) * TS, (n.y + 0.5) * TS - 20, T('npc_' + n.id), '#ffe9a8');
   for (const e of G.ents) if (e.kind === 'dummy') add(e.x, e.y - 18, T('dummy') + ' ' + U.fmt(e.log.reduce((a, b) => a + b.d, 0) / 5) + ' DPS', '#ddd');
   for (const e of G.ents) if (e.kind === 'enemy' && e.elite && !e.dead) add(e.x, e.y - e.r - 14, e.elite.map(m => N(D.ELITE_MODS[m].name)).join('+') + ' ' + N(e.def.name), D.ELITE_MODS[e.elite[0]].color);
