@@ -159,10 +159,13 @@ const G = {
   crystal: [{ k: 'trial', boss: 'greed_hoarder' }], icecave2: [{ k: 'trial', boss: 'sloth_wyrm' }], sky: [{ k: 'world' }]
 };
 for (const id in G) Z[id].inst = G[id];
+/* pre-round-4b field bands, for the build bench / regression scripts: D.useLegacyLevels() restores them (and the old boss levels + requirements) */
+D.LEGACY_ZONE_LV = { meadow: [1, 3], plains: [1, 5], forest: [2, 5], coast: [3, 6], farm: [4, 7], graveyard: [5, 8], snowpass: [5, 8], swamp: [6, 9], mine: [6, 9], elderwood: [6, 9], ruins: [7, 10], icecave: [8, 11], marsh: [8, 11], jungle: [9, 12], canyon: [9, 12], mine2: [9, 12], mansion: [10, 13], clockwork: [10, 13], desert: [10, 13], snow2: [11, 14], sunken: [13, 16], graveyard2: [13, 16], clock2: [13, 16], crystal: [14, 17], volcano: [14, 17], jungle2: [14, 17], volcano2: [17, 20], icecave2: [17, 20], canyon2: [19, 22], sky: [20, 23], void2: [21, 24], volcano3: [22, 25], sky2: [23, 26], void3: [26, 30], void: [26, 29], voidend: [28, 30] };
+D.useLegacyLevels = () => { for (const id in D.LEGACY_ZONE_LV) { const z = Z[id]; if (!z) continue; if (!z._newLv) { z._newLv = z.lv; z._newReq = z.req; } z.lv = D.LEGACY_ZONE_LV[id].slice(); z.req = z.opt && z.opt.req != null ? z.opt.req : (z.lv[0] >= 5 ? z.lv[0] - 3 : 1); } for (const k in D.LEGACY_BOSS_LV) D.BOSSES[k].lv = D.LEGACY_BOSS_LV[k].slice(); };
 D.ZONE_ORDER = Object.keys(Z).filter(id => Z[id].kind === 'field').sort((a, b) => Z[a].lv[0] - Z[b].lv[0] || Z[a].lv[1] - Z[b].lv[1] || (a < b ? -1 : 1));
 D.ZONE_ORDER.unshift('town');
 /* instance maps know where they were entered from (set at runtime); give them a nominal level band for UIs */
-Z.dungeon.lv = [14, 90]; Z.world.lv = [90, 250]; Z.world.req = 85; /* instance bands = their boss levels over the three difficulties (round 4b) */
+Z.dungeon.lv = [14, 90]; Z.world.lv = [20, 250]; /* instance bands = their boss levels over the three difficulties (round 4b); Normal tiers keep their old levels/requirements */
 /* roomier boss arenas so 60-95px bosses with 24-36px telegraphs can be dodged */
 Z.world.w = 52; Z.world.h = 34; Z.arena.w = 36; Z.arena.h = 24;
 /* graceful fallback while a theme has no tileset: nearest of the original six */
@@ -202,5 +205,5 @@ kq('k_sky', 'Storm Above', 'พายุเหนือฟ้า', 'sky', 25, 80
 kq('k_void', 'Into Nothing', 'สู่ความว่างเปล่า', 'void', 25, 1200, 3500, { rew: { gold: 1200, xp: 3500, mats: { sinshard: 3 } } });
 /* which levels a monster appears at (guild bounties, codex) */
 D.ENEMY_LV = {};
-for (const id of D.ZONE_ORDER) { const z = Z[id]; if (z.mons) for (const m of z.mons) { const r = D.ENEMY_LV[m] = D.ENEMY_LV[m] || [99, 0]; r[0] = Math.min(r[0], z.lv[0]); r[1] = Math.max(r[1], z.lv[1]); } }
+for (const id of D.ZONE_ORDER) { const z = Z[id]; if (z.mons) for (const m of z.mons) { const r = D.ENEMY_LV[m] = D.ENEMY_LV[m] || [1e9, 0]; r[0] = Math.min(r[0], z.lv[0]); r[1] = Math.max(r[1], z.lv[1]); } }
 })();

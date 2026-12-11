@@ -38,10 +38,10 @@ SB.genItem = function (ilvl, opts) {
   opts = opts || {};
   ilvl = Math.max(1, Math.round(ilvl));
   const rar = opts.rar || SB.genRarity(ilvl > 30 ? Object.assign({}, opts, { il: ilvl }) : opts);
-  let pool = D.baseItems.filter(b => b.ilvl <= ilvl + 2 && b.ilvl >= ilvl - 12);
+  let pool = D.baseItems.filter(b => b.ilvl <= ilvl + 2 && b.ilvl >= ilvl - 12 && (!b.tier || ilvl > 30)); /* tier-30+ bases never appear at ilvl<=30 (keeps Lv<=30 drops identical) */
   if (opts.slot) pool = pool.filter(b => b.slot === opts.slot);
   if (opts.wtype) pool = pool.filter(b => b.wtype === opts.wtype);
-  if (!pool.length) pool = D.baseItems.filter(b => (!opts.slot || b.slot === opts.slot) && (!opts.wtype || b.wtype === opts.wtype));
+  if (!pool.length) pool = D.baseItems.filter(b => (!opts.slot || b.slot === opts.slot) && (!opts.wtype || b.wtype === opts.wtype) && (!b.tier || ilvl > 30));
   const base = R.pick(pool);
   const it = { uid: SB.uid(), kind: 'gear', base: base.id, slot: base.slot, wtype: base.wtype || null, ilvl, rar, aff: [], up: 0, lock: false };
   const nAff = D.RARITY[rar].aff;
@@ -192,13 +192,13 @@ SB.calcStats = function (c, extra) {
   o.def = (S.def || 0) + vit * 0.6; o.mdef = (S.mdef || 0) + wis * 0.6 + int * 0.2;
   if (sin === 'sloth') { o.def *= 1; o.def += 0; }
   o.crit = U.clamp(5 + luk * 0.3 + dex * 0.1 + (S.crit || 0), 0, 80);
-  o.critDmg = 150 + luk * 0.5 + (S.critDmg || 0); if (o.critDmg > 400) o.critDmg = 400 + (o.critDmg - 400) * 0.25; /* soft cap (never reached by Lv<=30 builds) */
-  let asp = dex * 0.4 + (S.aspd || 0); if (asp > 150) asp = 150 + (asp - 150) * 0.3; /* soft cap beyond +150% */
+  o.critDmg = 150 + luk * 0.5 + (S.critDmg || 0); if (c.lv > 30 && o.critDmg > 400) o.critDmg = 400 + (o.critDmg - 400) * 0.25; /* soft cap (never reached by Lv<=30 builds) */
+  let asp = dex * 0.4 + (S.aspd || 0); if (c.lv > 30 && asp > 150) asp = 150 + (asp - 150) * 0.3; /* soft cap beyond +150% */
   o.aspd = aspdW * (1 + asp / 100);
   o.cdr = U.clamp((S.cdr || 0) + wis * 0.15, 0, 50);
-  o.move = 1 + Math.min(100, S.move || 0) / 100;
+  o.move = 1 + (c.lv > 30 ? Math.min(100, S.move || 0) : (S.move || 0)) / 100;
   o.dodge = U.clamp((S.dodge || 0) + dex * 0.12, 0, 40);
-  o.leech = Math.min(20, S.leech || 0);
+  o.leech = c.lv > 30 ? Math.min(20, S.leech || 0) : (S.leech || 0);
   o.allDmg = S.allDmg || 0;
   for (const e of ['Fire', 'Ice', 'Lightning', 'Dark', 'Light']) { o['dmg' + e] = S['dmg' + e] || 0; o['res' + e] = U.clamp(S['res' + e] || 0, -100, 75); }
   o.gold = S.gold || 0; o.drop = (S.drop || 0) + luk * 0.4; o.xp = S.xp || 0;

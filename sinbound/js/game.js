@@ -479,7 +479,10 @@ function levelT(zid, x, y) { // 0 at the hub .. 1 on the outer ring; x,y in worl
   let cx, cy, R;
   if (G.map && G.map.id === zid && G.map.t && Z.kind === 'field') { const i = lvInfo(G.map); cx = i.cx; cy = i.cy; R = i.R; }
   else { cx = (Z.w || 100) / 2; cy = (Z.h || 76) / 2; R = RADIAL_K * Math.hypot(Z.w || 100, Z.h || 76); }
-  return Math.max(0, Math.min(1, Math.hypot(x / TS - cx, y / TS - cy) / R));
+  let t = Math.max(0, Math.min(1, Math.hypot(x / TS - cx, y / TS - cy) / R));
+  /* arrival safety (loaded map only): within ~20 tiles of an edge gate the spread is capped so walking in from the neighbouring map is never a wall of band-maximum monsters */
+  if (G.map && G.map.id === zid && G.map.portals) for (const pt of G.map.portals) if (pt.kind === 'edge') { const d = Math.hypot(x - pt.x, y - pt.y) / TS; if (d < 20) t = Math.min(t, 0.15 + 0.85 * Math.max(0, (d - 10) / 10)); }
+  return t;
 }
 Game.levelAt = function (zid, x, y) { // level of a normal monster at a world position (pixels) in a zone, without per-spawn jitter
   const Z = D.ZONES[zid]; if (!Z || !Z.lv) return 1; if (Z.kind !== 'field') return Z.lv[0];

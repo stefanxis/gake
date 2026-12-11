@@ -195,7 +195,7 @@ const matOk = id => !!(D.MATS && D.MATS[id]);
 const gemTier = (bonus) => clamp(1 + Math.floor(5 * (cur().lv - 1) / Math.max(1, MAXLV())) + (bonus || 0), 1, (SB.Gems && SB.Gems.NT) || 5);
 const GEMTYPE = { fire: 'ruby', ice: 'sapphire', storm: 'topaz', shadow: 'onyx', any: null };
 function gemItem(type, bonus, qty) { const Gm = SB.Gems; if (!Gm || !Gm.mk || !Gm.TYPES) return null; type = type || pick(Gm.TYPES); return Gm.mk(type, gemTier(bonus), qty || 1); }
-const goldFor = (lv, k) => Math.round((60 + lv * 14) * (k || 1));
+const goldFor = (lv, k) => Math.round((60 + lv * 12) * (k || 1));
 /* give an item: inventory -> stash -> converted to gold. returns {ok, where} */
 function giveItem(it) {
   const c = cur(); if (!it) return null;
@@ -331,6 +331,7 @@ Dg.inRun = inRun;
 function resetWorld() { // same reset Game.enterZone does, without building a field map
   G.ents = []; G.proj.length = 0; G.tele.length = 0; G.fx.length = 0; SB.FX.reset(); G.loot.length = 0; G.parts.length = 0; G.texts.length = 0; G.delayed.length = 0; G.respawn.length = 0; G.boss = null; G.recall = 0;
   const p = G.p; p.dead = false; p.act = null; p.dash = null; p.status = {}; p.kx = p.ky = 0; p.iframes = 0; p.stagger = 0; p.stun = 0;
+  try { if (SB.Bots && SB.Bots.clearLive) SB.Bots.clearLive(); } catch (e) { }
 }
 function makeRun(o) {
   const c = cur(), mode = o.mode, run = { zone: 'dg', mode, base: null, diff: clamp(o.diff | 0, 0, 2), opts: Object.assign({}, o), t0: G.time, t: 0, kills: 0, bossKills: 0, stage: -1, phase: 'init', boons: [], aff: [], pending: [], over: false, won: false, hpMul: 1, atkMul: 1, spdMul: 1, eliteP: 0, ele: null, lv: 0, challenge: false, seed: (Math.random() * 4294967295) >>> 0, _lt: G.time, stageT0: G.time, chests: 0, score: 0 };
@@ -363,11 +364,13 @@ function loadStage(i) {
   if (i > 0) vacuumLoot();
   run.stage = i; run.spec = spec; run.phase = 'fight'; run.pending = []; run.stageT0 = G.time; run.picked = false; run.manual = !!spec.manual; run.sealed = false;
   G.ents = G.ents.filter(e => e.kind === 'player' || e.kind === 'merc'); G.proj.length = 0; G.tele.length = 0; G.loot.length = 0; G.fx.length = 0; G.delayed.length = 0; G.texts.length = 0; G.boss = null;
+  try { if (SB.Bots && SB.Bots.clearLive) SB.Bots.clearLive(); } catch (e) { }
   const m = G.map = h.build(run, spec);
   p.x = m.spawn.x; p.y = m.spawn.y; p.kx = p.ky = 0; p.vx = p.vy = 0; p.act = null;
   for (const e of G.ents) if (e.kind === 'merc') { e.x = p.x - 12; e.y = p.y + 4; }
   G.arriveCd = 0.5; G.cam.x = p.x - G.W / 2; G.cam.y = p.y - G.H / 2;
   if (h.spawn) h.spawn(run, spec, m);
+  spawnAlly(run);
   if (spec.k === 'rest') startRest(run, m); else if (!foesAlive() && !run.pending.length && !run.manual && !spec.noClear) C.delay(0.5, () => { if (G.run === run && run.stage === i) onClear(run); });
   if (spec.msg) UI.toast(spec.msg, '#ffd23f');
   if (i > 0) Game.persist();
@@ -406,8 +409,7 @@ function finish(win, silent) {
   run.result.newRec = nr.length > 0;
   if (win && !run.skipRank) { try { SB.stat('dungeons'); } catch (e) { } }
   if (run.mode === 'tower' && run.floorsDone > 0) { try { SB.rankAdd('dg_tower', { v: run.floorsDone, diff: run.diff }); } catch (e) { } }
-  clearBuffs(); stopFx(run);
-  G.ents = G.ents.filter(e => e.kind === 'player' || e.kind === 'merc'); G.tele.length = 0; G.proj.length = 0; G.boss = null;
+  clearBuffs(); stopFx(run); run.cleanup = true;                      // entities / telegraphs are removed from tick(): finish() can run inside the update loops
   if (G.map && G.map.portals) for (const pt of G.map.portals) if (pt.kind === 'exit') pt.hidden = false;
   try { Game.persist(); } catch (e) { }
   if (!silent) C.delay(win ? 1.6 : 0.4, () => { if (G.run === run) UI.open('dgresult'); });
@@ -425,7 +427,10 @@ function tick() {
   const run = G.run; if (!run || run.zone !== 'dg') { hudHide(); return; }
   const p = G.p; if (!p) return;
   const dt = Math.min(0.1, G.time - (run._lt == null ? G.time : run._lt)); run._lt = G.time;
-  if (run.over) { hudUpdate(run); return; }
+  if (run.over) {
+    if (run.cleanup) { run.cleanup = false; for (const e of G.ents) if (e.kind !== 'player' && e.kind !== 'merc') { e.dead = true; e.hp = 0; e.fade = 0; } G.tele.length = 0; G.proj.length = 0; G.boss = null; }
+    hudUpdate(run); return;
+  }
   if (dt <= 0) { hudUpdate(run); return; }
   run.t += dt; const h = baseOf(run);
   for (const a of run.aff) { const d = AFF[a]; if (d && d.tick) try { d.tick(run, dt); } catch (e) { log('aff', a, e); } }
@@ -443,7 +448,9 @@ function tick() {
 /* ---------- HUD ---------- */
 let hudEl = null, hudLast = '';
 function hudHide() { if (hudEl && hudEl.style.display !== 'none') hudEl.style.display = 'none'; hudLast = ''; }
+let hudT = -9;
 function hudUpdate(run) {
+  const now = performance.now(); if (now - hudT < 180 && hudEl && !run.over) return; hudT = now;
   if (!hudEl) { const host = document.getElementById('hud'); if (!host) return; hudEl = document.createElement('div'); hudEl.id = 'dghud'; hudEl.className = 'p pf'; hudEl.style.cssText = 'right:.5em;top:16.6em;min-width:12em;max-width:17em;padding:.3em .6em;font-size:.85em;pointer-events:none;line-height:1.35'; host.appendChild(hudEl); }
   const h = baseOf(run), lines = (h.hud ? h.hud(run) : []).filter(Boolean), mt = Dg.modes[run.mode];
   const tm = Math.floor(run.t), ts = Math.floor(tm / 60) + ':' + U.pad(tm % 60);
@@ -656,9 +663,13 @@ const ELEM_TICK = {
   storm(run, dt) { if (G.time < (run._et || 0)) return; run._et = G.time + 2.6; const q = nearPlayer(80, 4); strike(q.x, q.y, 16, 0.85, 0.08 + run.diff * 0.02, '#ffe04a', 'shock'); if (run.diff > 0) { const q2 = nearPlayer(80, 4); strike(q2.x, q2.y, 16, 1.0, 0.06, '#ffe04a'); } },
   shadow(run, dt) { darkOn(0.86); }
 };
-function darkOn(a) {
+function darkOn(a) { // darkness vignette centred on the hero's screen position
   let d = document.getElementById('dgdark'); if (!d) { const host = document.getElementById('hud'); if (!host) return; d = document.createElement('div'); d.id = 'dgdark'; d.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:29;display:none'; host.parentNode.insertBefore(d, host); }
-  d.style.background = `radial-gradient(circle at 50% 50%, rgba(0,0,0,0) 8%, rgba(0,0,6,${a * 0.55}) 17%, rgba(0,0,6,${a}) 34%)`; if (d.style.display !== 'block') d.style.display = 'block';
+  const p = G.p, cv = document.getElementById('cv'); let x = '50%', y = '50%', k = 2.4;
+  if (p && cv) { const r = G.rect || cv.getBoundingClientRect(), sx = r.width / G.W; x = Math.round(r.left + (p.x - Math.round(G.cam.x)) * sx) + 'px'; y = Math.round(r.top + (p.y - Math.round(G.cam.y)) * sx) + 'px'; k = sx; }
+  const r1 = Math.round(34 * k), r2 = Math.round(62 * k), r3 = Math.round(120 * k);
+  const bg = `radial-gradient(circle at ${x} ${y}, rgba(0,0,0,0) ${r1}px, rgba(0,0,6,${(a * 0.55).toFixed(2)}) ${r2}px, rgba(0,0,6,${a}) ${r3}px)`;
+  if (d._bg !== bg) { d._bg = bg; d.style.background = bg; } if (d.style.display !== 'block') d.style.display = 'block';
 }
 H.elem = {
   init(run, o) { run.elem = o.elem && ELE[o.elem] ? o.elem : 'fire'; run.all = o.elem === 'all'; run.eleSeq = ['fire', 'ice', 'storm', 'shadow']; run.stagesDone = 0; run.ele = ELE[run.all ? 'fire' : run.elem].ene; },
@@ -769,7 +780,7 @@ function botsHtml() {
   } catch (e) { return ''; }
 }
 function modePanel(mode) {
-  const c = cur(), s = PS(), mt = Dg.modes[mode], need = Dg.reqLv(mode), rec = ensure(c).rec[mode]; if (!diffOpen(rec, s.diff)) s.diff = 0;
+  const c = cur(), s = PS(), mt = Dg.modes[mode], need = Dg.reqLv(mode), rec = ensure(c).rec[mode]; if (!diffOpen(rec, s.diff)) s.diff = 0; if (!ELE[s.elem]) s.elem = 'fire';
   let h = `<div style="display:flex;gap:.7em;align-items:flex-start"><div>${IC(mt.ico, 'm')}</div><div class="dim">${T('dg_' + mode + '_desc')}</div></div>`;
   if (mode === 'daily') { const wd = Dg.weekday(), dd = ensure(c).daily, done = dd.day === Dg.today(); h += `<div class="quest"><b>${T('dg_today')}: ${E(T('dg_wd' + wd))}</b> <span class="dim sm">${T('dg_clock_note')}</span>${done ? `<div class="warn">${T('dg_daily_done')}</div>` : ''}</div>`; }
   h += `<h4>${T('dg_diff')}</h4><div class="btns">` + [0, 1, 2].map(i => `<button class="b sm ${s.diff === i ? 'act' : ''}" ${diffOpen(rec, i) ? '' : 'disabled'} data-a="dg_diff" data-v="${i}">${E(N(D.DIFFS[i]))}${diffOpen(rec, i) ? '' : ' 🔒'}</button>`).join('') + `</div>`;
@@ -777,6 +788,7 @@ function modePanel(mode) {
   if (mode === 'tower') { const best = rec.best[s.diff + 'floor'] || 0, opts = []; for (let k = 0; k * 5 <= best; k++) opts.push(1 + k * 5); if (!opts.includes(s.start)) s.start = 1; h += `<h4>${T('dg_start_floor')}</h4><div class="btns">${opts.map(f => `<button class="b sm ${s.start === f ? 'act' : ''}" data-a="dg_opt" data-k="start" data-v="${f}">${f}</button>`).join('')}</div>`; }
   if (mode === 'elem') h += `<h4>${T('dg_choose_elem')}</h4><div class="btns">${['fire', 'ice', 'storm', 'shadow'].map(e => `<button class="b sm ${s.elem === e ? 'act' : ''}" style="border-color:${ELE[e].col}" data-a="dg_opt" data-k="elem" data-v="${e}">${T('dg_elem_' + e)}</button>`).join('')}</div><div class="sm"><span style="color:${ELE[s.elem].col}">${T('dg_elem_hint')}:</span> ${T('dg_elem_' + s.elem + '_m')}</div>`;
   if (mode === 'rift') h += `<h4>${T('dg_curse')}</h4><div class="btns">${[1, 2, 3, 4].map(n => `<button class="b sm ${s.curse === n ? 'act' : ''}" data-a="dg_opt" data-k="curse" data-v="${n}">${n} (x${Math.pow(1.3, n).toFixed(1)})</button>`).join('')}</div><div class="dim sm">${T('dg_affixes')}: ${Object.keys(AFF).map(a => T('dg_a_' + a).split(':')[0]).join(' · ')}</div>`;
+  if (SB.Bots && SB.Bots.makeFighter) h += `<div class="btns"><button class="b sm ${s.ally ? 'act' : ''}" data-a="dg_ally">${s.ally ? '☑' : '☐'} ${T('dg_bot_ally')}</button></div>`;
   h += `<h4>${T('dg_rewards')}</h4><div class="sm">${T('dg_' + mode + '_rew')}</div><h4>${T('dg_record')}</h4>${recLines(mode, rec, c)}`;
   h += `<div class="btns">` + (c.lv >= need || gmOn() ? `<button class="b" data-a="dg_enter" data-m="${mode}">${IC(mt.ico, 's')} ${T('dg_enter')}</button>` : `<span class="bad">${T('dg_req', { n: need })}</span>`) + `</div>` + botsHtml();
   return { title: T('npc_' + mt.npc), html: h };
@@ -788,7 +800,7 @@ acts.dg_opt = d => { const s = PS(); s[d.k] = isNaN(+d.v) ? d.v : +d.v; UI.rende
 acts.dg_enter = d => {
   const s = PS(), mode = d.m, n = Dg.npcs[Dg.modes[mode].npc]; UI.close();
   if (G.map && G.map.id === 'town' && n) G.ret = { zone: 'town', x: (n.x + 0.5) * TS, y: (n.y + 2) * TS };
-  Game.enterZone('dg', { mode, diff: s.diff, elem: s.elem, curse: s.curse, start: mode === 'tower' ? s.start : 1 });
+  Game.enterZone('dg', { mode, diff: s.diff, elem: s.elem, curse: s.curse, start: mode === 'tower' ? s.start : 1, ally: !!s.ally });
 };
 panels.dgboon = function () {
   const run = G.run; if (!run || run.zone !== 'dg' || run.phase !== 'rest' || run.picked) { return { title: T('dg_rest_title'), html: `<div class="dim">${T('dg_go_door')}</div>` }; }
@@ -810,7 +822,40 @@ panels.dgresult = function () {
 acts.dg_leave = () => { UI.close(); Game.leaveInstance(); };
 acts.dg_retry = () => { const run = G.run; if (!run) return; const o = Object.assign({}, run.opts); UI.close(); Game.enterZone('dg', o); };
 
+
+/* ======================================================================================================
+   8. optional integrations (all guarded): BOT ally, GM jump section, daily quest credit (via the normal kill/boss hooks)
+   ====================================================================================================== */
+function spawnAlly(run) {
+  try {
+    if (!run.opts.ally) return; const B = SB.Bots; if (!B || !B.makeFighter || !B.online || !B.get) return;
+    if (G.ents.some(e => e.pb && !e.dead)) return;
+    const ids = B.online().map(id => B.get(id)).filter(Boolean); if (!ids.length) return;
+    const rec = ids.sort((a, b) => Math.abs((a.lv || 1) - run.lv) - Math.abs((b.lv || 1) - run.lv))[Math.floor(Math.random() * Math.min(3, ids.length))];
+    const p = G.p, e = B.makeFighter(rec, { team: 0, x: p.x + 16, y: p.y + 4, lv: run.lv, ai: 'field' }); if (e) run.ally = rec.name;
+  } catch (e) { log('ally', e); }
+}
+acts.dg_ally = () => { const s = PS(); s.ally = !s.ally; UI.render(); };
+/* GM: jump section appended to the World tab */
+if (SB.GM && SB.GM.TAB && SB.GM.TAB.world) {
+  const _w = SB.GM.TAB.world;
+  SB.GM.TAB.world = function () {
+    const h = _w.apply(this, arguments), i = h.lastIndexOf('</div>'); if (i < 0) return h; const s = PS();
+    const mine = `<h4>${E(T('dg_gm'))} <span class="dim sm">${E(T('dg_gm_jump'))}</span></h4><div class="gmrow">${[0, 1, 2].map(d => `<button class="b sm ${s.diff === d ? 'act' : ''}" data-dgj="diff:${d}">${E(N(D.DIFFS[d]))}</button>`).join('')}${['fire', 'ice', 'storm', 'shadow', 'all'].map(e => `<button class="b sm ${s.elem === e ? 'act' : ''}" data-dgj="elem:${e}">${e}</button>`).join('')}${[1, 2, 3, 4].map(n => `<button class="b sm ${s.curse === n ? 'act' : ''}" data-dgj="curse:${n}">☠${n}</button>`).join('')}</div><div class="gmrow">${Dg.order.map(m => `<button class="b sm" data-dgj="go:${m}">${E(T('dg_' + m + '_name').split(':')[0])}</button>`).join('')}<button class="b sm" data-dgj="town">⌂ ${E(T('dg_quarter'))}</button></div>`;
+    return h.slice(0, i) + mine + h.slice(i);
+  };
+  document.addEventListener('click', function (e) {
+    const el = e.target.closest && e.target.closest('[data-dgj]'); if (!el || !cur() || !G.p) return; const [a, v] = el.dataset.dgj.split(':'), s = PS();
+    try {
+      if (a === 'diff') s.diff = +v; else if (a === 'elem') s.elem = v; else if (a === 'curse') s.curse = +v;
+      else if (a === 'go') { Game.enterZone('dg', { mode: v, diff: s.diff, elem: s.elem, curse: s.curse, start: s.start, force: true, ally: s.ally }); return; }
+      else if (a === 'town') { Game.enterZone('town', { arrive: { x: 78 * TS, y: 25 * TS } }); return; }
+    } catch (er) { log('gm', er); }
+    if (SB.GM && SB.GM.refreshTab) SB.GM.refreshTab();
+  }, true);
+}
 /*@@MORE@@*/
+
 
 
 

@@ -683,7 +683,9 @@ function post25(m, T, c, decor, flat, caps, glows, inBld, near) {
   /* wall-top lips */
   if (!caps.length) return;
   const skip = new Set(); for (const d of decor) { if (d.cv) continue; skip.add(Math.floor(d.x / TS) + ',' + (Math.floor((d.y - 1) / TS) + 1)); } for (const f of flat) { const fx = Math.floor(f.x / TS), fy = Math.floor((f.y - 1) / TS); skip.add(fx + ',' + (fy + 1)); skip.add(fx + ',' + fy); skip.add(fx + ',' + (fy - 1)); } /* wall-mounted lights live on the wall tile itself: keep their flame clear of the lip */
-  const rows = {}; for (const q of caps) { if (near(q.x, q.y - 1, 26) || skip.has(q.x + ',' + q.y)) continue; (rows[q.y] = rows[q.y] || []).push(q); }
+  const rows = {}, st = m.capStat = { cand: caps.length, near: 0, skip: 0, spawn: 0 };
+  const near2 = (x, y, r) => { const px = x * TS + 8, py = y * TS + 8, hit = (qx, qy) => Math.abs(qx - px) < r && Math.abs(qy - py) < r; for (const p of m.portals) if (!p.hidden && hit(p.x, p.y)) return 1; for (const n of m.npcs) if (hit((n.x + .5) * TS, (n.y + .5) * TS)) return 1; for (const ch of m.chests) if (hit(ch.x, ch.y)) return 1; return 0; };
+  for (const q of caps) { if (near2(q.x, q.y - 1, 26)) { st.near++; continue; } if (skip.has(q.x + ',' + q.y)) { st.skip++; continue; } (rows[q.y] = rows[q.y] || []).push(q); }
   const CH = T.CAPH || 6;
   for (const yy in rows) {
     const r = rows[yy].sort((a, b) => a.x - b.x); let i = 0;

@@ -1543,9 +1543,9 @@ function shade(src, th, mask, kind) {
 }
 T.wall25 = function (theme, mask, variant) {
   try {
-    if (!cfg.on || depth > 0) return W0(theme, mask, variant); const orig = raw(theme, mask, variant); if (!orig) return orig;
-    mask &= 15; const v = (variant | 0) % 3; const th = T.themes && T.themes.indexOf(theme) >= 0 ? theme : (T.ext && T.ext[theme] ? theme : theme);
-    const key = th + '|' + mask + '|' + v; if (memo[key]) return memo[key];
+    if (!cfg.on || depth > 0) return W0(theme, mask, variant);
+    mask &= 15; const v = (variant | 0) % 3, th = theme, key = th + '|' + mask + '|' + v; if (memo[key]) return memo[key];
+    const orig = raw(theme, mask, variant); if (!orig) return orig;
     return memo[key] = shade(orig, th, mask, (mask & 4) ? 'face' : 'top');
   } catch (e) { (T._errs = T._errs || {}).wall25 = String(e && e.stack || e); return W0(theme, mask, variant); }
 };
@@ -1600,6 +1600,21 @@ T.hzComp = function (theme, f, mask, lvl) {
   const key = 'hz' + theme + '|' + (f & 3) + '|' + mask + '|' + lvl; if (memo[key]) return memo[key];
   const c = mk(16, 16), g = c.getContext('2d'); g.drawImage(base, 0, 0); g.drawImage(bk, 0, 0); return memo[key] = c;
 };
+/* gallery: the sheet of a single theme also shows the 2.5D layers (wall-top lips over a floor tile, hazard banks at several depths) */
+(function () {
+  const S0 = T.sheet; if (!S0) return;
+  T.sheet = function (kind, theme, sc) {
+    const c = S0.apply(this, arguments);
+    try {
+      if (kind !== 'tiles' || !c || !cfg.on || !theme || !T.themes.includes(theme) && !(T.ext && T.ext[theme])) return c;
+      const g = c.getContext('2d'), S = 3, s2 = S / 1.5, y0 = 3 * (16 * s2 + 3) + 10; g.imageSmoothingEnabled = false;
+      g.fillStyle = '#9a9aa8'; g.font = '9px monospace'; g.fillText('2.5D: wall-top lips (over the floor tile north of a wall) / hazard banks (depth 0, 4, 8)', 2, y0 - 2);
+      let x = 0; for (const side of [0, 2, 8, 10]) for (let v = 0; v < 3; v++) { const cp = T.cap25(theme, side, v); g.drawImage(T.floor(theme, v), x, y0, 32, 32); g.drawImage(T.wall(theme, 1 | side, v), x, y0 + 32, 32, 32); if (cp) g.drawImage(cp, x, y0 + 32 - T.CAPH * s2, 32, T.CAPH * s2); x += 34; }
+      const y1 = y0 + 70; x = 0; for (const mk of [1, 2, 4, 8, 15, 9]) for (const lv of [0, 4, 8]) { g.drawImage(T.hzComp(theme, 0, mk, lv), x, y1, 16 * s2, 16 * s2); x += 16 * s2 + 2; }
+    } catch (e) { }
+    return c;
+  };
+})();
 /* soft ground shadow ellipse (cached) */
 T.shadow25 = function (rx, ry, a) {
   const key = 'e' + rx + '|' + ry + '|' + a; if (memo[key]) return memo[key];

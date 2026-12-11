@@ -129,7 +129,7 @@ function load() {
 }
 Bots.save = function (force) {
   const t = Date.now(); if (!force && !dirty) return; if (!force && t - saveT < 2000) return; saveT = t; dirty = false;
-  try { SB.ls.set(KEY, { v: 1, t: state.t, seed: state.seed, bots: Bots.roster, feed: Bots.feed.slice(-40) }); } catch (e) { }
+  try { const bots = Bots.roster.map(r => { const o = Object.assign({}, r); delete o.ent; delete o.live; return o; }); SB.ls.set(KEY, { v: 1, t: state.t, seed: state.seed, bots, feed: Bots.feed.slice(-40) }); } catch (e) { if (!Bots._ws) { Bots._ws = 1; console.error('[bots:save]', e); } }
 };
 Bots.reset = function () { state.seed = (Math.floor(Math.random() * 4294967295) + 1) >>> 0; Bots.clearLive(); Bots.roster = buildRoster(state.seed); state.t = Date.now(); dirty = true; Bots.save(true); };
 
@@ -246,7 +246,7 @@ function applyStats(e, keepFrac) {
   const rec = e.rec, o = e.opts || {}; const lv = Math.max(1, Math.round(o.lv || (o.lvMap ? clamp(rec.lv, o.lvMap[0], o.lvMap[1]) : rec.lv)));
   const c = baseStats(rec, lv), st = Object.assign({}, c.st); st.fx = new Set(); st.res = undefined;
   const f = 0.85 + (hstr(rec.id) % 30) / 100 * 0.6; // personal variance 0.85..1.03
-  const pm = (o.dmgMul || 1) * f * (o.pw != null ? o.pw : 0.5); st.P *= pm; st.M *= pm; st.def *= (o.df != null ? o.df : 0.45); st.mdef *= (o.df != null ? o.df : 0.45); st.lv = lv;
+  const pm = (o.dmgMul || 1) * f * (o.pw != null ? o.pw : 0.65); st.P *= pm; st.M *= pm; st.def *= (o.df != null ? o.df : 0.5); st.mdef *= (o.df != null ? o.df : 0.5); st.lv = lv;
   const frac = keepFrac && e.maxHp ? e.hp / e.maxHp : 1;
   st.maxHp = Math.round(st.maxHp * (o.hpMul || 0.7)); e.st = st; e.lv = lv; e.maxHp = st.maxHp; e.hp = Math.max(1, e.maxHp * frac); if (e.mp == null) e.mp = st.maxMp; e.mp = Math.min(e.mp, st.maxMp);
   e.spd = 78 * (st.move || 1); e.poiseMax = e.maxHp * 0.3; e.poise = e.poiseMax;
@@ -344,7 +344,10 @@ function foeOf(e, rng, cur) {
     if (f.dead || f.team === e.team || f.nohit || f.kind === 'dummy' || f.kind === 'npc') continue;
     if (e.team === 0 && f.kind === 'boss' && f.hp < f.maxHp * 0.12) continue;
     if (f === e.bb.ign && G.time < e.bb.ignT) continue;
-    const d = hyp(f.x - e.x, f.y - e.y) - (f === cur ? 24 : 0) - (f.kind === 'boss' && e.rec.pers === 'boss' ? 30 : 0); if (d < bs) { bs = d; best = f; }
+    const d0 = hyp(f.x - e.x, f.y - e.y); if (d0 >= bs + 30) continue;
+    const d = d0 - (f === cur ? 24 : 0) - (f.kind === 'boss' && e.rec.pers === 'boss' ? 30 : 0); if (d >= bs) continue;
+    if (d0 > 48 && !lineClear(e.x, e.y, f.x, f.y)) continue; // no fighting through walls
+    bs = d; best = f;
   }
   return best;
 }
@@ -505,7 +508,7 @@ C.killEnemy = function (e, att, o) {
   if (att && att.pb && att.kind === 'bot') {
     const boss = e.kind === 'boss'; try { creditBot(att, e, boss); } catch (er) { console.error(er); }
     const pdmg = G.time - (e._pdmg == null ? -99 : e._pdmg) <= (boss ? 30 : 8);
-    if (!pdmg && !boss) { // bot-only kill: no XP / gold / loot for the player (documented rule), the spawn still recycles
+    if (!pdmg && !boss) { e._botOnly = true; // bot-only kill: no XP / gold / loot for the player (documented rule), the spawn still recycles
       try { SB.FX.onKill(e, false); } catch (er) { }
       if (e.spawnIdx != null && G.map.id !== 'dungeon' && G.map.id !== 'world') G.respawn.push({ t: 30, idx: e.spawnIdx });
       return;
@@ -525,6 +528,7 @@ function onBotDeath(e, att, o) {
   if (e.dead) return; e.dead = true; e.hp = 0; e.fadeMax = e.fade = 0.6; e.act = null; e.dash = null;
   const rec = e.rec; if (rec && e.team === 0) { rec.stats.deaths++; rec.gold = Math.floor(rec.gold * 0.97); dirty = true; }
   C.burst(e.x, e.y, '#9bf', 8, 60); if (inG() && hyp(G.p.x - e.x, G.p.y - e.y) < 200 && e.team === 0 && Math.random() < 0.6) { e.bubble = { txt: lineOf('ouch'), until: G.time + 1.6 }; }
+  if (att && att.pb && att.rec && att.team !== e.team) { try { creditBot(att, e, false); } catch (er) { } }
   Bots.emit('death', rec, e, att);
   if (e.onDeath) { try { e.onDeath(e, att); } catch (er) { console.error(er); } }
 }

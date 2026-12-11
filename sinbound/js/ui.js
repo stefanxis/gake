@@ -224,7 +224,7 @@ panels.npc_vendor = function () {
   const c = C0(); regenShop(); const tab = UI.tab.shop || 'buy';
   let h = `<div class="bar"><button class="b sm ${tab === 'buy' ? 'act' : ''}" data-a="shopt" data-t="buy">${T('buy')}</button><button class="b sm ${tab === 'sell' ? 'act' : ''}" data-a="shopt" data-t="sell">${T('sell')}</button></div>`;
   if (tab === 'buy') {
-    h += `<h4>${T('supplies')}</h4><div class="shoprow">`; for (const id of ['hp_s', 'hp_m', 'hp_l'].concat(c.lv >= 30 ? ['hp_g'] : [], c.lv >= 100 ? ['hp_x'] : [], ['mp_s', 'mp_m'], c.lv >= 30 ? ['mp_l'] : [], c.lv >= 100 ? ['mp_g'] : [], ['scroll'])) { const d = D.CONS[id]; h += `<div class="shopitem"><span style="color:${d.col}">${IC('con:' + id, 'm')}</span> ${N(d.name)} <b>${d.price}g</b> ${btn('buyc', T('buy'), `data-id="${id}"`, 'sm')}</div>`; } h += '</div>';
+    h += `<h4>${T('supplies')}</h4><div class="shoprow">`; for (const id of ['hp_s', 'hp_m', 'hp_l'].concat(c.lv > 30 ? ['hp_g'] : [], c.lv >= 100 ? ['hp_x'] : [], ['mp_s', 'mp_m'], c.lv > 30 ? ['mp_l'] : [], c.lv >= 100 ? ['mp_g'] : [], ['scroll'])) { const d = D.CONS[id]; h += `<div class="shopitem"><span style="color:${d.col}">${IC('con:' + id, 'm')}</span> ${N(d.name)} <b>${d.price}g</b> ${btn('buyc', T('buy'), `data-id="${id}"`, 'sm')}</div>`; } h += '</div>';
     h += `<h4>${T('gear_stock')}</h4><div class="shoprow">`; UI.shopStock.forEach((it, i) => { if (it.sold) return; h += `<div class="shopitem">${slotHtml(it)}<span style="color:${D.RARITY[it.rar].color}">${E(SB.itemName(it))}</span> <b>${SB.itemValue(it) * 3}g</b> ${btn('buyg', T('buy'), `data-i="${i}"`, 'sm')}</div>`; }); h += '</div>';
   } else {
     h += `<div class="btns">${btn('sellall', T('sell_low'), '', 'sm')}</div><div class="grid">` + c.inv.map((it, i) => slotHtml(it, `data-a="sellone" data-i="${i}"`)).join('') + `</div><div class="dim">${T('click_sell')}</div>`;
@@ -251,7 +251,7 @@ panels.npc_smith = function () {
   } else if (tab === 'salv') {
     h += `<div class="btns">${btn('salvlow', T('salv_low'), '', 'sm')}</div><div class="grid">` + c.inv.map((it, i) => slotHtml(it && it.kind === 'gear' ? it : null, `data-a="salvone" data-i="${i}"`)).join('') + `</div><div class="dim">${T('click_salv')}</div>`;
   } else {
-    h += D.RECIPES.filter(r => !r.secret || c.codex.mon.wrath_titan).map(r => { const out = r.out ? D.CONS[r.out] : null; const name = out ? N(out.name) : T('forge') + ' ' + N(D.WTYPE[r.forge].name); const mats = Object.keys(r.mats).map(m => { const have = SB.countOf(c, 'mat', m); return `<span class="${have >= r.mats[m] ? 'good' : 'bad'}">${IC("mat:" + m, "s")} ${r.mats[m]} (${have})</span>`; }).join(' '); return `<div class="shopitem"><b>${out ? IC('con:' + r.out, 'm') : IC('ui:anvil', 'm')} ${name}</b> ${mats} <b>${r.gold}g</b> ${btn('craft', T('craft'), `data-id="${r.id}"`, 'sm')}</div>`; }).join('');
+    h += D.RECIPES.filter(r => (!r.secret || c.codex.mon.wrath_titan) && (!r.minLv || c.lv >= r.minLv)).map(r => { const out = r.out ? D.CONS[r.out] : null; const name = out ? N(out.name) : T('forge') + ' ' + N(D.WTYPE[r.forge].name); const mats = Object.keys(r.mats).map(m => { const have = SB.countOf(c, 'mat', m); return `<span class="${have >= r.mats[m] ? 'good' : 'bad'}">${IC("mat:" + m, "s")} ${r.mats[m]} (${have})</span>`; }).join(' '); return `<div class="shopitem"><b>${out ? IC('con:' + r.out, 'm') : IC('ui:anvil', 'm')} ${name}</b> ${mats} <b>${r.gold}g</b> ${btn('craft', T('craft'), `data-id="${r.id}"`, 'sm')}</div>`; }).join('');
   }
   return { title: T('npc_smith'), html: h };
 };

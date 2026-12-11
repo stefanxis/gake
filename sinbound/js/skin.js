@@ -160,6 +160,7 @@ const hud = document.createElement('style'); hud.id = 'skin-hud'; hud.textConten
 #bossbar .pf{box-shadow:0 0 0 1px #b05a4a,0 0 0 3px #07050a,inset 0 0 0 1px #5a2a20,0 0 22px #a0201a66!important}
 #tip{border-radius:5px;border:2px solid #07050a;box-shadow:0 0 0 1px #8a7048,0 6px 18px #000!important;background:linear-gradient(#1d1612f6,#0f0a08f6)!important}
 .toast{border-radius:4px}
+body:has(#modal.on) #prompt{display:none!important}
 body:has(#modal.on) #toasts{top:13.8em!important;left:auto!important;right:.6em;transform:none!important;text-align:right}
 #modal.on{padding:0 0 6.8em}#win{max-height:calc(100vh - 8.4em)!important}
 `;
