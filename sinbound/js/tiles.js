@@ -442,12 +442,12 @@ function blades(P, x0, n, hmax, cols, s, spread) {
   }
   P.rect(x0 - 3, 0, 7, 1, cols[0]); P.px(x0 - 4, 1, 0); P.shadow(x0, 1, 4, 1, .35);
 }
-def('grass_tuft_a', 14, 11, 1, 0, (P) => { P.done = true; blades(P, 0, 7, 8, ['#24401e', '#44703a', '#78a850'], 1, 1.5); }, { nol: 1, ay: 8 });
-def('grass_tuft_b', 14, 11, 1, 0, (P) => { P.done = true; blades(P, 0, 6, 7, ['#4a4220', '#847a38', '#b8ac5c'], 2, 1.7); }, { nol: 1, ay: 8 });
-def('grass_ash', 14, 11, 1, 0, (P) => { P.done = true; blades(P, 0, 7, 8, ['#2e2826', '#5a524e', '#8c847c'], 3, 1.5); P.px(2, -2, '#d8561a'); P.px(-3, -1, '#a8461a'); }, { nol: 1, ay: 8 });
+def('grass_tuft_a', 14, 11, 1, 0, (P) => { P.done = true; blades(P, 0, 5, 6, ['#24401e', '#44703a', '#78a850'], 1, 1.4); }, { nol: 1, ay: 8 });
+def('grass_tuft_b', 14, 11, 1, 0, (P) => { P.done = true; blades(P, 0, 5, 6, ['#4a4220', '#847a38', '#b8ac5c'], 2, 1.5); }, { nol: 1, ay: 8 });
+def('grass_ash', 14, 11, 1, 0, (P) => { P.done = true; blades(P, 0, 5, 6, ['#2e2826', '#5a524e', '#8c847c'], 3, 1.4); P.px(2, -2, '#d8561a'); P.px(-3, -1, '#a8461a'); }, { nol: 1, ay: 8 });
 def('flowers_pale', 14, 13, 1, 0, (P) => {
-  P.done = true; blades(P, 0, 6, 5, ['#24401e', '#44703a', '#78a850'], 4, 1.8);
-  for (const [x, y] of [[-4, -8], [0, -10], [4, -7], [-1, -6]]) { P.vl(x, y + 1, -y - 1, '#44703a'); P.px(x - 1, y, '#e4e0f4'); P.px(x + 1, y, '#e4e0f4'); P.px(x, y - 1, '#e4e0f4'); P.px(x, y + 1, '#c8c0e0'); P.px(x, y, '#f0c860'); }
+  P.done = true; blades(P, 0, 5, 4, ['#24401e', '#44703a', '#78a850'], 4, 1.6);
+  for (const [x, y] of [[-3, -5], [0, -7], [3, -4], [-1, -3]]) { P.vl(x, y + 1, -y - 1, '#44703a'); P.px(x - 1, y, '#e4e0f4'); P.px(x + 1, y, '#e4e0f4'); P.px(x, y - 1, '#e4e0f4'); P.px(x, y + 1, '#c8c0e0'); P.px(x, y, '#f0c860'); }
 }, { nol: 1, ay: 10 });
 def('mushrooms', 18, 14, 2, 3, (P, f) => {
   const g = f ? .5 : .38; P.glow(0, -5, 8, '#30e0c0', g); P.glow(4, -5, 5, '#a060ff', g * .8); gs(P, 7, 2, .35);
@@ -568,12 +568,12 @@ def('crate_stack', 24, 26, 1, 0, (P) => {
   cr(-10, -10, 11, 11, '#7a5a34', 2); cr(2, -9, 9, 10, '#6a4c2c', 3); cr(-7, -20, 10, 10, '#86643a', 4);
 });
 function barrel(P, x, s) {
-  const rp = RP('#6a4a2c'); P.fill(x - 5, -15, x + 5, 1, (px, y) => { const t = (y + 7) / 7.4, nx = (px - x) / (5.2 - t * t * .6); if (abs(nx) > 1 || y > 0 || y < -14) return null; let l = lit(nx * .9, 0, .6); if (floor(px - x + 20) % 3 === 0) l -= .22; return l; }, rp);
-  P.ell(x, -14, 4.4, 1.6, '#8a6a42'); P.ell(x, -14, 3, 1, '#5a3e24');
-  for (const y of [-11, -3]) { P.hl(x - 5, y, 11, '#3a3c44'); P.hl(x - 5, y, 3, '#6a6c76'); P.hl(x - 5, y + 1, 11, '#24262c'); }
+  const rp = RP('#6a4a2c'); P.fill(x - 5, -12, x + 5, 1, (px, y) => { const t = (y + 6) / 6.2, nx = (px - x) / (5.2 - t * t * .6); if (abs(nx) > 1 || y > 0 || y < -11) return null; let l = lit(nx * .9, 0, .6); if (floor(px - x + 20) % 3 === 0) l -= .22; return l; }, rp);
+  P.ell(x, -11, 4.4, 1.6, '#8a6a42'); P.ell(x, -11, 3, 1, '#5a3e24');
+  for (const y of [-8, -3]) { P.hl(x - 5, y, 11, '#3a3c44'); P.hl(x - 5, y, 3, '#6a6c76'); P.hl(x - 5, y + 1, 11, '#24262c'); }
 }
-def('barrel', 14, 18, 1, 0, (P) => { gs(P, 6, 2); barrel(P, 0, 1); });
-def('barrel_pair', 24, 20, 1, 0, (P) => { gs(P, 10, 3); barrel(P, -5, 1); barrel(P, 6, 2); });
+def('barrel', 14, 15, 1, 0, (P) => { gs(P, 6, 2); barrel(P, 0, 1); });
+def('barrel_pair', 24, 17, 1, 0, (P) => { gs(P, 10, 3); barrel(P, -5, 1); barrel(P, 6, 2); });
 function sack(P, x, y, w, h, col, s) { P.fill(x - w - 1, y - h - 1, x + w + 1, y + 1, (px, py) => { const t = (py - (y - h)) / h; if (t < 0 || t > 1) return null; const hw = w * (t < .25 ? .4 + t * 1.5 : 1 - (t - .25) * .15); const nx = (px - x) / hw; if (abs(nx) > 1) return null; return lit(nx, (t - .5), .5) + (H(floor(px), floor(py), s) - .5) * .15; }, col, .2); P.px(x, y - h + 1, '#3a2c1c'); P.hl(x - 1, y - h + 2, 3, '#5a4630'); }
 def('sack', 14, 14, 1, 0, (P) => { gs(P, 5, 2); sack(P, 0, 0, 5, 9, '#a08a60', 1); });
 def('sack_pile', 22, 16, 1, 0, (P) => { gs(P, 9, 2); sack(P, -5, 0, 5, 8, '#a08a60', 2); sack(P, 5, 0, 5, 9, '#8a7650', 3); sack(P, 0, -6, 5, 8, '#b09a6c', 4); });
@@ -604,7 +604,7 @@ def('signpost', 20, 28, 1, 0, (P) => {
   wood(P, -5, -13, 11, 5, '#6a4a2c', 5, false); P.px(-6, -12, 0); P.px(-6, -11, 0); P.hl(-3, -11, 6, '#2a1a0e');
 });
 function fpost(P, x, h) { P.cyl(x - 1, -h, 3, h + 1, '#6a4a2c'); P.px(x, -h - 1, '#8a6a44'); P.hl(x - 1, -h, 3, '#9a7a4c'); }
-def('fence_h', 20, 18, 1, 0, (P) => { gs(P, 9, 1.5, .3); for (const y of [-11, -5]) { wood(P, -10, y, 20, 3, '#6a4a2c', 2 + y, false); P.hl(-10, y + 2, 20, '#3a2616'); } fpost(P, -8, 13); fpost(P, 0, 13); fpost(P, 8, 13); }, { ay: 14 });
+def('fence_h', 20, 14, 1, 0, (P) => { gs(P, 9, 1.5, .3); for (const y of [-8, -4]) { wood(P, -10, y, 20, 2, '#6a4a2c', 2 + y, false); P.hl(-10, y + 1, 20, '#3a2616'); } fpost(P, -8, 9); fpost(P, 0, 9); fpost(P, 8, 9); }, { ay: 10 });
 def('fence_v', 12, 24, 1, 0, (P) => { gs(P, 3, 2, .3); fpost(P, 0, 18); P.rect(-2, -22, 2, 17, '#7a5a34'); P.vl(-2, -22, 17, '#a07a48'); P.vl(-1, -22, 17, '#6a4a2c'); P.vl(1, -17, 12, '#3a2616'); P.rect(1, -16, 2, 12, '#6a4a2c'); P.vl(1, -16, 12, '#8a6a44'); P.vl(2, -16, 12, '#4a3220'); fpost(P, 0, 8); P.hl(-1, -9, 3, '#9a7a4c'); }, { ay: 20 });
 def('fence_post', 10, 18, 1, 0, (P) => { gs(P, 4, 1.5, .3); fpost(P, 0, 13); P.px(0, -9, '#3a2616'); P.px(0, -8, '#3a2616'); });
 def('gate_arch', 36, 36, 1, 0, (P) => {
@@ -653,7 +653,7 @@ function tomb(P, kind) {
 }
 def('tombstone_a', 16, 22, 1, 0, (P) => tomb(P, 'a'));
 def('tombstone_b', 16, 20, 1, 0, (P) => { gs(P, 6, 2); P.rect(-7, -2, 15, 3, '#4a4a52'); P.hl(-7, -2, 15, '#7a7a84'); P.fill(-5, -15, 5, -1, (x, y) => { if (y < -14) return null; if (x > 1 && y < -10 + (x - 1) * 1.5) return null; if (abs(x) > 4.8) return null; return lit(x / 5, .1, .5); }, '#6a6a72', .2); P.line(1, -11, 0, -8, '#26262c'); P.line(0, -8, 2, -5, '#26262c'); P.hl(-3, -10, 3, '#3c3c44'); P.hl(-3, -8, 4, '#3c3c44'); P.px(-4, -3, '#3f6b3a'); P.px(3, -3, '#56874a'); });
-def('tombstone_cross', 16, 24, 1, 0, (P) => { gs(P, 6, 2); P.box(-3, -5, 7, 6, '#62626a', 0); P.box(-1, -20, 3, 16, '#6a6a72', 0); P.box(-5, -16, 11, 3, '#6a6a72', 0); P.hl(-5, -16, 11, '#9a9aa4'); P.hl(-1, -21, 3, '#9a9aa4'); P.px(0, -9, '#3c3c44'); P.px(0, -8, '#3c3c44'); P.px(-2, -2, '#3f6b3a'); P.px(3, -1, '#56874a'); });
+def('tombstone_cross', 16, 20, 1, 0, (P) => { gs(P, 6, 2); P.box(-3, -5, 7, 6, '#62626a', 0); P.box(-1, -16, 3, 12, '#6a6a72', 0); P.box(-5, -13, 11, 3, '#6a6a72', 0); P.hl(-5, -13, 11, '#9a9aa4'); P.hl(-1, -17, 3, '#9a9aa4'); P.px(0, -8, '#3c3c44'); P.px(0, -7, '#3c3c44'); P.px(-2, -2, '#3f6b3a'); P.px(3, -1, '#56874a'); });
 def('grave_mound', 24, 14, 1, 0, (P) => { gs(P, 10, 2); lump(P, 0, -2, 10, 5, '#4a3a2c', 5, .5); P.fill(-9, -3, 9, 1, () => null, '#000'); P.px(-5, -5, '#6a5a44'); P.px(3, -4, '#6a5a44'); P.px(6, -3, '#2a2018'); P.px(-7, -2, '#3f6b3a'); P.px(-6, -2, '#56874a'); P.box(-2, -9, 5, 7, '#6a6a72', 0); P.hl(-2, -9, 5, '#9a9aa4'); P.px(0, -6, '#3c3c44'); P.px(0, -5, '#3c3c44'); P.hl(-1, -7, 3, '#3c3c44'); });
 
 function stoneBlk(P, x, y, w, h, col, s, rows) {
@@ -734,14 +734,14 @@ def('gold_pile', 22, 16, 3, 5, (P, f) => {
   P.outline(); const sp = [[-4, -6], [4, -8], [0, -2]][f]; P.px(sp[0], sp[1], '#fff'); P.px(sp[0] - 1, sp[1], '#fff0a0'); P.px(sp[0] + 1, sp[1], '#fff0a0'); P.px(sp[0], sp[1] - 1, '#fff0a0'); P.px(sp[0], sp[1] + 1, '#fff0a0');
 });
 function chest(P, open) {
-  gs(P, 9, 2.5); const gold = '#d4a82c';
-  wood(P, -8, -8, 17, 9, '#7a4a24', 2, false); P.hl(-8, -8, 17, '#a8723a'); P.hl(-8, 0, 17, '#3a2210'); P.vl(-8, -8, 9, '#a8723a'); P.vl(8, -8, 9, '#4a2c14');
-  for (const x of [-7, 6]) { P.vl(x, -8, 9, '#c8a030'); P.vl(x + 1, -8, 9, '#8a6a1c'); }
-  if (!open) { P.fill(-8, -14, 8, -8, (x, y) => { const t = (y + 14) / 6; if (y > -8 || t < 0) return null; if (abs(x) > 8 - (1 - t) * 1.5) return null; return lit(x / 8, t - .4, .5); }, '#8a5a2c'); P.hl(-7, -13, 15, '#b8844a'); P.hl(-8, -9, 17, '#4a2c14'); for (const x of [-7, 6]) P.vl(x, -13, 5, '#c8a030'); P.rect(-2, -10, 4, 4, gold); P.px(-2, -10, '#fff0a0'); P.px(0, -8, '#2a1a08'); P.px(0, -7, '#2a1a08'); }
-  else { P.rect(-7, -14, 15, 6, '#2a1a0c'); P.hl(-7, -14, 15, '#4a2c14'); P.rect(-7, -8, 15, 2, '#1c1008'); lump(P, 0, -8, 6, 2.5, '#e0b83c', 3, .5); for (const [x, y] of [[-4, -9], [0, -10], [3, -9], [-1, -8]]) P.px(x, y, '#fff0a0'); P.fill(-8, -20, 8, -13, (x, y) => { const t = (y + 20) / 6; if (t < 0 || y > -14) return null; return abs(x) > 7.5 ? null : lit(x / 8, -.5, .4) - .1; }, '#6a4220'); P.hl(-8, -14, 17, '#3a2210'); P.hl(-7, -19, 15, '#8a5a2c'); P.rect(-7, -17, 15, 3, '#1c1008'); P.vl(-7, -19, 5, '#c8a030'); P.vl(6, -19, 5, '#c8a030'); }
+  gs(P, 7, 2); const gold = '#d4a82c';
+  wood(P, -6, -6, 13, 7, '#7a4a24', 2, false); P.hl(-6, -6, 13, '#a8723a'); P.hl(-6, 0, 13, '#3a2210'); P.vl(-6, -6, 7, '#a8723a'); P.vl(6, -6, 7, '#4a2c14');
+  for (const x of [-5, 4]) { P.vl(x, -6, 7, '#c8a030'); P.vl(x + 1, -6, 7, '#8a6a1c'); }
+  if (!open) { P.fill(-6, -10, 6, -6, (x, y) => { const t = (y + 10) / 4; if (y > -6 || t < 0) return null; if (abs(x) > 6 - (1 - t) * 1.2) return null; return lit(x / 6, t - .4, .5); }, '#8a5a2c'); P.hl(-5, -9, 11, '#b8844a'); P.hl(-6, -7, 13, '#4a2c14'); for (const x of [-5, 4]) P.vl(x, -9, 3, '#c8a030'); P.rect(-1, -8, 3, 3, gold); P.px(-1, -8, '#fff0a0'); P.px(0, -6, '#2a1a08'); }
+  else { P.rect(-5, -10, 11, 4, '#2a1a0c'); P.hl(-5, -10, 11, '#4a2c14'); P.rect(-5, -6, 11, 1, '#1c1008'); lump(P, 0, -6, 5, 2, '#e0b83c', 3, .5); for (const [x, y] of [[-3, -7], [0, -8], [2, -7], [-1, -6]]) P.px(x, y, '#fff0a0'); P.fill(-6, -16, 6, -10, (x, y) => { const t = (y + 16) / 5; if (t < 0 || y > -11) return null; return abs(x) > 5.5 ? null : lit(x / 6, -.5, .4) - .1; }, '#6a4220'); P.hl(-6, -11, 13, '#3a2210'); P.hl(-5, -15, 11, '#8a5a2c'); P.vl(-5, -15, 5, '#c8a030'); P.vl(4, -15, 5, '#c8a030'); }
 }
-def('treasure_gold_chest_closed', 20, 22, 1, 0, (P) => chest(P, false), { ay: 17 });
-def('treasure_gold_chest_open', 20, 26, 1, 0, (P) => chest(P, true), { ay: 21 });
+def('treasure_gold_chest_closed', 16, 17, 1, 0, (P) => chest(P, false), { ay: 12 });
+def('treasure_gold_chest_open', 16, 21, 1, 0, (P) => chest(P, true), { ay: 16 });
 def('portal_pad', 38, 28, 6, 8, (P, f) => {
   P.done = true; const ph = f / 6 * TAU;
   for (let y = -12; y <= 12; y++) for (let x = -17; x <= 17; x++) { const q = (x * x) / 289 + (y * y) / 100; if (q > 1) continue; const r = sqrt(q), a = Math.atan2(y / 10, x / 17); let v;
@@ -853,7 +853,7 @@ function mkBuilding(key, wt, ht, col) {
   P.hl(inset, tm, W - 2 * inset, mix(RP(rc)[4], '#fff', .3));
   P.hl(1, rh, W - 2, '#0e0a10'); for (let x = 3; x < W - 3; x++) { P.px(x, rh + 1, '#241a1a'); if (x & 1) P.px(x, rh + 2, '#3a2c2a'); }
   // eaves lip over walls
-  const dw = 14, dh = Math.min(24, Hh - 3 - rh - 8), dy = Hh - 3;
+  const dw = 14, dh = Math.min(26, Hh - 3 - rh - 8), dy = Hh - 3;
   // windows
   const wy = rh + 5, wn = [[12, 'l'], [W - 12 - 9, 'r']];
   const winGlow = key === 'merc' ? '#fff0a0' : '#ffe080';

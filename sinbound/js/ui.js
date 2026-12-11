@@ -29,7 +29,7 @@ UI.toast = function (msg, col) {
 };
 const logLines = [];
 UI.log = function (msg, col) { logLines.push({ m: msg, c: col || '#bbb' }); if (logLines.length > 30) logLines.shift(); UI.logDirty = true; };
-UI.zoneTitle = function (Z) { const e = $('ztitle'); e.textContent = N(Z.name); e.classList.remove('show'); void e.offsetWidth; e.classList.add('show'); };
+UI.zoneTitle = function (Z) { const e = $('ztitle'); if (!Z) return; e.textContent = N(Z.name); e.classList.remove('show'); void e.offsetWidth; e.classList.add('show'); };
 
 /* ---------- items: tooltip html ---------- */
 function reqLv(it) { return Math.max(1, it.ilvl - 2); }
@@ -288,20 +288,69 @@ panels.stash = panels.npc_stash;
 acts.stc = d => stashClick('st', d.i);
 UI.open_stash = () => { UI.open('npc_stash'); };
 
-panels.npc_portal = function () {
-  const c = C0(), s = UI.st.pt = UI.st.pt || { dd: 0, wd: 0, ch: false };
-  const zrow = (id) => { const Z = D.ZONES[id], ok = c.lv >= (Z.req || 1); return `<div class="shopitem"><b>${N(Z.name)}</b> <span class="dim">${Z.lv ? 'Lv ' + Z.lv[0] + '-' + Z.lv[1] : ''}</span> ${ok ? btn('travel', T('go'), `data-z="${id}"`, 'sm') : `<span class="bad">${T('unlock_lv', { n: Z.req })}</span>`}</div>`; };
+panels.gate = function (a) {
+  const c = C0(), s = UI.st.pt = UI.st.pt || { dd: 0, wd: 0, ch: false }; a = a || { k: 'all' }; const K = a.k || 'all';
   const dsel = (k, max) => [0, 1, 2].map(i => `<button class="b sm ${s[k] === i ? 'act' : ''}" ${i > max ? 'disabled' : ''} data-a="pdiff" data-k="${k}" data-v="${i}">${N(D.DIFFS[i])}</button>`).join('');
-  const dz = D.ZONES.dungeon, wz = D.ZONES.world;
-  return {
-    title: T('npc_portal'), html: `<h4>${T('hunting')}</h4>${zrow('plains')}${zrow('ruins')}
-    <h4>${N(dz.name)} <span class="dim">Lv ${D.BOSSES[dz.boss].lv[s.dd]}</span></h4><div>${dsel('dd', c.unlock.diff.dungeon)}</div><div class="dim">${T('dungeon_desc')} · ${N(D.BOSSES[dz.boss].name)} · ${T('weak')}: ${D.BOSSES[dz.boss].weak.join(', ')}</div>
-    <label><input type="checkbox" data-c="pch" ${s.ch ? 'checked' : ''}> ${T('challenge')}</label> ${c.lv >= dz.req ? btn('gdun', T('enter'), '', '') : `<span class="bad">${T('unlock_lv', { n: dz.req })}</span>`}
-    <h4>${T('trials')}</h4><div class="dim sm">${T('trials_desc')}</div><div class="btns">${Object.keys(D.BOSSES).filter(k => D.BOSSES[k].trial).map(k => { const b = D.BOSSES[k]; return `<button class="b sm" data-a="gtrial" data-b="${k}" ${c.lv >= b.lv[0] - 2 ? '' : 'disabled'}>${IC('sin:' + b.sin, 's')} ${N(b.name)} <span class="dim">Lv ${b.lv[s.dd]}</span></button>`; }).join('')}</div>
-    <h4>${N(wz.name)} <span class="dim">Lv ${D.BOSSES[wz.boss].lv[s.wd]}</span></h4><div>${dsel('wd', c.unlock.diff.world)}</div><div class="dim">${T('world_desc')} · ${T('weak')}: ${D.BOSSES[wz.boss].weak.join(', ')}</div>${c.lv >= wz.req ? btn('gworld', T('enter'), '', '') : `<span class="bad">${T('unlock_lv', { n: wz.req })}</span>`}`
-  };
+  const dz = D.ZONES.dungeon, wz = D.ZONES.world; let h = '';
+  const chk = `<label><input type="checkbox" data-c="pch" ${s.ch ? 'checked' : ''}> ${T('challenge')}</label> `;
+  if (K === 'dungeon' || K === 'all') h += `<h4>${N(dz.name)} <span class="dim">Lv ${D.BOSSES[dz.boss].lv[s.dd]}</span></h4><div>${dsel('dd', c.unlock.diff.dungeon)}</div><div class="dim">${T('dungeon_desc')} · ${N(D.BOSSES[dz.boss].name)} · ${T('weak')}: ${D.BOSSES[dz.boss].weak.join(', ')}</div>
+    ${chk}${c.lv >= dz.req ? btn('gdun', T('enter'), '', '') : `<span class="bad">${T('unlock_lv', { n: dz.req })}</span>`}`;
+  if (K === 'trial' || K === 'all') {
+    const list = Object.keys(D.BOSSES).filter(k => D.BOSSES[k].trial && (!a.boss || a.boss === k));
+    h += `<h4>${T('trials')}</h4><div class="dim sm">${T('trials_desc')}</div>${K === 'trial' ? `<div>${dsel('dd', c.unlock.diff.dungeon)}</div>${chk}` : ''}<div class="btns">${list.map(k => { const b = D.BOSSES[k]; return `<button class="b sm" data-a="gtrial" data-b="${k}" ${c.lv >= b.lv[0] - 2 ? '' : 'disabled'}>${IC('sin:' + b.sin, 's')} ${N(b.name)} <span class="dim">Lv ${b.lv[s.dd]}</span></button>`; }).join('')}</div>`;
+  }
+  if (K === 'world' || K === 'all') h += `<h4>${N(wz.name)} <span class="dim">Lv ${D.BOSSES[wz.boss].lv[s.wd]}</span></h4><div>${dsel('wd', c.unlock.diff.world)}</div><div class="dim">${T('world_desc')} · ${T('weak')}: ${D.BOSSES[wz.boss].weak.join(', ')}</div>${K === 'world' ? chk : ''}${c.lv >= wz.req ? btn('gworld', T('enter'), '', '') : `<span class="bad">${T('unlock_lv', { n: wz.req })}</span>`}`;
+  const title = K === 'dungeon' ? N(dz.name) : K === 'world' ? N(wz.name) : K === 'trial' ? T('trials') : T('gate');
+  return { title, html: h };
 };
-acts.travel = d => { UI.close(); SB.Game.enterZone(d.z); };
+panels.npc_portal = () => panels.gate({ k: 'all' });
+
+/* ---------- world map (graph of all maps; walking only, no teleport) ---------- */
+const THI = th => (SB.Tiles && SB.Tiles.themeInfo && SB.Tiles.themeInfo[th]) || null;
+const thCol = th => { const t = THI(th), f = D.THEME_INFO && D.THEME_INFO[th]; return (t && t.ground) || (f && f.f) || '#6a5a44'; };
+const thAcc = th => { const t = THI(th), f = D.THEME_INFO && D.THEME_INFO[th]; return (t && t.accent) || (f && f.ac) || '#e0b050'; };
+const thName = th => { const t = THI(th); return t && t.name ? N(t.name) : th; };
+panels.worldmap = function () {
+  const c = C0(), cur = G.zone, sel = (UI.st.wm && D.ZONES[UI.st.wm]) ? UI.st.wm : (D.ZONES[cur] && D.ZONES[cur].grid ? cur : 'town');
+  const ids = Object.keys(D.ZONES).filter(id => D.ZONES[id].grid), vis = id => !!c.codex.zone[id] || id === cur;
+  const CX = 100, CY = 78, ox = 4.5 * CX, oy = 3.6 * CY, pos = id => { const g = D.ZONES[id].grid; return [ox + g[0] * CX, oy + g[1] * CY]; };
+  let svg = `<svg viewBox="0 0 ${9 * CX} ${7.2 * CY}" class="wmap" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:auto;background:#0d0a07;border:1px solid #3a2e22">`;
+  const drawn = {};
+  for (const id of ids) for (const l of D.ZONES[id].links || []) { const k = [id, l.to].sort().join('|'); if (drawn[k] || !D.ZONES[l.to] || !D.ZONES[l.to].grid) continue; drawn[k] = 1; const a = pos(id), b = pos(l.to), both = vis(id) && vis(l.to); svg += `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="${both ? '#c9a45c' : '#4a3d2c'}" stroke-width="${both ? 3 : 2}" ${both ? '' : 'stroke-dasharray="4 4"'}/>`; }
+  for (const id of ids) {
+    const Z = D.ZONES[id], [x, y] = pos(id), v = vis(id), locked = Z.req && c.lv > 0 && c.lv < Z.req, isCur = id === cur, isSel = id === sel, r = id === 'town' ? 19 : 14;
+    const fill = v ? thCol(Z.theme || 'town') : '#2a2218', stroke = isCur ? '#fff' : isSel ? '#ffd23f' : v ? thAcc(Z.theme || 'town') : '#4a3d2c';
+    svg += `<g ${v ? `data-a="wmsel" data-z="${id}" style="cursor:pointer"` : ''}>`;
+    if (isCur) svg += `<circle cx="${x}" cy="${y}" r="${r + 6}" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="3 3"><animate attributeName="r" values="${r + 4};${r + 9};${r + 4}" dur="1.6s" repeatCount="indefinite"/></circle>`;
+    svg += `<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}" stroke="${stroke}" stroke-width="${isSel || isCur ? 3 : 2}" ${v ? '' : 'opacity=".7"'}/>`;
+    if (id === 'town') svg += `<path d="M${x - 8} ${y + 6}v-9l4 3 4-6 4 6 4-3v9z" fill="#2a241f"/>`;
+    else if (!v) svg += `<text x="${x}" y="${y + 5}" text-anchor="middle" font-size="14" fill="#8a7a62">?</text>`;
+    if (locked) svg += `<text x="${x}" y="${y + 5}" text-anchor="middle" font-size="13" fill="#ff7a7a">&#128274;</text>`;
+    if (Z.inst && Z.inst.length) svg += `<path d="M${x + r - 2} ${y - r - 6}l6 6-6 6-6-6z" fill="#ff9d2e" stroke="#000" stroke-width="1"/>`;
+    svg += `<text x="${x}" y="${y + r + 12}" text-anchor="middle" font-size="11" fill="${v ? '#f1e6cf' : '#7a6e5c'}" stroke="#000" stroke-width="2.5" paint-order="stroke">${v ? E(N(Z.name)) : '???'}</text>`;
+    if (Z.lv) svg += `<text x="${x}" y="${y + r + 23}" text-anchor="middle" font-size="9.5" fill="${locked ? '#ff7a7a' : '#a89a80'}" stroke="#000" stroke-width="2" paint-order="stroke">Lv ${Z.lv[0]}-${Z.lv[1]}</text>`;
+    svg += `</g>`;
+  }
+  svg += `</svg>`;
+  // info for the selected map
+  const Z = D.ZONES[sel]; let info = '';
+  if (Z) {
+    const v = vis(sel), locked = Z.req && c.lv < Z.req;
+    info = `<div class="shopitem" style="display:block"><b>${v ? E(N(Z.name)) : '???'}</b> ${Z.lv ? `<span class="dim">Lv ${Z.lv[0]}-${Z.lv[1]}</span>` : ''} ${sel === cur ? `<span class="good">${T('wm_here')}</span>` : ''} ${locked ? `<span class="bad">${T('unlock_lv', { n: Z.req })}</span>` : ''}`;
+    if (v) {
+      info += `<div class="dim sm">${T('wm_theme')}: ${E(thName(Z.theme))}${Z.hazard ? ' · ' + T('wm_hazard') + ': ' + E(String(Z.hazard)) : ''}</div>`;
+      if (Z.mons) info += `<div class="sm">${T('wm_mons')}: ${Z.mons.filter(k => D.ENEMIES[k]).map(k => E(N(D.ENEMIES[k].name))).join(', ')}</div>`;
+      if (Z.mini && D.ENEMIES[Z.mini.mon]) info += `<div class="sm">${T('wm_elite')}: ${E(N(D.ENEMIES[Z.mini.mon].name))}</div>`;
+      const sd = { n: 'N', s: 'S', e: 'E', w: 'W' };
+      info += `<div class="sm">${T('wm_links')}: ${(Z.links || []).map(l => `${sd[l.side] || ''} ${vis(l.to) ? E(N(D.ZONES[l.to].name)) : '???'}`).join(' · ')}</div>`;
+      if (Z.inst) info += `<div class="sm" style="color:#ff9d2e">${T('wm_gates')}: ${Z.inst.map(g => E(SB.instName ? SB.instName(g) : g.k)).join(', ')}</div>`;
+    } else info += `<div class="dim sm">${T('wm_unknown')}</div>`;
+    info += `</div>`;
+  }
+  const legend = `<div class="dim sm">${T('wm_legend')}</div>`;
+  return { title: T('worldmap'), html: svg + info + legend };
+};
+acts.wmsel = d => { UI.st.wm = d.z; UI.render(); };
 acts.pdiff = d => { UI.st.pt[d.k] = +d.v; UI.render(); };
 acts.pch = (d, e, v) => { UI.st.pt.ch = e.target.checked; };
 acts.gdun = () => { const s = UI.st.pt; UI.close(); SB.Game.startDungeon(s.dd, s.ch); };
@@ -417,7 +466,7 @@ UI.buildHud = function () {
   const c = C0(); if (!c) return;
   $('hotbar').innerHTML = [...Array(10).keys()].map(i => `<div class="hs empty" id="hs${i}" data-hb="${i}" draggable="true"><span class="k">${SB.keyLabel(SB.key('h' + i))}</span><span class="hi" id="hi${i}"></span><span class="cdo" id="cd${i}"></span><span class="cdn" id="cn${i}"></span><span class="hq" id="hq${i}"></span></div>`).join('');
   $('hotbar').onclick = e => { const el = e.target.closest('[data-hb]'); if (el) SB.Game.useHotbar(+el.dataset.hb); };
-  const MB = [['char', 'C', 'ui:char', 'character'], ['inv', 'I', 'ui:inv', 'inventory'], ['skills', 'K', 'ui:skills', 'skills'], ['quest', 'Q', 'ui:quest', 'quests'], ['codex', 'X', 'ui:codex', 'codex'], ['menu', 'Esc', 'ui:menu', 'menu']];
+  const MB = [['char', 'C', 'ui:char', 'character'], ['inv', 'I', 'ui:inv', 'inventory'], ['skills', 'K', 'ui:skills', 'skills'], ['quest', 'Q', 'ui:quest', 'quests'], ['codex', 'X', 'ui:codex', 'codex'], ['worldmap', 'M', 'ui:portal', 'worldmap'], ['menu', 'Esc', 'ui:menu', 'menu']];
   $('menubtns').innerHTML = MB.map(b => `<button class="pf" data-open="${b[0]}" title="${T(b[3])} [${b[1]}]">${IC(b[2])}<i>${b[1]}</i></button>`).join('');
   $('menubtns').onclick = e => { const el = e.target.closest('[data-open]'); if (el) UI.open(el.dataset.open); };
   $('pimg').src = UI.portrait('player_' + c.cls, 3); $('goldic').src = SB.Icons ? SB.Icons.url('ui:gold') : '';
@@ -427,7 +476,7 @@ UI.buildHud = function () {
 UI.onStart = function () { UI.applySettings(); UI.buildHud(); UI.buildTouch(); $('hud').style.display = 'block'; $('title').style.display = 'none'; $('modal').classList.remove('on'); UI.modal = null; UI.showTut(); UI.dirty = true; };
 UI.hotkeys = function () {
   if (SB.input._rebind) return; const I = SB.input;
-  const map = { inv: 'inv', char: 'char', skills: 'skills', quest: 'quest', codex: 'codex', ach: 'codex' };
+  const map = { inv: 'inv', char: 'char', skills: 'skills', quest: 'quest', codex: 'codex', ach: 'codex', map: 'worldmap' };
   if (UI.modal) { if (SB.keyPressed('menu') || I.pressed.Escape) { UI.close(); return; } for (const k in map) if (SB.keyPressed(k) && UI.modal === map[k]) { UI.close(); return; } return; }
   if (G.p && G.p.dead) return;
   for (const k in map) if (SB.keyPressed(k)) { UI.open(map[k]); return; }
@@ -442,7 +491,7 @@ UI.frame = function (dt) {
   const hgt = (id, f) => { const v = Math.round(U.clamp(f, 0, 1) * 200); if (last[id] !== v) { last[id] = v; $(id).style.height = v / 2 + '%'; } };
   hgt('hpf', p.hp / p.maxHp); hgt('mpf', p.mp / p.st.maxMp); const xf = c.lv >= D.MAX_LV ? c.para.xp / SB.paraNeed(c.para.lv) : c.xp / SB.expNeed(c.lv); w('xpf', xf); w('xpf2', xf);
   set('hptx', Math.ceil(p.hp) + '/' + p.maxHp); set('mptx', Math.floor(p.mp) + '/' + p.st.maxMp); set('lvtx', 'Lv ' + c.lv + (c.lv >= D.MAX_LV ? ' ✦' + c.para.lv : '') + ' · ' + c.name); set('goldtx', U.fmt(c.gold));
-  set('ztx', N(D.ZONES[G.zone].name) + (G.run && G.run.zone === 'dungeon' ? ' · ' + T('room') + ' ' + (G.run.room + 1) + '/4' : ''));
+  set('ztx', (D.ZONES[G.zone] ? N(D.ZONES[G.zone].name) : '') + (G.run && G.run.zone === 'dungeon' ? ' · ' + T('room') + ' ' + (G.run.room + 1) + '/4' : ''));
   if (c.ap > 0 || c.sp > 0) set('pts', (c.ap > 0 ? '+' + c.ap + ' ' + T('ap') : '') + ' ' + (c.sp > 0 ? '+' + c.sp + ' ' + T('sp') : '')); else set('pts', '');
   // hotbar
   for (let i = 0; i < 10; i++) {
@@ -480,27 +529,45 @@ UI.labels = function () {
   for (const n of G.map.npcs) if (!n.dummy) add((n.x + 0.5) * TS, (n.y + 0.5) * TS - 20, T('npc_' + n.id), '#ffe9a8');
   for (const e of G.ents) if (e.kind === 'dummy') add(e.x, e.y - 18, T('dummy') + ' ' + U.fmt(e.log.reduce((a, b) => a + b.d, 0) / 5) + ' DPS', '#ddd');
   for (const e of G.ents) if (e.kind === 'enemy' && e.elite && !e.dead) add(e.x, e.y - e.r - 14, e.elite.map(m => N(D.ELITE_MODS[m].name)).join('+') + ' ' + N(e.def.name), D.ELITE_MODS[e.elite[0]].color);
-  for (const pt of G.map.portals) if (!pt.hidden) add(pt.x, pt.y - 12, T('exit'), '#d9c8ff');
+  for (const l of G.map.labels || []) add((l.x + 0.5) * TS, (l.y - 0.4) * TS, N(l.text), '#e8d7a8');
+  for (const pt of G.map.portals) if (!pt.hidden) { if (pt.kind === 'edge') { const Zt = D.ZONES[pt.to], lk = Zt && Zt.req && G.c.lv < Zt.req; add(pt.x, pt.y - (pt.castle ? 26 : 20), N(pt.name) + (Zt && Zt.lv ? ' \u00b7 Lv ' + Zt.lv[0] + '-' + Zt.lv[1] : '') + (lk ? ' \u00b7 ' + T('unlock_lv', { n: Zt.req }) : ''), lk ? '#ff9a9a' : '#d9f0ff'); } else if (pt.kind === 'inst') add(pt.x, pt.y - 28, N(pt.name), '#ffbf6a'); else add(pt.x, pt.y - 12, T('exit'), '#d9c8ff'); }
   const it = SB.Game.nearestInteract(); let prompt = '';
-  if (it) { prompt = `[${SB.keyLabel(SB.key('interact'))}] ` + (it.type === 'npc' ? T('npc_' + it.n.id) : it.type === 'portal' ? T('exit') : it.type === 'chest' ? T('open_chest') : T('dummy')); }
+  if (it) { prompt = `[${SB.keyLabel(SB.key('interact'))}] ` + (it.type === 'npc' ? T('npc_' + it.n.id) : it.type === 'portal' ? (it.pt.kind === 'edge' ? N(it.pt.name) : it.pt.kind === 'inst' ? N(it.pt.name) : T('exit')) : it.type === 'chest' ? T('open_chest') : T('dummy')); }
   let near = null, nd = 40; for (const l of G.loot) { const d = Math.hypot(l.x - G.p.x, l.y - G.p.y); if (d < nd && l.it.kind === 'gear') { nd = d; near = l; } }
   if (near) { add(near.x, near.y - 14, E(SB.itemName(near.it)), SB.rarCol(near.it)); }
   const h = out.join(''); if (last.lab !== h) { last.lab = h; lab.innerHTML = h; }
   if (last.prompt !== prompt) { last.prompt = prompt; $('prompt').textContent = prompt; $('prompt').style.display = prompt ? 'block' : 'none'; }
 };
 let miniCache = null;
+const hexRGB = h => { const n = parseInt(String(h).replace('#', '').padEnd(6, '0').slice(0, 6), 16) || 0; return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
+const mixc = (a, b, t) => 'rgb(' + [0, 1, 2].map(i => Math.round(a[i] + (b[i] - a[i]) * t)).join(',') + ')';
+UI.miniPalette = function (m) {
+  const ti = SB.Tiles && SB.Tiles.themeInfo && SB.Tiles.themeInfo[m.theme], fi = D.THEME_INFO && D.THEME_INFO[m.theme] || {};
+  const f = hexRGB((ti && ti.ground) || fi.f || '#4a4034'), w = hexRGB((ti && ti.wallc) || fi.w || '#1a1612'), hz = hexRGB(fi.hz || '#d04a1a');
+  return { fl: mixc(f, [0, 0, 0], 0.15), rd: mixc(f, [255, 240, 200], 0.35), pl: mixc(f, [255, 255, 255], 0.5), wl: mixc(w, [0, 0, 0], 0.2), hz: mixc(hz, [0, 0, 0], 0.1), dr: 'rgb(150,110,60)' };
+};
 UI.drawMini = function () {
-  if (!SB.settings.mini) return; const cv = $('mini'), x = cv.getContext('2d'), m = G.map, p = G.p; if (!m) return;
-  if (!m.mini) { const o = document.createElement('canvas'); o.width = m.w; o.height = m.h; const ox = o.getContext('2d'); for (let ty = 0; ty < m.h; ty++) for (let tx = 0; tx < m.w; tx++) { const v = m.t[ty * m.w + tx]; ox.fillStyle = v === 1 || v === 3 ? '#555' : v === 2 ? '#a33' : '#222'; ox.fillRect(tx, ty, 1, 1); } m.mini = o; }
+  if (!SB.settings.mini) return; const cv = $('mini'), x = cv.getContext('2d'), m = G.map, p = G.p; if (!m || !p) return;
   if (m.t !== m._mt) { m.mini = null; m._mt = m.t; }
-  const vw = 48, vh = 32; x.fillStyle = '#000'; x.fillRect(0, 0, cv.width, cv.height);
-  const px = p.x / TS, py = p.y / TS; let sx = U.clamp(px - vw / 2, 0, Math.max(0, m.w - vw)), sy = U.clamp(py - vh / 2, 0, Math.max(0, m.h - vh));
-  if (m.mini) { x.imageSmoothingEnabled = false; x.drawImage(m.mini, sx, sy, vw, vh, 0, 0, cv.width, cv.height); }
-  const k = cv.width / vw; const dot = (wx, wy, col, s) => { const dx = (wx / TS - sx) * k, dy = (wy / TS - sy) * k; if (dx < 0 || dy < 0 || dx > cv.width || dy > cv.height) return; x.fillStyle = col; x.fillRect(dx - s / 2, dy - s / 2, s, s); };
+  if (!m.mini) {
+    const o = document.createElement('canvas'); o.width = m.w; o.height = m.h; const ox = o.getContext('2d'), P = UI.miniPalette(m);
+    for (let ty = 0; ty < m.h; ty++) for (let tx = 0; tx < m.w; tx++) {
+      const i = ty * m.w + tx, v = m.t[i]; let col;
+      if (v === 1) col = P.wl; else if (v === 3) col = P.dr; else if (v === 2) col = P.hz; else { const r = m.ground ? ({ 1: 1, 2: 3, 3: 3, 4: 1 }[m.ground[i]] || 0) : m.road ? m.road[i] : 0; col = r === 3 ? P.pl : r ? P.rd : P.fl; }
+      ox.fillStyle = col; ox.fillRect(tx, ty, 1, 1);
+    }
+    if (m.blds) { ox.fillStyle = '#8a6a48'; for (const b of m.blds) ox.fillRect(b.x0, b.y0, b.x1 - b.x0 + 1, b.y1 - b.y0 + 1); }
+    m.mini = o;
+  }
+  const vw = 72, vh = 48; x.fillStyle = '#000'; x.fillRect(0, 0, cv.width, cv.height);
+  const px = p.x / TS, py = p.y / TS; const sx = U.clamp(px - vw / 2, 0, Math.max(0, m.w - vw)), sy = U.clamp(py - vh / 2, 0, Math.max(0, m.h - vh));
+  const sw = Math.min(vw, m.w - sx), sh = Math.min(vh, m.h - sy), k = cv.width / vw;
+  x.imageSmoothingEnabled = false; x.drawImage(m.mini, sx, sy, sw, sh, 0, 0, sw * k, sh * k);
+  const dot = (wx, wy, col, s) => { const dx = (wx / TS - sx) * k, dy = (wy / TS - sy) * k; if (dx < 0 || dy < 0 || dx > cv.width || dy > cv.height) return; x.fillStyle = col; x.fillRect(Math.round(dx - s / 2), Math.round(dy - s / 2), s, s); };
   for (const n of m.npcs) if (!n.dummy) dot((n.x + 0.5) * TS, (n.y + 0.5) * TS, '#fd5', 3);
-  for (const pt of m.portals) if (!pt.hidden) dot(pt.x, pt.y, '#a6f', 4);
-  for (const e of G.ents) { if (e.dead) continue; if (e.kind === 'enemy') dot(e.x, e.y, '#f44', 2); else if (e.kind === 'boss') dot(e.x, e.y, '#f80', 5); else if (e.kind === 'merc') dot(e.x, e.y, '#5f5', 2); else if (e.kind === 'bot') dot(e.x, e.y, '#f44', 3); }
-  dot(p.x, p.y, '#fff', 3);
+  for (const pt of m.portals) if (!pt.hidden) dot(pt.x, pt.y, pt.kind === 'inst' ? '#ff9d2e' : pt.kind === 'edge' ? '#6cf' : '#a6f', 5);
+  for (const e of G.ents) { if (e.dead) continue; if (e.kind === 'enemy') dot(e.x, e.y, e.elite ? '#f80' : '#f44', e.elite ? 4 : 2); else if (e.kind === 'boss') dot(e.x, e.y, '#f80', 6); else if (e.kind === 'merc') dot(e.x, e.y, '#5f5', 2); else if (e.kind === 'bot') dot(e.x, e.y, '#f44', 3); }
+  dot(p.x, p.y, '#000', 5); dot(p.x, p.y, '#fff', 3);
 };
 UI.checkAch = function () {
   const c = C0(); if (!c) return; for (const a of D.ACH) { if (c.ach[a.id]) continue; const v = a.stat === 'maxLv' ? c.lv : (c.stats[a.stat] || 0); if (v >= a.goal) { c.ach[a.id] = 1; C.gold(a.gold); UI.toast('🏆 ' + N(a.name) + ' +' + a.gold + 'g', '#ffd23f'); } }

@@ -272,7 +272,7 @@ function buildTown(Z, o) {
   const nd = m.noDecor = new Set(); const blk = (x0, y0, x1, y1) => { k.rect(x0, y0, x1, y1, 1); for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) nd.add(y * w + x); };
   const G = m.ground = new Uint8Array(w * h); // 0 grass 1 road 2 plaza 3 plaza ring 4 training yard 5 flowers
   m.mode = 'town';
-  const CX = 52, PY = 36, R = 9;
+  const CX = 52, PY = 36, R = 6;
   const gset = (x, y, v) => { if (x >= 0 && y >= 0 && x < w && y < h) G[y * w + x] = v; };
   const grect = (x0, y0, x1, y1, v) => { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) gset(x, y, v); };
   // outer tree belt
@@ -282,7 +282,7 @@ function buildTown(Z, o) {
   for (let y = -R; y <= R; y++) for (let x = -R; x <= R; x++) { const d = Math.hypot(x, y); if (d <= R) gset(CX + x, PY + y, d >= R - 2 ? 3 : 2); }
   k.rect(0, 34, 4, 38, 0); k.rect(w - 5, 34, w - 1, 38, 0); k.rect(50, h - 5, 54, h - 1, 0);
   // fountain
-  blk(CX - 1, PY - 1, CX + 1, PY + 1); m.props.push({ k: 'fountain', x: CX, y: PY + 1 });
+  blk(CX - 2, PY - 1, CX + 2, PY + 1); m.props.push({ k: 'fountain', x: CX, y: PY + 1 });
   // castle: 14x8, gate columns 6..7, drawbridge = bottom two rows (walkable)
   const cs = { x0: 45, y0: 4, x1: 58, y1: 11 }; blk(cs.x0, cs.y0, cs.x1, cs.y1 - 2); m.blds.push({ x0: cs.x0, y0: cs.y0, x1: cs.x1, y1: cs.y1, key: 'castle', col: '#7a6a5a', castle: true });
   // buildings: key, x0, y0, w, h, npc
@@ -431,6 +431,7 @@ const FB = {
 const GROUP = { forest: 'nature', meadow: 'nature', jungle: 'nature', swamp: 'nature', coast: 'nature', bog: 'nature', mushroom: 'nature', autumn: 'nature', snow: 'ice', icecave: 'ice', desert: 'dry', canyon: 'dry', volcano: 'dry', ash: 'dry', sandruin: 'dry', graveyard: 'crypt', ruin: 'crypt', mansion: 'crypt', mine: 'deep', clockwork: 'deep', crystal: 'deep', void: 'deep', sky: 'deep', sunken: 'deep', keep: 'keep', lair: 'lair', arena: 'arena', town: 'town' };
 const ROADC = { forest: '#8a6a40', meadow: '#a08050', jungle: '#7a5a34', swamp: '#6a5a3a', coast: '#d8c090', snow: '#98a4b4', icecave: '#a0bcd0', desert: '#d8b878', canyon: '#8a5a3a', volcano: '#5a4036', ash: '#5a4838', graveyard: '#6e6a62', ruin: '#6a665e', mansion: '#6a5a50', mine: '#6a5a48', clockwork: '#6a5a44', crystal: '#7a6aa8', sunken: '#5a8a8a', void: '#5a4a80', sky: '#e8e0c8', keep: '#5a4040', lair: '#6a5a3a', town: '#6a6050' };
 function decoSet(T, theme) {
+  if (theme === 'town') { const okk = a => a.filter(k => T.obj(k)), tr = okk(['town_tree_oak', 'town_tree_birch', 'town_tree_cypress', 'town_tree_round', 'town_tree_oak']); if (tr.length) return { solid: tr, med: [], open: [], small: okk(['town_flowerbed_red', 'town_flowerbed_yellow', 'town_flowerbed_blue', 'town_flowers_town']), wall: [] }; }
   const d = T.deco && T.deco[theme], g = FB[GROUP[theme] || 'nature'], ok = a => (a || []).filter(k => T.obj(k));
   const pick = (a, b) => { const r = ok(a); return r.length ? r : ok(b); };
   return { solid: pick(d && d.solid, g.solid), med: pick(d && d.med, g.med), open: pick(d && d.open, g.open), small: pick(d && d.small, g.small), wall: pick(d && d.wall, ['torch_wall']) };
@@ -464,7 +465,7 @@ function bakeArt(m, T) {
     const i = y * W + x, v = m.t[i], r = H1(x, y), vr = Math.floor(r * 64);
     if (v === 1 || v === 3) {
       if (deco && !border(x, y) && v === 1 && !inBld(x, y)) {
-        c.drawImage(hasGround ? (T.ground('grass', vr % 12) || T.floor(th, vr)) : T.floor(th, vr), x * TS, y * TS);
+        if (hasGround && m.ground[i] !== 0 && m.ground[i] !== 5) groundTile(x, y, r); else c.drawImage(hasGround ? (T.ground('grass', vr % 12) || T.floor(th, vr)) : T.floor(th, vr), x * TS, y * TS);
         if (m.noDecor && m.noDecor.has(i)) continue;
         const sl = S.solid; if (!sl.length) continue;
         const key = sl[Math.floor(H1(x, y, 5) * sl.length)];
@@ -505,7 +506,8 @@ function bakeArt(m, T) {
     decor.push({ cv: cvb, dx: b.x0 * TS, dy: b.y0 * TS, x: (b.x0 + bw / 2) * TS, y: (b.y1 + 1 - open) * TS - 2, ph: 0 });
   }
   // town props, fences
-  const P = (key, tx, ty, ox, oy) => putObj(key, tx * TS + 8 + (ox || 0), ty * TS + 15 + (oy || 0), tx);
+  const KM = { fountain: 'town_fountain_big', weapon_rack: 'town_dummy_rack', arena_post: 'town_dummy_post', banner_red: 'town_banner_pole', banner_blue: 'town_banner_pole', market_stall_red: 'town_stall_cloth', market_stall_blue: 'town_stall_potion', market_stall_green: 'town_stall_fruit', lantern_post: 'town_lamp', statue_knight: 'town_statue_hero', well: 'town_well', cart: 'town_cart', water_trough: 'town_trough', signpost: 'town_signpost' };
+  const P = (key, tx, ty, ox, oy) => putObj(T.obj(KM[key]) ? KM[key] : key, tx * TS + 8 + (ox || 0), ty * TS + 15 + (oy || 0), tx);
   for (const p of m.props) { if (p.k === 'grave') { const gk = ['tombstone_a', 'tombstone_b', 'tombstone_cross', 'grave_mound']; const key = (S.med.find(q => /grave|tomb/.test(q)) ? S.med.filter(q => /grave|tomb/.test(q)) : gk); P(key[Math.floor(H1(p.x, p.y, 3) * key.length)], p.x, p.y); } else P(p.k, p.x, p.y, p.ox, p.oy); }
   if (m.fences) for (const f of m.fences) P(f.d === 'h' ? 'fence_h' : 'fence_v', f.x, f.y);
   // gates: arch + animated pad

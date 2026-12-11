@@ -1105,7 +1105,7 @@ S('dummy_iron', 20, 30, 1, 0, P => { dummyBase(P); P.cyl(-2, -22, 5, 14, '#6a6c7
 S('dummy_magic', 20, 32, 4, 4, (P, f) => { P.glow(0, -22, 10, '#a060ff', .16 + (f & 1) * .05); dummyBase(P); P.cyl(-2, -20, 5, 12, '#7a5a8a'); P.cap(-8, -16, 8, -16, 1, '#6a4a7a'); P.ell(0, -25, 4, 4, ['#b080ff', '#d0a8ff', '#b080ff', '#9060e0'][f]); P.px(-1, -26, '#f0e0ff'); P.outline(); for (let i = 0; i < 4; i++) { const t = f * 1.57 + i * 1.57; P.px(cos(t) * 7, -25 + sin(t) * 3, '#e8d0ff'); } P.hl(-3, -13, 7, '#d8b8ff'); }, { ay: 28 });
 S('dummy_post', 14, 34, 1, 0, P => { gs(P, 5, 2); P.cyl(-2, -28, 5, 29, '#6a4a2c'); P.box(-5, -3, 11, 4, '#4a3220', 0); P.hl(-3, -28, 7, '#a07a48'); for (const y of [-24, -18, -12]) { P.hl(-2, y, 5, '#3a3c44'); P.hl(-2, y + 1, 5, '#6a6c76'); } P.cap(-2, -20, -8, -17, .6, '#8a8c96'); P.px(-8, -17, '#e8eaf2'); P.cap(2, -14, 7, -12, .6, '#8a8c96'); P.px(7, -12, '#e8eaf2'); P.px(0, -22, '#7a1214'); P.px(1, -21, '#7a1214'); });
 M('dummy_rack', 30, 28, 1, 0, P => { gs(P, 12, 2.5); P.cyl(-12, -20, 3, 21, '#5a3e24'); P.cyl(10, -20, 3, 21, '#5a3e24'); wood(P, -12, -21, 26, 3, '#6a4a2c', 4, false); wood(P, -12, -9, 26, 2, '#6a4a2c', 5, false); for (const [x, h, c] of [[-8, 15, '#c8cad4'], [-3, 18, '#aeb0ba'], [3, 14, '#c8cad4']]) { P.cap(x, -h - 4, x, -9, .5, c); P.px(x, -h - 5, '#fff'); P.hl(x - 2, -9 - 3, 5, '#8a6a30'); } P.cap(8, -21, 8, -9, .5, '#7a5a34'); P.poly([8, -26, 6.5, -21, 9.5, -21], '#c8cad4'); P.ell(-1, -4, 2.2, 2.2, '#7a2a20'); });
-S('yard_gate', 52, 38, 1, 0, P => { gs(P, 22, 3); for (const x of [-22, 18]) { P.cyl(x - 1, -30, 5, 31, '#6a4a2c'); P.hl(x - 2, -31, 7, '#9a7a4c'); P.ell(x + 1, -32, 3, 2, '#8a6a42'); } wood(P, -22, -35, 45, 6, '#6a4a2c', 3, false); P.hl(-22, -35, 45, '#9a7a4c'); P.hl(-22, -30, 45, '#2a1a0e'); P.rect(-10, -45, 21, 10, '#5a3e24'); P.hl(-10, -45, 21, '#9a7a4c'); P.vl(-10, -45, 10, '#9a7a4c'); P.vl(10, -45, 10, '#3a2616'); P.line(-5, -43, 5, -37, '#c8cad4'); P.line(5, -43, -5, -37, '#aeb0ba'); P.hl(-6, -40, 3, '#8a6a30'); P.hl(3, -40, 3, '#8a6a30'); P.px(-7, -43, '#fff'); for (const x of [-21, 19]) P.px(x, -28, '#aeb0ba'); P.cap(-20, -28, -20, -2, .6, '#5a3e24'); P.cap(20, -28, 20, -2, .6, '#5a3e24'); }, { ay: 34 });
+S('yard_gate', 52, 38, 1, 0, P => { gs(P, 22, 3); for (const x of [-22, 18]) { P.cyl(x - 1, -30, 5, 31, '#6a4a2c'); P.hl(x - 2, -31, 7, '#9a7a4c'); P.ell(x + 1, -32, 3, 2, '#8a6a42'); } wood(P, -22, -35, 45, 6, '#6a4a2c', 3, false); P.hl(-22, -35, 45, '#9a7a4c'); P.hl(-22, -30, 45, '#2a1a0e'); P.rect(-10, -45, 21, 10, '#5a3e24'); P.hl(-10, -45, 21, '#9a7a4c'); P.vl(-10, -45, 10, '#9a7a4c'); P.vl(10, -45, 10, '#3a2616'); P.line(-5, -43, 5, -37, '#c8cad4'); P.line(5, -43, -5, -37, '#aeb0ba'); P.hl(-6, -40, 3, '#8a6a30'); P.hl(3, -40, 3, '#8a6a30'); P.px(-7, -43, '#fff'); for (const x of [-21, 19]) P.px(x, -28, '#aeb0ba'); P.cap(-20, -28, -20, -2, .6, '#5a3e24'); P.cap(20, -28, 20, -2, .6, '#5a3e24'); }, { ay: 46 });
 S('yard_sign', 26, 34, 1, 0, P => { gs(P, 7, 2); P.cyl(-1, -26, 3, 27, '#5a3e24'); wood(P, -11, -33, 23, 13, '#7a5a34', 3, false); P.hl(-11, -33, 23, '#a07a48'); P.vl(-11, -33, 13, '#a07a48'); P.hl(-11, -21, 23, '#3a2616'); P.line(-6, -30, 6, -23, '#d0d2dc'); P.line(6, -30, -6, -23, '#aeb0ba'); P.hl(-8, -29, 3, '#d8b448'); P.hl(5, -29, 3, '#d8b448'); P.ell(0, -26, 2, 2, '#c83a3a'); nail(P, -10, -32); nail(P, 10, -32); nail(P, -10, -22); nail(P, 10, -22); });
 M('yard_fence_h', 34, 18, 1, 0, P => { gs(P, 15, 1.5, .3); for (const y of [-10, -5]) { wood(P, -16, y, 33, 2, '#7a5a34', 2 + y, false); P.hl(-16, y + 1, 33, '#3a2616'); } for (const x of [-15, 0, 15]) fpost(P, x, 12); });
 M('yard_fence_v', 12, 36, 1, 0, P => { gs(P, 3, 2, .3); for (const y of [-34, -17, 0]) fpost(P, 0, 12 + 0); P.rect(-2, -34, 2, 34, '#7a5a34'); P.vl(-2, -34, 34, '#a07a48'); P.vl(-1, -34, 34, '#6a4a2c'); P.rect(1, -30, 2, 28, '#6a4a2c'); P.vl(1, -30, 28, '#8a6a44'); P.vl(2, -30, 28, '#3a2616'); for (const y of [-32, -17, -2]) { P.cyl(-1, y - 8, 3, 9, '#6a4a2c'); P.px(0, y - 9, '#9a7a4c'); } }, { ay: 32 });
@@ -1116,6 +1116,271 @@ Sm('hay_pile', 24, 12, 1, 0, P => { gs(P, 9, 2, .2); lump(P, -3, -4, 9, 5, '#d4b
 Sm('puddle_cobble', 20, 8, 1, 0, P => { P.done = true; for (let y = -3; y <= 3; y++) for (let x = -8; x <= 8; x++) { const q = (x * x) / 64 + (y * y) / 10 + (H(x, y, 3) - .5) * .25; if (q < 1) P.bl(x, y, q < .6 ? '#2a3c4c' : '#364a5a', q < .6 ? .75 : .5); } P.px(-3, -1, '#9ac0d8'); P.px(-2, -1, '#7aa0b8'); }, { ay: 5, nol: 1 });
 Sm('flowers_town', 16, 12, 1, 0, P => { P.done = true; blades(P, 0, 6, 5, ['#24401e', '#44703a', '#78a850'], 4, 1.8); for (const [x, y, c] of [[-4, -7, '#f06a8a'], [0, -9, '#f8e070'], [4, -6, '#ffffff'], [-1, -5, '#c080e8']]) { P.vl(x, y + 1, -y - 1, '#44703a'); P.px(x - 1, y, c); P.px(x + 1, y, c); P.px(x, y - 1, c); P.px(x, y, '#f8d040'); } }, { nol: 1, ay: 10 });
 W('castle_banner', 18, 40, 2, 2, (P, f) => banner2(P, f, '#2a4ea0', 'circle', '#d8b448'), { ay: 25 });
+})();
+(function () {'use strict';
+const SB = window.SB = window.SB || {};
+const T = SB.Tiles = SB.Tiles || {};
+if (!T._kit) return;
+const K = T._kit;
+const { Pn, RP, C, pk, mix, lite, dark, H, wn, sd, md, bay, lit, tone, cv, blit, pcv, strip, memo, def, gs, lump, rock, wood, metal, nail, flame, litglow, ember, blades, stoneBlk, pillarShaft, capital, sack, barrel, banner2, fpost, shingles, wallFill, timber, bwin, bdoor, steps, coinSign, anvilGlyph, mugGlyph, shield, swordsX, bglow, skull, bone, crystal, noiseBase, grain, crack, pebbles, blob, cob, TD, THEMES, OB, OBK, HPAL, hzMolten, hzSwamp, hzWater, hzBlood, mkBuilding, BCFG, atan2s, EXT, TAU } = K;
+const floor = Math.floor, round = Math.round, abs = Math.abs, sin = Math.sin, cos = Math.cos, PI = Math.PI, max = Math.max, min = Math.min, sqrt = Math.sqrt;
+const { PT, clump, TH, NEWTHEMES, registerTheme, DL, vor, bGrass, bSnow, bDune, bVor, bStrata, bPlank, bBrass, bLeafLitter, wp, gp, mixp, lp } = T._t2;
+/* ================= TOWN BUILDINGS (T.building wrapper) ================= */
+const BLD = {};
+const hx = n => '#' + [n & 255, n >> 8 & 255, n >> 16 & 255].map(v => v.toString(16).padStart(2, '0')).join('');
+function plasterFill(P, x0, y0, x1, y1, col, s) { const rp = RP(col); for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) { const t = H(x >> 1, y >> 1, s), u = H(x, y, s + 3); let c = t < .25 ? mix(rp[2], rp[1], .22) : t > .78 ? mix(rp[2], rp[3], .3) : rp[2]; if (u < .06) c = rp[1]; else if (u > .95) c = rp[3]; if (y - y0 < 2) c = mix(c, rp[1], .35); P.px(x, y, c); } }
+function foundation(P, x0, x1, Hh, s) { for (let x = x0 - 1; x < x1 + 1; x++) { P.px(x, Hh - 3, '#7a7468'); P.px(x, Hh - 2, H(x >> 2, 1, s) < .5 ? '#5a554c' : '#4a463e'); P.px(x, Hh - 1, '#2a2620'); if (x % 5 === 0) P.px(x, Hh - 2, '#2a2620'); } }
+function eaveShadow(P, x0, x1, rh) { for (let x = x0; x < x1; x++) { P.bl(x, rh + 1, '#08040e', .4); P.bl(x, rh + 2, '#08040e', .3); P.bl(x, rh + 3, '#08040e', .16); } }
+function roofEdge(P, W, rh) { P.hl(1, rh, W - 2, '#0e0a10'); for (let x = 3; x < W - 3; x++) { P.px(x, rh + 1, '#241a1a'); if (x & 1) P.px(x, rh + 2, '#3a2c2a'); } }
+function thatchRoof(P, W, y0, y1, col, s, inset) { const rp = RP(col), h = y1 - y0; for (let y = y0; y < y1; y++) { const ins = round(max(0, (1 - (y - y0) / max(1, h - 1)) * inset)), ry = (y - y0); for (let x = ins; x < W - ins; x++) { const t = H(x, floor(ry / 5), s), b = ry % 5; let c = t < .3 ? rp[1] : t > .75 ? rp[3] : rp[2]; if (H(x, y, s + 9) < .12) c = rp[1]; if (H(x, y, s + 4) > .93) c = rp[4]; if (b === 4) c = mix(c, rp[0], .45); if (b === 0) c = mix(c, rp[3], .25); if (y > y1 - 3 && H(x, y, s + 8) < .35 * (y - (y1 - 3) + 1) * .5) continue; P.px(x, y, c); } } }
+function tileRoof(P, W, y0, y1, col, s, inset) { const rp = RP(col), h = y1 - y0; for (let y = y0; y < y1; y++) { const ins = round(max(0, (1 - (y - y0) / max(1, h - 1)) * inset)), ry = (y - y0) % 5; for (let x = ins; x < W - ins; x++) { const m = x % 5; let c = m === 0 ? rp[1] : m === 1 ? rp[3] : m === 4 ? mix(rp[2], rp[1], .4) : rp[2]; if (ry === 4) c = rp[0]; else if (ry === 3) c = mix(c, rp[1], .5); if (H(x / 5 | 0, floor((y - y0) / 5), s) < .12) c = mix(c, rp[3], .3); if (y - y0 < 1) c = rp[4]; if (y === y1 - 1) c = rp[0]; P.px(x, y, c); } } }
+function cone(P, cx, y0, y1, hw, col, s) { const rp = RP(col); for (let y = y0; y < y1; y++) { const t = (y - y0) / (y1 - y0), w = hw * t + .5, r = (y - y0) % 4; for (let x = round(cx - w); x <= round(cx + w); x++) { const u = (x - cx) / max(1, w); let c = u < -.55 ? rp[3] : u < -.05 ? rp[2] : u < .5 ? rp[1] : rp[0]; if (r === 3) c = mix(c, rp[0], .5); if (((x + floor((y - y0) / 4) * 2) % 5) === 0) c = mix(c, rp[0], .3); if (y === y0) c = rp[4]; if (y === y1 - 1) c = rp[0]; P.px(x, y, c); } } P.hl(round(cx - hw - 1), y1, round(hw * 2 + 3), '#14101a'); P.hl(round(cx - hw - 1), y1 - 1, round(hw * 2 + 3), rp[1]); }
+function merlons(P, x0, x1, y, h, col) { const rp = RP(col); for (let x = x0; x + 6 <= x1; x += 10) { P.rect(x, y - h, 6, h, rp[2]); P.hl(x, y - h, 6, rp[4]); P.vl(x, y - h, h, rp[3]); P.vl(x + 5, y - h, h, rp[1]); } }
+function towerShade(P, x0, x1, y0, y1) { const w = x1 - x0; for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) { const t = (x - x0) / w; if (t > .8) P.bl(x, y, '#06040c', .3); else if (t > .62) P.bl(x, y, '#06040c', .13); else if (t < .12) P.bl(x, y, '#ffffff', .1); } }
+function arch(P, cx, by, w, h, fn) { const r = w / 2; for (let y = by - h; y < by; y++) for (let x = cx - floor(r); x < cx + ceil(r); x++) { const dx = x + .5 - cx, top = by - h + r; if (y < top && dx * dx + (y + .5 - top) ** 2 > r * r) continue; P.px(x, y, fn(x, y, dx / r, (y - (by - h)) / h)); } }
+const ceil = Math.ceil;
+function archRing(P, cx, by, w, h, t, col) { const rp = RP(col), r = w / 2 + t; const top = by - h + w / 2; for (let y = by - h - t; y < by; y++) for (let x = cx - ceil(r); x < cx + ceil(r); x++) { const dx = x + .5 - cx; const inOuter = y < top ? dx * dx + (y + .5 - top) ** 2 <= r * r : abs(dx) <= r; const inInner = y < top ? dx * dx + (y + .5 - top) ** 2 <= (w / 2) * (w / 2) : abs(dx) <= w / 2; if (inOuter && !inInner) { const a = Math.atan2(y + .5 - top, dx), k = floor((a + PI) * 5); P.px(x, y, y === by - h - t ? rp[4] : (k & 1) ? rp[3] : rp[2]); } } }
+function slit(P, x, y, h) { P.rect(x, y, 3, h, '#0a0810'); P.vl(x + 1, y + 1, h - 2, '#241a30'); P.hl(x - 1, y - 1, 5, '#8a867e'); P.hl(x - 1, y + h, 5, '#4a463e'); }
+function awin(P, x, y, w, h, glow) { arch(P, x + (w >> 1), y + h, w, h, (X, Y, u, v) => { let c = mix(glow || '#ffe080', '#d8782a', v * .8); if (X === x + (w >> 1) || Y === y + (h >> 1) + 1) c = '#2e2018'; if (u < -.7 && v < .5) c = '#fff4c0'; return c; }); archRing(P, x + (w >> 1), y + h, w, h, 1, '#6a6258'); P.hl(x - 2, y + h, w + 4, '#6a5a48'); P.hl(x - 2, y + h + 1, w + 4, '#2a2018'); }
+function flowerBox(P, x, y, w, cols) { P.rect(x, y, w, 3, '#6a4a2c'); P.hl(x, y, w, '#9a7a4c'); P.hl(x, y + 2, w, '#3a2616'); for (let i = 0; i < w; i += 2) { const c = cols[(i >> 1) % cols.length]; P.px(x + i, y - 1, '#2e8a38'); P.px(x + i, y - 2, c); if (i % 4 === 0) P.px(x + i + 1, y - 3, mix(c, '#fff', .3)); } }
+function chimney(P, x, y0, y1, col) { const rp = RP(col || '#7a6a60'); P.rect(x, y0, 9, y1 - y0, rp[2]); P.hl(x - 1, y0, 11, rp[4]); P.hl(x - 1, y0 + 1, 11, rp[1]); P.vl(x, y0 + 2, y1 - y0 - 2, rp[3]); P.vl(x + 8, y0 + 2, y1 - y0 - 2, rp[1]); for (let y = y0 + 4; y < y1; y += 4) { P.hl(x, y, 9, rp[1]); P.px(x + 3 + (y & 3), y - 2, rp[1]); } P.rect(x + 2, y0 - 1, 5, 1, '#16100c'); }
+function doorFrame(P, cx, fl, wcol, rnd) { bdoor(P, cx, fl, 14, 26, wcol, rnd); steps(P, cx, fl, 18); }
+function lantern(P, x, y) { P.px(x, y, '#2a2c34'); P.vl(x, y + 1, 2, '#2a2c34'); P.rect(x - 1, y + 3, 3, 4, '#ffd060'); P.px(x, y + 4, '#fff4c0'); P.hl(x - 1, y + 7, 3, '#2a2c34'); bglow(P, x, y + 5, 8, '#ffb040', .22); }
+
+/* generic house builder */
+function mkHouse(o) {
+  return (wt, ht, col) => {
+    const W = wt * 16, Hh = ht * 16, P = new Pn(W, Hh), cx = W >> 1, s = sd('h' + o.id), fl = Hh - 3;
+    const wallH = o.wallH || (ht <= 4 ? 40 : 44), rh = Hh - 3 - wallH, tm = o.tm !== undefined ? o.tm : (ht <= 4 ? 4 : 7), wx0 = 3, wx1 = W - 3, rc = col || o.rc;
+    const c = { P, W, H: Hh, cx, s, fl, rh, tm, wx0, wx1, wallH };
+    if (o.pre) o.pre(c);
+    if (o.wall === 'plaster') plasterFill(P, wx0, rh - 2, wx1, fl, o.wc, s); else wallFill(P, wx0, rh - 2, wx1, fl, o.wall, o.wc, s);
+    if (o.timber) timber(P, wx0, rh - 2, wx1, fl, o.timber);
+    if (o.wall === 'plank') P.hl(wx0, fl - 3, wx1 - wx0, '#2a1a0e');
+    foundation(P, wx0, wx1, Hh, s);
+    if (o.mid) o.mid(c);
+    const ins = round(o.inset * W);
+    if (o.roof === 'thatch') thatchRoof(P, W, tm, rh, rc, s, ins); else if (o.roof === 'tile') tileRoof(P, W, tm, rh, rc, s, ins); else shingles(P, W, tm, rh, rc, s, ins);
+    P.hl(ins, tm, W - 2 * ins, mix(RP(rc)[4], '#fff', .3)); roofEdge(P, W, rh);
+    if (o.roofx) o.roofx(c);
+    eaveShadow(P, wx0, wx1, rh);
+    if (o.post) o.post(c);
+    P.outline(); return pcv(P);
+  };
+}
+const WIN = (P, x, y, shut, glow) => bwin(P, x, y, 8, 10, glow || '#ffe080', shut);
+BLD.house_a = mkHouse({ id: 'a', wall: 'plaster', wc: '#d8c8a0', timber: '#4a3020', rc: '#a8422e', roof: 'shingle', inset: .2,
+  mid: c => { const { P, rh, fl, cx } = c; for (const x of [cx - 15, cx + 14]) { P.rect(x, rh + 2, 2, fl - rh - 2, '#4a3020'); P.vl(x, rh + 2, fl - rh - 2, '#7a5a3c'); } P.line(c.wx0 + 3, rh + 2, cx - 15, rh + 14, '#4a3020'); P.line(c.wx1 - 3, rh + 2, cx + 15, rh + 14, '#4a3020'); },
+  post: c => { const { P, cx, rh, fl, W } = c; WIN(P, cx - 27, rh + 8, '#2a5a8a'); WIN(P, cx + 19, rh + 8, '#2a5a8a'); flowerBox(P, cx - 29, rh + 22, 13, ['#d83a4a', '#f06a8a', '#ffffff']); flowerBox(P, cx + 17, rh + 22, 13, ['#f8d030', '#f06a8a', '#ffffff']); doorFrame(P, cx, fl, '#5a3a22', false); chimney(P, W - 26, 0, c.tm + 12, '#8a6a58'); lantern(P, cx + 11, rh + 12); }
+});
+BLD.house_b = mkHouse({ id: 'b', wall: 'stone', wc: '#7a7e8a', rc: '#3a5a8a', roof: 'shingle', inset: .36, tm: 3,
+  roofx: c => { const { P, cx, rh } = c; P.ell(cx, rh - 14, 5, 5, '#2a1a10'); P.ell(cx, rh - 14, 3.6, 3.6, '#ffd878'); P.vl(cx, rh - 18, 9, '#2a1a10'); P.hl(cx - 4, rh - 14, 9, '#2a1a10'); P.px(cx - 2, rh - 16, '#fff4c0'); P.hl(cx - 6, rh - 8, 13, '#8a867e'); },
+  post: c => { const { P, cx, rh, fl, wx0, wx1 } = c; WIN(P, cx - 26, rh + 9, '#4a2a2a', '#ffd070'); WIN(P, cx + 18, rh + 9, '#4a2a2a', '#ffd070'); doorFrame(P, cx, fl, '#4a2e1c', true); for (let i = 0; i < 9; i++) { const x = wx0 + 1 + floor(H(i, 3, 5) * 7), y0 = rh + 4 + floor(H(i, 4, 5) * 6); for (let j = 0; j < 4 + i % 5; j++) { P.px(x + (j & 1), fl - 2 - j * 3 - (i % 3), (i + j) % 3 ? '#2e7a30' : '#58b044'); P.px(x + (j & 1) + 1, fl - 3 - j * 3 - (i % 3), '#3e8c38'); } } for (let i = 0; i < 7; i++) { const x = wx1 - 9 + floor(H(i, 9, 5) * 7); for (let j = 0; j < 3 + i % 4; j++) { P.px(x + (j & 1), fl - 2 - j * 3, (i + j) % 3 ? '#2e7a30' : '#58b044'); P.px(x + 1, fl - 3 - j * 3, '#3e8c38'); } } lantern(P, cx - 11, rh + 14); chimney(P, cx + 14, 0, rh - 16, '#6a6e7a'); }
+});
+BLD.house_c = mkHouse({ id: 'c', wall: 'plank', wc: '#a8885a', rc: '#c8a850', roof: 'thatch', inset: .12, tm: 3, wallH: 40,
+  post: c => { const { P, cx, rh, fl, W } = c; WIN(P, 8, rh + 8, '#5a7a3a'); doorFrame(P, cx + 11, fl, '#5a3a22', false); for (let i = 0; i < 7; i++) { const x = 5 + i * 3, y = fl - 2; P.px(x, y, '#2e8a38'); P.px(x, y - 1, '#2e8a38'); P.px(x, y - 3 - (i % 2), ['#f06a8a', '#f8d030', '#fff'][i % 3]); P.px(x, y - 2 - (i % 2), '#2e8a38'); } P.rect(W - 16, 0, 7, 12, '#6a5a50'); P.hl(W - 17, 0, 9, '#8a7a70'); P.vl(W - 16, 1, 11, '#8a7a70'); },
+  mid: c => { c.P.hl(c.wx0, c.rh + 4, c.wx1 - c.wx0, '#6a4a2c'); }
+});
+BLD.house_d = mkHouse({ id: 'd', wall: 'plaster', wc: '#e0d4b8', timber: '#5a3a22', rc: '#c8642a', roof: 'tile', inset: .22, tm: 5, wallH: 46,
+  mid: c => { const { P, rh, fl, cx, W } = c; P.hl(c.wx0, rh + 22, c.wx1 - c.wx0, '#5a3a22'); P.hl(c.wx0, rh + 23, c.wx1 - c.wx0, '#8a6a44'); for (const x of [cx - 20, cx + 19]) P.vl(x, rh, fl - rh, '#5a3a22'); },
+  roofx: c => { const { P, rh, cx } = c; for (const dx of [-17, 17]) { const x = cx + dx; P.fill(x - 6, rh - 16, x + 7, rh, (X, Y) => { const t = (Y - rh + 16) / 16; return abs(X - x) > 6.5 * Math.min(1, t * 1.8 + .1) ? null : lit((X - x) / 6, t - .5, .5); }, '#c8642a'); P.rect(x - 3, rh - 12, 7, 10, '#e0d4b8'); WIN(P, x - 2, rh - 11, '#5a3a22'); } },
+  post: c => { const { P, cx, rh, fl, W } = c; WIN(P, cx - 33, rh + 9, '#5a3a22'); WIN(P, cx + 25, rh + 9, '#5a3a22'); doorFrame(P, cx, fl, '#4a2e1c', false); /* balcony */ const by = rh + 23; P.rect(cx - 17, by, 34, 3, '#7a5a34'); P.hl(cx - 17, by, 34, '#b88a52'); P.hl(cx - 17, by + 3, 34, '#2a1a0e'); for (let x = cx - 16; x <= cx + 16; x += 4) P.vl(x, by - 8, 8, '#6a4a2c'); P.hl(cx - 17, by - 9, 34, '#9a7a4c'); P.hl(cx - 17, by - 5, 34, '#6a4a2c'); for (const x of [cx - 17, cx + 16]) P.vl(x, by - 9, 12, '#5a3a22'); bdoor(P, cx, by, 12, 18, '#5a3a22', false); P.hl(cx - 8, by + 6, 2, '#5a3a22'); flowerBox(P, cx - 12, by - 4, 8, ['#d83a4a', '#f8d030']); chimney(P, W - 18, 0, c.tm + 16, '#8a6a58'); lantern(P, cx - 12, rh + 30); lantern(P, cx + 12, rh + 30); }
+});
+BLD.house_e = mkHouse({ id: 'e', wall: 'plaster', wc: '#6aa89a', timber: '#2a5a52', rc: '#6a4aa0', roof: 'shingle', inset: .3, tm: 4,
+  roofx: c => { const { P, cx, tm } = c; P.vl(cx, 0, tm + 2, '#d8b448'); P.px(cx, 0, '#fff0a0'); P.px(cx - 1, 1, '#d8b448'); P.px(cx + 1, 1, '#d8b448'); },
+  post: c => { const { P, cx, rh, fl, W } = c; const fx = cx - 9; P.ell(fx, rh + 12, 6, 6, '#2a1a30'); P.ell(fx, rh + 12, 4.4, 4.4, '#ffe080'); P.vl(fx, rh + 7, 11, '#2a1a30'); P.hl(fx - 5, rh + 12, 11, '#2a1a30'); P.px(fx - 2, rh + 10, '#fff4c0'); flowerBox(P, fx - 7, rh + 21, 15, ['#f06a8a', '#ffffff', '#c080e8', '#f8d030']); doorFrame(P, cx + 8, fl, '#4a2a5a', true); P.px(cx + 3, fl - 12, '#e8c860'); for (let i = 0; i < 5; i++) { P.px(cx - 22 + i * 3, fl - 2 - (i & 1), '#2e8a38'); P.px(cx - 22 + i * 3, fl - 4 - (i & 1), ['#f06a8a', '#ffffff', '#c080e8'][i % 3]); } }
+});
+BLD.house_f = (wt, ht, col) => {
+  const W = wt * 16, Hh = ht * 16, P = new Pn(W, Hh), s = sd('hf'), fl = Hh - 3, mw = 62, cx = 33;
+  const wallH = 44, rh = Hh - 3 - wallH, tm = 6, rc = col || '#7a5a3a';
+  wallFill(P, 3, rh - 2, mw, fl, 'plank', '#8a6238', s); timber(P, 3, rh - 2, mw, fl, '#3a2616'); P.hl(3, fl - 3, mw - 3, '#2a1a0e'); foundation(P, 3, mw, Hh, s);
+  // annex (lower, right)
+  const ah = 30, arh = Hh - 3 - ah; wallFill(P, mw - 2, arh, W - 3, fl, 'plank', '#9a7242', s + 5); P.vl(mw - 2, arh, ah, '#2a1a0e'); foundation(P, mw - 2, W - 3, Hh, s);
+  for (let y = arh; y < arh + ah; y++) for (let x = mw - 2; x < W - 3; x++) if ((x - mw) % 12 === 0) P.px(x, y, '#2a1a0e');
+  // annex shed roof (leans against main)
+  for (let y = arh - 14; y < arh; y++) { const t = (y - (arh - 14)) / 14, x0 = mw - 3 + round((1 - t) * 6); for (let x = x0; x < W - 1; x++) { const k = floor((x + (floor(y / 4) & 1) * 3) / 6), r = y % 4; let c = H(k, floor(y / 4), s) < .35 ? '#5a3a24' : '#6a4a2e'; if (r === 0) c = '#8a6a44'; if (r === 3) c = '#3a2616'; P.px(x, y, c); } } P.hl(mw - 3, arh, W - mw + 2, '#0e0a10'); P.hl(mw + 2, arh - 14, W - mw - 3, '#a0805a');
+  const ins = round(.22 * W);
+  shingles(P, W, tm, rh, rc, s, ins, 0, mw + 2); P.hl(ins, tm, mw - ins, '#b89a6e'); P.hl(1, rh, mw, '#0e0a10'); for (let x = 3; x < mw; x++) { P.px(x, rh + 1, '#241a1a'); if (x & 1) P.px(x, rh + 2, '#3a2c2a'); }
+  eaveShadow(P, 3, mw, rh); eaveShadow(P, mw, W - 3, arh - 1);
+  bwin(P, 9, rh + 8, 8, 10, '#ffe080', '#4a3a24'); bwin(P, 44, rh + 8, 8, 10, '#ffe080', '#4a3a24'); bdoor(P, cx, fl, 14, 26, '#4a2e1c', false); steps(P, cx, fl, 18);
+  // annex: big double barn-ish door with wood pile
+  P.rect(W - 28, fl - 24, 22, 24, '#2a1a0e'); P.rect(W - 27, fl - 23, 10, 23, '#6a4a2c'); P.rect(W - 16, fl - 23, 9, 23, '#5a3e24'); P.vl(W - 17, fl - 23, 23, '#16100c'); for (const y of [fl - 19, fl - 6]) { P.hl(W - 27, y, 20, '#3a3c44'); } P.vl(W - 27, fl - 23, 23, '#8a6a44'); P.px(W - 19, fl - 12, '#d8b448'); P.px(W - 15, fl - 12, '#d8b448');
+  for (let r = 0; r < 3; r++) for (let i = 0; i < 5 - r; i++) { P.rect(W - 3 - 22 + 2 + i * 4 + r * 2, fl - 4 - r * 4, 4, 4, '#a07a48'); P.px(W - 3 - 22 + 3 + i * 4 + r * 2, fl - 3 - r * 4, '#6a4a2c'); }
+  chimney(P, 40, 0, tm + 12, '#8a6a58'); P.outline(); return pcv(P);
+};
+/* inn: 7x6 two-storey timber building with dormers, sign and lanterns */
+BLD.inn = (wt, ht, col) => {
+  const W = wt * 16, Hh = ht * 16, P = new Pn(W, Hh), s = sd('inn'), fl = Hh - 3, cx = W >> 1, wallH = 46, rh = Hh - 3 - wallH, tm = 4, rc = col || '#8a4a2a';
+  plasterFill(P, 3, rh - 2, W - 3, fl, '#e0d0a8', s); timber(P, 3, rh - 2, W - 3, fl, '#4a2e1c'); P.hl(3, rh + 22, W - 6, '#4a2e1c'); P.hl(3, rh + 23, W - 6, '#8a6a44');
+  for (const x of [cx - 24, cx - 8, cx + 8, cx + 24]) P.vl(x, rh, fl - rh, '#4a2e1c'); P.line(4, rh + 22, cx - 24, rh + 2, '#4a2e1c'); P.line(W - 5, rh + 22, cx + 24, rh + 2, '#4a2e1c');
+  foundation(P, 3, W - 3, Hh, s);
+  shingles(P, W, tm, rh, rc, s, round(W * .22)); P.hl(round(W * .22), tm, W - 2 * round(W * .22), '#d8a070'); roofEdge(P, W, rh);
+  for (const dx of [-24, 24]) { const x = cx + dx; P.fill(x - 7, rh - 18, x + 8, rh - 1, (X, Y) => { const t = (Y - rh + 18) / 18; return abs(X - x) > 7.5 * Math.min(1, t * 1.9 + .1) ? null : lit((X - x) / 7, t - .5, .5); }, rc); P.rect(x - 3, rh - 13, 7, 11, '#e0d0a8'); bwin(P, x - 2, rh - 12, 5, 9, '#ffe080'); }
+  chimney(P, W - 20, 0, tm + 14, '#8a6a58'); chimney(P, 14, 0, tm + 14, '#8a6a58');
+  eaveShadow(P, 3, W - 3, rh);
+  for (const dx of [-37, -20, 20, 37]) { bwin(P, cx + dx - 4, rh + 6, 8, 10, '#ffd870', '#3a5a3a'); }
+  for (const dx of [-37, 20]) flowerBox(P, cx + dx - 6, rh + 18 + 0, 12, ['#d83a4a', '#f8d030', '#ffffff']);
+  for (const dx of [-37, 20]) { bwin(P, cx + dx + 2 - 2 + 2 - 4, rh + 28, 8, 10, '#ffd870', '#3a5a3a'); }
+  bdoor(P, cx, fl, 14, 26, '#4a2a18', true); steps(P, cx, fl, 18); P.rect(cx - 12, rh + 24, 25, 4, '#c8884a'); P.hl(cx - 12, rh + 24, 25, '#e8a868'); for (let i = 0; i < 6; i++) P.rect(cx - 12 + i * 4, rh + 27, 2, 4, i & 1 ? '#a02a2a' : '#f4ecd8');
+  P.cap(cx + 26, rh + 22, cx + 36, rh + 22, .5, '#3a3c44'); P.rect(cx + 27, rh + 23, 18, 12, '#5a3e24'); P.hl(cx + 27, rh + 23, 18, '#8a6a44'); mugGlyph(P, cx + 36, rh + 29);
+  lantern(P, cx - 15, rh + 30); lantern(P, cx + 15, rh + 30); P.outline(); return pcv(P);
+};
+/* church: stone nave + central bell tower with spire, round window, arched doorway */
+BLD.church = (wt, ht, col) => {
+  const W = wt * 16, Hh = ht * 16, P = new Pn(W, Hh), s = sd('church'), fl = Hh - 3, cx = W >> 1, wallH = 46, rh = Hh - 3 - wallH, rc = col || '#4a5a7a', sc = '#aaa498';
+  wallFill(P, 3, rh - 2, W - 3, fl, 'stone', sc, s); foundation(P, 3, W - 3, Hh, s);
+  shingles(P, W, 34, rh, rc, s, round(W * .2)); P.hl(round(W * .2), 34, W - 2 * round(W * .2), '#b8c8e8'); roofEdge(P, W, rh); eaveShadow(P, 3, W - 3, rh);
+  const tw = 30, tx0 = cx - tw / 2, tx1 = cx + tw / 2;
+  wallFill(P, tx0, 14, tx1, fl, 'stone', '#b8b2a6', s + 7); towerShade(P, tx0, tx1, 14, fl);
+  P.hl(tx0 - 1, 13, tw + 2, '#d8d2c6'); P.hl(tx0 - 1, 14, tw + 2, '#6a665c'); merlons(P, tx0, tx1, 13, 0, '#b8b2a6');
+  /* spire */ for (let y = 0; y < 14; y++) { const hw = 1 + (y / 13) * (tw / 2 + 1); for (let x = round(cx - hw); x <= round(cx + hw); x++) { const u = (x - cx) / max(1, hw); P.px(x, y, u < -.3 ? '#6a7a9a' : u < .3 ? '#4a5a7a' : '#2e3a5a'); } }
+  P.hl(tx0 - 2, 13, tw + 4, '#1e2640'); P.vl(cx, -0, 1, '#e8c860');
+  /* belfry opening + bell */ arch(P, cx, 38, 12, 20, (X, Y, u, v) => '#120a18'); archRing(P, cx, 38, 12, 20, 2, '#d8d2c6'); P.ell(cx, 30, 3.4, 4, '#d8b448'); P.hl(cx - 3, 34, 7, '#a88428'); P.px(cx - 1, 28, '#fff0a0'); P.hl(cx - 5, 25, 11, '#6a4a2c'); P.px(cx, 36, '#a88428');
+  /* clock/rose window */ P.ell(cx, 50, 6, 6, '#2a1a30'); for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; P.px(cos(a) * 4.5 + cx, 50 + sin(a) * 4.5, ['#e84a4a', '#4a7ae8', '#f8d030'][i % 3]); } P.ell(cx, 50, 1.6, 1.6, '#f8f0c0'); archRing(P, cx, 56, 12, 12, 0, '#8a867e');
+  /* door */ arch(P, cx, fl, 16, 26, (X, Y, u, v) => { const wd = RP('#5a3a22'); let c = wd[((X + 8) % 4 === 0) ? 3 : ((X + 8) % 4 === 3) ? 1 : 2]; if (Y === fl - 20 || Y === fl - 8) c = '#3e4048'; return c; }); archRing(P, cx, fl, 16, 26, 2, '#d8d2c6'); P.px(cx + 3, fl - 11, '#d8b448'); P.vl(cx, fl - 26 + 8, 26 - 8, '#2a1a0e'); steps(P, cx, fl, 22);
+  /* side windows */ for (const dx of [-30, 30]) { awin(P, cx + dx - 4, rh + 6, 8, 16, '#6a9aff'); P.vl(cx + dx, rh + 8, 14, '#2a2e5a'); }
+  /* cross */ P.vl(cx, 0, 0, '#e8c860');
+  P.outline(); return pcv(P);
+};
+/* castle: 224x128, curtain wall, 2 towers, central gatehouse with keep, banners, drawbridge (rows 6-7 walkable) */
+BLD.castle = (wt, ht, col) => {
+  const W = wt * 16, Hh = ht * 16, P = new Pn(W, Hh), s = sd('castle'), sc = col || '#8a8478', cx = W >> 1, gy = Hh - 32, rp = RP(sc); // gy = ground line of the facade (y of start of the walkable rows)
+  const top = 0, gb = gy; // gate base
+  // curtain wall
+  wallFill(P, 12, gb - 54, W - 12, gb, 'stone', sc, s); P.hl(12, gb - 54, W - 24, rp[4]); merlons(P, 14, W - 14, gb - 54, 6, sc); for (let x = 14; x + 6 <= W - 14; x += 10) P.vl(x + 3, gb - 58, 3, rp[1]);
+  for (let x = 12; x < W - 12; x++) { P.bl(x, gb - 53, '#06040c', .35); P.bl(x, gb - 52, '#06040c', .15); }
+  // keep behind gatehouse
+  wallFill(P, cx - 22, 14, cx + 22, gb - 54, 'stone', hx(mix(sc, '#a8a290', .25)), s + 3); towerShade(P, cx - 22, cx + 22, 14, gb - 54); P.hl(cx - 24, 13, 48, rp[4]); merlons(P, cx - 22, cx + 22, 13, 0, sc);
+  cone(P, cx, 0, 14, 28, '#2a4ea8', s); P.vl(cx, -0, 1, '#f0d878');
+  awin(P, cx - 12, 22, 7, 12, '#ffd870'); awin(P, cx + 6, 22, 7, 12, '#ffd870'); P.px(cx, 6, '#e8c860');
+  // gatehouse
+  const g0 = cx - 42, g1 = cx + 42; wallFill(P, g0, gb - 62, g1, gb, 'stone', hx(mix(sc, '#c8c2b0', .2)), s + 11); towerShade(P, g0, g1, gb - 62, gb); P.hl(g0 - 2, gb - 63, 88, '#d8d2c6'); P.hl(g0 - 2, gb - 62, 88, rp[1]); merlons(P, g0, g1, gb - 63, 7, hx(mix(sc, '#c8c2b0', .2)));
+  for (let x = g0; x < g1; x++) { P.bl(x, gb - 61, '#06040c', .35); P.bl(x, gb - 60, '#06040c', .15); }
+  // towers
+  for (const sgn of [-1, 1]) {
+    const tx0 = sgn < 0 ? 0 : W - 46, tx1 = tx0 + 46, tcx = tx0 + 23;
+    wallFill(P, tx0, 30, tx1, gb, 'stone', sc, s + 20 + (sgn > 0 ? 3 : 0)); towerShade(P, tx0, tx1, 30, gb);
+    P.rect(tx0 - 2, 30, 50, 4, rp[2]); P.hl(tx0 - 2, 30, 50, rp[4]); P.hl(tx0 - 2, 33, 50, rp[0]); for (let x = tx0 - 2; x < tx1 + 2; x += 3) P.px(x, 32, rp[1]);
+    cone(P, tcx, 4, 30, 27, '#2a4ea8', s + 2); P.px(tcx, 3, '#f0d878'); P.vl(tcx, 0, 4, '#4a3220'); for (let i = 0; i < 4; i++) P.hl(tcx + 1, 0 + i, 5 - i, '#c82a38');
+    slit(P, tcx - 1, 44, 12); awin(P, tcx - 4, 62, 8, 14, '#ffd870'); slit(P, tcx - 12, 66, 10); slit(P, tcx + 10, 66, 10);
+    P.hl(tx0, gb - 5, 46, rp[1]); P.hl(tx0 - 1, gb - 6, 48, rp[3]);
+  }
+  // arch + portcullis + interior
+  const aw = 32, ah = 48, ay = gb;
+  arch(P, cx, ay, aw, ah, (X, Y, u, v) => { const k = clamp01(v); return mix('#05040a', '#24182a', Math.max(0, (Y - (ay - ah)) / ah)); });
+  for (let y = ay - ah + 1; y < ay; y++) for (let x = cx - 15; x < cx + 16; x++) { const dx = x + .5 - cx, top2 = ay - ah + 16; if (y < top2 && dx * dx + (y + .5 - top2) ** 2 > 256) continue; const t = (y - (ay - ah)) / ah; if (t > .72) P.bl(x, y, '#ffb860', (t - .72) * .9); if (y < ay - ah + 26 && (x - cx + 16) % 4 === 1) P.px(x, y, '#5a5c66'), y % 6 === 0 && P.px(x, y, '#aeb0ba'); }
+  for (let y = ay - ah + 3; y < ay - ah + 26; y += 6) for (let x = cx - 15; x < cx + 16; x++) { const dx = x + .5 - cx, top2 = ay - ah + 16; if (y < top2 && dx * dx + (y + .5 - top2) ** 2 > 256) continue; P.px(x, y, '#44464e'); }
+  for (let x = cx - 15; x < cx + 16; x += 4) { const y = ay - ah + 26; P.px(x + 1, y, '#8a8c96'); P.px(x + 1, y + 1, '#aeb0ba'); P.px(x + 1, y + 2, '#5a5c66'); }
+  archRing(P, cx, ay, aw, ah, 4, '#c8c2b0');
+  for (const sgn of [-1, 1]) { const x = cx + sgn * 28; P.vl(x, gb - 36, 6, '#2a2c34'); P.rect(x - 2, gb - 32, 5, 3, '#44464e'); P.rect(x - 1, gb - 40, 3, 5, '#ff9a1a'); P.px(x, gb - 41, '#ffd060'); P.px(x, gb - 38, '#fff0a0'); bglow(P, x, gb - 37, 11, '#ff9a30', .28); }
+  // crest above arch + banners
+  shield(P, cx, gb - 60 + 3, 5, 9, '#2a4ea8', '#e8d8a0');
+  for (const x of [58, W - 68]) { P.hl(x - 1, gb - 50, 12, '#4a3220'); P.rect(x, gb - 49, 10, 32, '#a02028'); P.hl(x, gb - 49, 10, '#d05a62'); P.vl(x, gb - 49, 32, '#c03a44'); P.vl(x + 9, gb - 49, 32, '#701018'); for (let i = 0; i < 5; i++) P.rect(x + 1 + i * 2, gb - 17 + (i & 1) * 2, 2, 3, '#a02028'), P.px(x + 1 + i * 2, gb - 17 + (i & 1) * 2 + 3, 0); P.ell(x + 5, gb - 38, 3, 3, '#e8c860'); P.px(x + 4, gb - 39, '#fff4b0'); }
+  awin(P, g0 + 8, gb - 46, 7, 13, '#ffd870'); awin(P, g1 - 15, gb - 46, 7, 13, '#ffd870');
+  // drawbridge (rows below) : planks, studs, rails, abutments
+  const bx0 = cx - 16, bx1 = cx + 16;
+  for (let y = gb; y < Hh; y++) for (let x = bx0; x < bx1; x++) { const pl = floor((y - gb) / 4), r = (y - gb) % 4, t = H(x >> 3, pl, s); let c = t < .3 ? '#6a4a2c' : t > .7 ? '#8a6a44' : '#7a5a34'; if (r === 3) c = '#3a2616'; else if (r === 0) c = '#9a7a4c'; if (x === bx0 || x === bx1 - 1) c = '#3a2616'; P.px(x, y, c); }
+  for (let y = gb + 2; y < Hh; y += 8) { P.px(bx0 + 2, y, '#aeb0ba'); P.px(bx1 - 3, y, '#aeb0ba'); }
+  for (const x of [bx0 - 3, bx1]) { P.rect(x, gb - 2, 4, Hh - gb, '#6a665c'); P.vl(x, gb - 2, Hh - gb, '#a8a498'); P.vl(x + 3, gb - 2, Hh - gb, '#3a362e'); P.hl(x, gb - 3, 4, '#d8d2c6'); for (let y = gb + 3; y < Hh; y += 6) P.hl(x, y, 4, '#4a463e'); }
+  P.outline(); return pcv(P);
+};
+const clamp01 = v => v < 0 ? 0 : v > 1 ? 1 : v;
+/* arena gatehouse: stone twin towers with an archway (portal) */
+BLD.gatehouse = (wt, ht, col) => {
+  const W = wt * 16, Hh = ht * 16, P = new Pn(W, Hh), s = sd('gh'), sc = col || '#6a6a74', cx = W >> 1, gb = Hh - 3, rp = RP(sc), wt0 = 30;
+  wallFill(P, 2, 22, W - 2, gb, 'stone', sc, s); towerShade(P, 2, W - 2, 22, gb); P.hl(0, 21, W, rp[4]); merlons(P, 3, W - 3, 21, 6, sc); for (let x = 2; x < W - 2; x++) { P.bl(x, 23, '#06040c', .35); P.bl(x, 24, '#06040c', .15); }
+  for (const sgn of [-1, 1]) { const x0 = sgn < 0 ? 0 : W - 16; P.rect(x0, 10, 16, gb - 10, hx(mix(sc, '#000', .08))); wallFill(P, x0, 10, x0 + 16, gb, 'stone', hx(mix(sc, '#c8c2b0', .12)), s + 4 + (sgn > 0 ? 1 : 0)); towerShade(P, x0, x0 + 16, 10, gb); P.hl(x0 - 1, 9, 18, rp[4]); merlons(P, x0, x0 + 16, 9, 6, sc); slit(P, x0 + 6, 28, 10); }
+  arch(P, cx, gb, 24, 36, (X, Y, u, v) => { const wv = sin(u * 5 + (Y - gb) * .45) + sin(u * 2.2 - (Y - gb) * .3 + 1); return wv > 1.1 ? '#e8f0ff' : wv > .35 ? '#8a8aff' : wv > -.4 ? '#5a48e0' : '#2a1a8a'; }); archRing(P, cx, gb, 24, 36, 3, '#c8c2b0'); bglow(P, cx, gb - 18, 18, '#7a68ff', .28);
+  swordsX(P, cx, 14, 6);
+  for (const x of [cx - 18, cx + 18]) { P.rect(x - 1, gb - 22, 3, 4, '#ff9a1a'); P.px(x, gb - 23, '#ffd060'); P.rect(x - 2, gb - 18, 5, 2, '#44464e'); bglow(P, x, gb - 20, 8, '#ff9a30', .22); }
+  P.hl(0, gb - 1, W, '#3a362e'); P.outline(); return pcv(P);
+};
+/* tower + hut (extras, cheap) */
+BLD.tower = (wt, ht, col) => { const W = wt * 16, Hh = ht * 16, P = new Pn(W, Hh), s = sd('tw'), sc = col || '#7a7468', cx = W >> 1, gb = Hh - 3; wallFill(P, 4, 24, W - 4, gb, 'stone', sc, s); towerShade(P, 4, W - 4, 24, gb); P.hl(2, 23, W - 4, RP(sc)[4]); cone(P, cx, 2, 24, W / 2 + 2, col || '#7a2a2a', s); slit(P, cx - 1, 34, 12); awin(P, cx - 4, gb - 40, 8, 14, '#ffd870'); bdoor(P, cx, gb, 14, 26, '#4a2e1c', true); foundation(P, 4, W - 4, Hh, s); P.outline(); return pcv(P); };
+BLD.hut = mkHouse({ id: 'hut', wall: 'plank', wc: '#8a6a40', rc: '#a89048', roof: 'thatch', inset: .14, tm: 3, wallH: 40, post: c => { WIN(c.P, 8, c.rh + 10, '#5a3a22'); doorFrame(c.P, c.cx + 10, c.fl, '#4a2e1c', false); } });
+T.buildingKeys2 = Object.keys(BLD);
+const oldBuilding = T.building;
+T.building = function (key, wTiles, hTiles, col) {
+  const f = BLD[key];
+  if (!f) return oldBuilding(key, wTiles, hTiles, col);
+  try { const wt = max(3, wTiles | 0 || 5), ht = max(3, hTiles | 0 || 4); return memo('b2' + key + wt + 'x' + ht + (col || ''), () => f(wt, ht, col)); } catch (e) { (T._errs = T._errs || {})['b2' + key] = String(e && e.stack || e); return oldBuilding(key, wTiles, hTiles, col); }
+};
+})();
+(function () {'use strict';
+const SB = window.SB = window.SB || {};
+const T = SB.Tiles = SB.Tiles || {};
+if (!T._kit) return;
+const K = T._kit;
+const { Pn, RP, C, pk, mix, lite, dark, H, wn, sd, md, bay, lit, tone, cv, blit, pcv, strip, memo, def, gs, lump, rock, wood, metal, nail, flame, litglow, ember, blades, stoneBlk, pillarShaft, capital, sack, barrel, banner2, fpost, shingles, wallFill, timber, bwin, bdoor, steps, coinSign, anvilGlyph, mugGlyph, shield, swordsX, bglow, skull, bone, crystal, noiseBase, grain, crack, pebbles, blob, cob, TD, THEMES, OB, OBK, HPAL, hzMolten, hzSwamp, hzWater, hzBlood, mkBuilding, BCFG, atan2s, EXT, TAU } = K;
+const floor = Math.floor, round = Math.round, abs = Math.abs, sin = Math.sin, cos = Math.cos, PI = Math.PI, max = Math.max, min = Math.min, sqrt = Math.sqrt;
+const { PT, clump, TH, NEWTHEMES, registerTheme, DL, vor, bGrass, bSnow, bDune, bVor, bStrata, bPlank, bBrass, bLeafLitter, wp, gp, mixp, lp } = T._t2;
+/* ================= API TAIL: themeInfo, deco for old themes, decoKeys, sheet/scene helpers ================= */
+const { DECO } = T._t2;
+const INFO = {
+  town: ['Town', 'เมือง', '#6a6050', '#7a6a5a', '#d8b448'], ash: ['Ashlands', 'ดินแดนเถ้าถ่าน', '#4a3c34', '#2e2824', '#d8561a'], ruin: ['Ruins', 'ซากปรักหักพัง', '#5a564e', '#6a665e', '#8aa0b8'], keep: ['Keep', 'ป้อมปราการ', '#4a3636', '#5a4040', '#c83a3a'], lair: ['Lair', 'รังมังกร', '#4a3c2a', '#5a4a30', '#e8b838'], arena: ['Arena', 'สังเวียน', '#a8895a', '#8a6a40', '#e84393'],
+  forest: ['Whispering Forest', 'ป่ากระซิบ', '#37542c', '#5a4430', '#68b848'], snow: ['Frostfield', 'ทุ่งน้ำแข็ง', '#d8e6f2', '#7e9cc0', '#8ad0f0'], desert: ['Scorched Desert', 'ทะเลทรายร้อน', '#d4b474', '#b88848', '#e8a838'],
+  swamp: ['Mirewood Swamp', 'หนองน้ำมืด', '#3c4c2a', '#3a3626', '#a0d830'], coast: ['Sunlit Coast', 'ชายฝั่งแสงแดด', '#e0cc98', '#8a8478', '#38a8d8'], volcano: ['Ember Volcano', 'ภูเขาไฟเพลิง', '#40302e', '#2e2228', '#ff6a1a'],
+  crystal: ['Crystal Caverns', 'ถ้ำคริสตัล', '#3a2e5a', '#4c3c78', '#c080ff'], graveyard: ['Graveyard', 'สุสาน', '#3e4a42', '#4e4a56', '#a8e0c8'], meadow: ['Blooming Meadow', 'ทุ่งดอกไม้', '#5a9a40', '#2e6a30', '#f06a8a'],
+  canyon: ['Red Canyon', 'หุบเขาแดง', '#b86a40', '#9a4e32', '#f0a060'], jungle: ['Deep Jungle', 'ป่าดงดิบ', '#2a5a2c', '#4a5a40', '#38d878'], icecave: ['Ice Cave', 'ถ้ำน้ำแข็ง', '#8ec0e0', '#5a88b8', '#d0f4ff'],
+  mine: ['Abandoned Mine', 'เหมืองร้าง', '#5a4a3a', '#44382e', '#e8a838'], mansion: ['Haunted Mansion', 'คฤหาสน์ผีสิง', '#6a3a2a', '#6a2036', '#d83a5a'], sunken: ['Sunken Temple', 'วิหารใต้น้ำ', '#3a6a78', '#3a6270', '#38d8c8'],
+  void: ['The Void', 'ห้วงว่างเปล่า', '#1c1432', '#2a2048', '#a060ff'], sky: ['Sky Isles', 'เกาะลอยฟ้า', '#e0eaf8', '#c0d0ec', '#ffe070'], clockwork: ['Clockwork Citadel', 'นครกลไก', '#6a5030', '#8a6a30', '#e8c040'],
+  mushroom: ['Mushroom Grove', 'ป่าเห็ด', '#4a3a5a', '#5a3a6a', '#40e0c0'], autumn: ['Autumn Woods', 'ป่าใบไม้ร่วง', '#8a5a2a', '#6a5a4c', '#e8701c'], sandruin: ['Sand Ruins', 'ซากทราย', '#c8a868', '#b08c50', '#40b8d0'], bog: ['Rotten Bog', 'บึงเน่า', '#3a3426', '#3a3022', '#90b830']
+};
+T.themeInfo = {}; for (const id in INFO) { const a = INFO[id]; T.themeInfo[id] = { name: { en: a[0], th: a[1] }, ground: a[2], wallc: a[3], accent: a[4], hazard: (DECO[id] && DECO[id].hazardName) || '' }; }
+T.themeInfo.ash.hazard = 'lava'; T.themeInfo.ruin.hazard = 'water'; T.themeInfo.keep.hazard = 'blood'; T.themeInfo.lair.hazard = 'lava'; T.themeInfo.arena.hazard = 'blood'; T.themeInfo.town.hazard = 'fountain pool';
+const old = {
+  ash: { solid: ['tree_ash', 'tree_dead', 'boulder', 'stalagmite'], med: ['rock_a', 'rock_b', 'rubble', 'log_fallen', 'bones_pile', 'campfire'], open: ['rock_c', 'rubble', 'ash_pile'], small: ['grass_ash', 'ash_pile', 'scorch_decal', 'cracks_decal'], wall: ['torch_wall'] },
+  ruin: { solid: ['pillar', 'tree_dead', 'boulder'], med: ['pillar_broken', 'pillar_short', 'statue_angel_broken', 'rubble', 'altar'], open: ['rubble', 'rock_a', 'stump'], small: ['grass_tuft_b', 'cracks_decal', 'rock_c', 'bones_pile'], wall: ['torch_wall'] },
+  keep: { solid: ['pillar', 'stalagmite'], med: ['brazier', 'chains_hanging', 'cage', 'sarcophagus', 'statue_knight', 'torch_stand', 'banner_red', 'weapon_rack', 'crate', 'barrel', 'spike_trap', 'pedestal'], open: ['crate', 'barrel', 'sack', 'rubble'], small: ['blood_decal_a', 'blood_decal_b', 'bones_pile', 'skull_pile', 'cracks_decal'], wall: ['torch_wall'] },
+  lair: { solid: ['pillar', 'obelisk'], med: ['altar', 'banner_gold', 'brazier', 'statue_angel_broken', 'pedestal', 'pillar_short'], open: ['rubble', 'sack_pile', 'gold_pile'], small: ['rubble', 'cracks_decal', 'bones_pile', 'gold_pile'], wall: ['torch_wall'] },
+  arena: { solid: ['pillar'], med: ['arena_weapons_rack', 'banner_red', 'arena_post', 'spike_trap', 'torch_stand', 'barrel_pair', 'hay_bale', 'weapon_rack'], open: ['barrel', 'hay_bale', 'sack', 'rock_b'], small: ['blood_decal_a', 'blood_decal_b', 'bones_pile', 'rock_a', 'cracks_decal'], wall: ['torch_wall'] }
+};
+for (const th in old) if (!DECO[th]) { const o = {}; for (const c in old[th]) o[c] = old[th][c].filter(k => OB[k]); o.hazardName = T.themeInfo[th].hazard; DECO[th] = o; }
+T.deco = DECO;
+T.decoKeys = function (theme) { const d = DECO[theme]; if (!d) return []; const r = []; for (const c of ['solid', 'med', 'open', 'small', 'wall']) for (const k of (d[c] || [])) if (r.indexOf(k) < 0) r.push(k); return r; };
+T.townKeys = function () { return { objects: T.decoKeys('town'), buildings: ['castle', 'house_a', 'house_b', 'house_c', 'house_d', 'house_e', 'house_f', 'inn', 'church', 'shop', 'smith', 'stash', 'guild', 'portalhall', 'merc', 'arena', 'quest', 'rewards', 'awaken', 'house', 'gatehouse', 'tower', 'hut'], ground: T.groundNames.slice() }; };
+/* sheets: 'objs' with a theme string -> that theme's deco; 'blds' -> town building set; 'ground' -> town ground tiles */
+const oldSheet = T.sheet;
+const BSIZE = { castle: [14, 8], house_a: [5, 5], house_b: [5, 5], house_c: [4, 4], house_d: [5, 6], house_e: [4, 5], house_f: [6, 5], inn: [7, 6], church: [6, 7], shop: [5, 5], smith: [6, 5], stash: [5, 5], guild: [7, 6], merc: [6, 5], arena: [8, 7], quest: [5, 5], rewards: [5, 5], awaken: [5, 6], house: [5, 5], portalhall: [6, 6], gatehouse: [4, 5], tower: [3, 5], hut: [3, 4] };
+T.buildingSizes = BSIZE;
+T.sheet = function (kind, theme, sc) {
+  try {
+    if (kind === 'objs' && typeof theme === 'string') return oldSheet('objs', T.decoKeys(theme), sc);
+    if (kind === 'blds') {
+      const S = sc || 2, ks = Array.isArray(theme) ? theme : Object.keys(BSIZE), W = 1500, pad = 10; let x = pad, y = pad, rowH = 0; const pos = [];
+      for (const k of ks) { const sz = BSIZE[k] || [5, 5], b = T.building(k, sz[0], sz[1]); if (!b) continue; const w = b.width * S + pad; if (x + w > W) { x = pad; y += rowH + pad; rowH = 0; } pos.push([k, b, x, y]); x += w; rowH = Math.max(rowH, b.height * S + 12); }
+      const c = cv(W, y + rowH + pad), g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.fillStyle = '#4c8c3a'; g.fillRect(0, 0, W, c.height);
+      for (const [k, b, px, py] of pos) { g.drawImage(b, px, py, b.width * S, b.height * S); g.font = '9px monospace'; g.fillStyle = '#fff'; g.fillText(k + ' ' + b.width / 16 + 'x' + b.height / 16, px, py + b.height * S + 9); } return c;
+    }
+    if (kind === 'ground') {
+      const S = sc || 3, c = cv(12 * 16 * S + 20, T.groundNames.length * (16 * S + 6) + 10), g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.fillStyle = '#222'; g.fillRect(0, 0, c.width, c.height); let y = 4;
+      for (const n of T.groundNames) { if (/_edge$/.test(n)) { const ms = [1, 2, 4, 8, 3, 6, 12, 9, 15, 5, 10, 7]; ms.forEach((m, i) => g.drawImage(T.ground(n, m), 8 + i * 16 * S, y, 16 * S, 16 * S)); } else for (let v = 0; v < 12; v++) g.drawImage(T.ground(n, v), 8 + v * 16 * S, y, 16 * S, 16 * S); y += 16 * S + 6; }
+      return c;
+    }
+    return oldSheet(kind, theme, sc);
+  } catch (e) { (T._errs = T._errs || {}).sheet = String(e && e.stack || e); return null; }
+};
+/* sample scene for a theme: tw x th tiles at 1x, floor + wall ring/blocks + hazard + door + scattered deco + player for scale */
+T.scene = function (theme, tw, th, seed) {
+  tw = tw || 40; th = th || 25; const c = cv(tw * 16, th * 16), g = c.getContext('2d'); g.imageSmoothingEnabled = false; seed = seed || 1;
+  const R = (x, y, k) => H(x, y, (seed * 13 + k) | 0);
+  const t = new Uint8Array(tw * th); // 1 wall 2 hazard
+  for (let y = 0; y < th; y++) for (let x = 0; x < tw; x++) { if (x < 2 || y < 2 || x >= tw - 2 || y >= th - 2) t[y * tw + x] = 1; }
+  for (let i = 0; i < 6; i++) { const bx = 4 + floor(R(i, 1, 1) * (tw - 12)), by = 4 + floor(R(i, 2, 1) * (th - 10)), bw = 2 + floor(R(i, 3, 1) * 4), bh = 2 + floor(R(i, 4, 1) * 3); if (i < 3) for (let y = by; y < by + bh && y < th - 3; y++) for (let x = bx; x < bx + bw && x < tw - 3; x++) t[y * tw + x] = 1; }
+  const hx = 24, hy = 12; for (let y = -2; y <= 2; y++) for (let x = -4; x <= 4; x++) if ((x * x) / 16 + (y * y) / 4 <= 1.1) t[(hy + y) * tw + hx + x] = 2;
+  const at = (x, y) => (x < 0 || y < 0 || x >= tw || y >= th) ? 1 : t[y * tw + x], fl = (x, y) => at(x, y) !== 1;
+  for (let y = 0; y < th; y++) for (let x = 0; x < tw; x++) { const v = at(x, y); if (v === 1) { const m = (fl(x, y - 1) ? 1 : 0) | (fl(x + 1, y) ? 2 : 0) | (fl(x, y + 1) ? 4 : 0) | (fl(x - 1, y) ? 8 : 0); g.drawImage(T.wall(theme, m, floor(R(x, y, 5) * 3)), x * 16, y * 16); } else if (v === 2) g.drawImage(T.hazard(theme, 0), x * 16, y * 16); else { g.drawImage(T.floor(theme, floor(R(x, y, 9) * 64)), x * 16, y * 16); } }
+  for (let y = 0; y < th; y++) for (let x = 0; x < tw; x++) if (at(x, y) === 0) { let m = 0; if (at(x, y - 1) === 1) m |= 1; if (at(x + 1, y) === 1) m |= 2; if (at(x, y + 1) === 1) m |= 4; if (at(x - 1, y) === 1) m |= 8; if (m) { try { const s = T.floorShade(theme, m); if (s) g.drawImage(s, x * 16, y * 16); } catch (e) { } } }
+  g.drawImage(T.door(theme, false), 10 * 16, 1 * 16);
+  const d = DECO[theme] || { solid: [], med: [], open: [], small: [], wall: [] }, pts = [];
+  const put = (list, n, k) => { if (!list || !list.length) return; for (let i = 0, tries = 0; i < n && tries < 400; tries++) { const x = 3 + floor(R(tries, i, k) * (tw - 6)), y = 3 + floor(R(tries, i, k + 1) * (th - 6)); if (at(x, y) !== 0 || pts.some(p => abs(p[0] - x) < 2 && abs(p[1] - y) < 2)) continue; if ((x - 20) ** 2 + (y - 14) ** 2 < 6) continue; pts.push([x, y]); const key = list[floor(R(x, y, k + 2) * list.length)]; pts[pts.length - 1].push(key); i++; } };
+  put(d.solid, 8, 20); put(d.med, 8, 30); put(d.open, 6, 40);
+  const small = []; for (let i = 0; i < 24; i++) { const x = 3 + floor(R(i, 7, 50) * (tw - 6)), y = 3 + floor(R(i, 8, 50) * (th - 6)); if (at(x, y) === 0 && d.small && d.small.length) small.push([x, y, d.small[floor(R(x, y, 51) * d.small.length)]]); }
+  const all = pts.concat(small).sort((a, b) => a[1] - b[1]);
+  for (const [x, y, k] of all) T.drawObj(g, k, x * 16 + 8, y * 16 + 13, 0);
+  try { SB.Sprites.draw(g, 'player_swordsman', 'idle', 0, 20 * 16 + 8, 14 * 16 + 14, false, false, { dir: 'r', noShadow: true }); } catch (e) { }
+  return c;
+};
 })();
 (function () {'use strict';
 const SB = window.SB = window.SB || {};

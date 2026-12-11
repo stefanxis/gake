@@ -63,7 +63,7 @@ tut_4: ['Walk over loot to pick it up. Rare items glow with a beam.', 'เดิ
   s_touch: ['Touch controls (on-screen stick & buttons)', 'ปุ่มสัมผัสบนจอ (จอยเสมือน)'], pad_hint: ['Gamepad: stick move/aim · A attack · B/RB dodge · X interact · Y/LB/LT/D-pad skills · Start menu', 'จอยเกมแพด: สติ๊กเดิน/เล็ง · A โจมตี · B/RB หลบ · X โต้ตอบ · Y/LB/LT/D-pad สกิล · Start เมนู'],
   trials: ['Sin Trials', 'ด่านทดสอบบาป'], trials_desc: ['Face the other five sins in a dungeon run (uses the difficulty above). Drop: high-rarity gear and sin materials.', 'เผชิญหน้าอีกห้าบาปในดันเจี้ยน (ใช้ระดับความยากด้านบน) ดรอป: ของระดับสูงและวัตถุดิบบาป'],
   credits: ['Credits', 'เครดิต'], gallery: ['Art gallery', 'แกลเลอรีอาร์ต'], g_sprites: ['Sprite sheets', 'สไปรต์ชีต'], g_icons: ['Icons', 'ไอคอน'], g_tiles: ['Tiles & objects', 'ทีลเซ็ตและวัตถุ'], g_fx: ['Effects', 'เอฟเฟกต์'],
-  credits_txt: ['Visual effects sheets baked with pixelfx (MIT) by Patch and Hugo Duprez, with sim code adapted from Sprite Fusion. All sprites and icons are generated procedurally in code. No audio.', 'แผ่นเอฟเฟกต์ภาพอบด้วย pixelfx (MIT) โดย Patch และ Hugo Duprez โค้ดจำลองดัดแปลงจาก Sprite Fusion สไปรต์และไอคอนทั้งหมดสร้างด้วยโค้ด ไม่มีเสียง'],
+  credits_txt: ['Visual effects sheets baked with pixelfx (MIT) by Patch and Hugo Duprez, with sim code adapted from Sprite Fusion. All sprites, icons, sound effects and music are generated procedurally in code.', 'แผ่นเอฟเฟกต์ภาพอบด้วย pixelfx (MIT) โดย Patch และ Hugo Duprez โค้ดจำลองดัดแปลงจาก Sprite Fusion สไปรต์ ไอคอน เสียงเอฟเฟกต์ และเพลงทั้งหมดสร้างด้วยโค้ด'],
 };
 for (const k in A) S[k] = A[k];
 })();

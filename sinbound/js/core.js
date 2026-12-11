@@ -56,7 +56,7 @@ SB.ls = {
 /* ---------- settings ---------- */
 SB.DEFAULT_KEYS = {
   up: 'KeyW', down: 'KeyS', left: 'KeyA', right: 'KeyD', attack: 'Space', dodge: 'ShiftLeft', interact: 'KeyE',
-  inv: 'KeyI', char: 'KeyC', skills: 'KeyK', quest: 'KeyQ', codex: 'KeyX', ach: 'KeyJ', menu: 'Escape',
+  inv: 'KeyI', char: 'KeyC', skills: 'KeyK', quest: 'KeyQ', codex: 'KeyX', ach: 'KeyJ', menu: 'Escape', map: 'KeyM',
   town: 'KeyT', lock: 'Tab', merc: 'KeyB', h0: 'Digit1', h1: 'Digit2', h2: 'Digit3', h3: 'Digit4', h4: 'Digit5',
   h5: 'Digit6', h6: 'Digit7', h7: 'Digit8', h8: 'Digit9', h9: 'Digit0'
 };

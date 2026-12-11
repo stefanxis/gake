@@ -131,12 +131,20 @@ cvEl.addEventListener('mousedown', e => {
 
 /* ================================================================= helpers: tiles, LOS, paths */
 function freeAt(x, y, r) { r = r == null ? 4 : r; const m = G.map; const f = (a, b) => { const t = SB.tileAt(m, a, b); return t !== 1 && t !== 3 && t !== 2; }; return f(x - r, y - r) && f(x + r, y - r) && f(x - r, y + r) && f(x + r, y + r); }
-function portalList() { const out = []; for (const pt of G.map.portals || []) if (!pt.hidden) out.push(pt); for (const g of G.map.gates || []) if (!g.hidden) out.push(g); return out; }
-function nearPortal(x, y, rad) { for (const pt of portalList()) if (Math.hypot(pt.x - x, pt.y - y) < rad) return true; return false; }
+function portalList() { // walk-in gates the auto-battle must never touch (edge / instance gates); `rad` = keep-out radius
+  const out = [], m = G.map, p = G.p;
+  for (const pt of (m.portals || []).concat(m.gates || [])) {
+    if (pt.hidden) continue; const rad = (pt.kind === 'edge' || pt.kind === 'inst') ? (pt.r || 15) + 9 : 15;
+    if (p && Math.hypot(pt.x - p.x, pt.y - p.y) < rad - 2 && !pt._escapeOk) { out.push({ x: pt.x, y: pt.y, rad, inside: true }); continue; }
+    out.push({ x: pt.x, y: pt.y, rad });
+  }
+  return out;
+}
+function nearPortal(x, y, rad) { for (const pt of portalList()) if (Math.hypot(pt.x - x, pt.y - y) < Math.max(rad || 0, pt.rad)) return true; return false; }
 function segClear(x1, y1, x2, y2, r) {
   const d = Math.hypot(x2 - x1, y2 - y1), n = Math.max(1, Math.ceil(d / 3)); r = r || 3.8;
   const pl = portalList();
-  for (let i = 1; i <= n; i++) { const x = x1 + (x2 - x1) * i / n, y = y1 + (y2 - y1) * i / n; if (!freeAt(x, y, r)) return false; for (const pt of pl) if (Math.hypot(pt.x - x, pt.y - y) < 16) return false; }
+  for (let i = 1; i <= n; i++) { const x = x1 + (x2 - x1) * i / n, y = y1 + (y2 - y1) * i / n; if (!freeAt(x, y, r)) return false; for (const pt of pl) if (!pt.inside && Math.hypot(pt.x - x, pt.y - y) < pt.rad) return false; }
   return true;
 }
 function losShot(x1, y1, x2, y2) { // projectile line of sight: only walls matter
@@ -148,7 +156,7 @@ function findPath(sx, sy, gx, gy, allowDoor) {
   const m = G.map, w = m.w, h = m.h, n = w * h;
   if (pfCache.n !== n) pfCache = { n, g: new Float32Array(n), par: new Int32Array(n), st: new Uint32Array(n), stamp: 0 };
   const pf = pfCache; pf.stamp++; const stamp = pf.stamp, g = pf.g, par = pf.par, st = pf.st;
-  const blockedPortal = new Set(); for (const pt of portalList()) { const cx = Math.floor(pt.x / TS), cy = Math.floor(pt.y / TS); for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const tx = cx + dx, ty = cy + dy; if (Math.hypot((tx + 0.5) * TS - pt.x, (ty + 0.5) * TS - pt.y) < 20) blockedPortal.add(ty * w + tx); } }
+  const blockedPortal = new Set(); for (const pt of portalList()) { const cx = Math.floor(pt.x / TS), cy = Math.floor(pt.y / TS); for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) { const tx = cx + dx, ty = cy + dy; if (!pt.inside && Math.hypot((tx + 0.5) * TS - pt.x, (ty + 0.5) * TS - pt.y) < pt.rad + 4) blockedPortal.add(ty * w + tx); } }
   const ok = (i) => { const t = m.t[i]; if (t === 1 || t === 3 || t === 2) return false; if (t === 4 && !allowDoor) return false; return !blockedPortal.has(i); };
   const tx0 = U.clamp(Math.floor(sx / TS), 0, w - 1), ty0 = U.clamp(Math.floor(sy / TS), 0, h - 1);
   let gtx = U.clamp(Math.floor(gx / TS), 0, w - 1), gty = U.clamp(Math.floor(gy / TS), 0, h - 1);
@@ -266,6 +274,10 @@ function retreatDir(threats, len) {
     if (sc > bs) { bs = sc; best = d; }
   }
   return best;
+}
+function portalEscape() { // inside a gate's trigger zone: walk straight out
+  const p = G.p; for (const pt of portalList()) if (pt.inside) { const d = Math.hypot(p.x - pt.x, p.y - pt.y) || 1; const v = { x: (p.x - pt.x) / d, y: (p.y - pt.y) / d }; if (freeAt(p.x + v.x * 8, p.y + v.y * 8, 3.5)) return v; for (const dd of DIRS) { if (freeAt(p.x + dd.x * 8, p.y + dd.y * 8, 3.5) && (dd.x * v.x + dd.y * v.y) > 0.1) return dd; } }
+  return null;
 }
 function hazardEscape() { // standing on a hazard tile: nearest free tile centre
   const p = G.p, m = G.map; if (SB.tileAt(m, p.x, p.y) !== 2) return null;
@@ -415,7 +427,7 @@ function think(dt) {
     teles = activeTeles(0.75); pthr = projThreat(0.5);
     for (const tl of teles) if (zoneHit(tl, p.x, p.y, p.r + 0.5)) { const w = teleWeight(tl); if (w >= 1 || tl.t < 0.3) { if (!inZone || tl.t < minT) { inZone = tl; minT = tl.t; } } }
   }
-  const hz = hazardEscape();
+  const hz = hazardEscape() || portalEscape();
   // ---- target
   let tgt = null, locked = false;
   if (lockValid()) { tgt = lock; locked = true; } else if (lock) { const was = lock, wasDead = lock.dead; Auto.unlock(true); if (wasDead && a.lockNext) { const nx = chooseTarget(candidates()); if (nx) Auto.lock(nx, true); if (lockValid()) { tgt = lock; locked = true; } } }
@@ -452,7 +464,7 @@ function think(dt) {
       let kite = false;
       if (thr.length && I.mode !== 'dodge') { const rd = retreatDir(thr, 30); if (rd) { I.mx = rd.x; I.my = rd.y; I.mode = 'kite'; kite = true; brain.kiteT = G.time; } }
       if (!kite && I.mode !== 'dodge') {
-        if (d > hi || !los) { const v = navTo(tgt.x, tgt.y, hold); if (v) { I.mx = v.x; I.my = v.y; I.mode = 'chase'; } else if (navS.fail && !los) { brain.tgtBL.set(tgt, G.time + 5); if (locked && lockValid()) Auto.unlock(true); autoTgt = null; } else I.mode = 'fight'; }
+        if (d > hi || !los) { const v = navTo(tgt.x, tgt.y, los ? hold : 6); if (v) { I.mx = v.x; I.my = v.y; I.mode = 'chase'; } else if (navS.fail && !los) { brain.tgtBL.set(tgt, G.time + 5); if (locked && lockValid()) Auto.unlock(true); autoTgt = null; } else I.mode = 'fight'; }
         else I.mode = 'fight';
       }
       if (d <= hi && los && !(kite && thr.some(e => dist(e, p) < 30))) I.attack = true;

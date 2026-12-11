@@ -25,8 +25,8 @@ function loadCfg() {
 loadCfg();
 const save = () => { try { SB.saveSettings && SB.saveSettings(); } catch (e) { } };
 Object.assign(SB.STR = SB.STR || {}, {
-  au_title: ['Audio', 'เสียง'], au_master: ['Master volume', 'เสียงรวม'], au_sfx: ['Sound effects', 'เสียงเอฟเฟกต์'], au_music: ['Music', 'เสียงดนตรี'],
-  au_mute: ['Mute', 'ปิดเสียง'], au_test: ['Test sound', 'ทดสอบเสียง'], au_off: ['Audio muted', 'ปิดเสียงอยู่']
+  snd_title: ['Audio', 'เสียง'], snd_master: ['Master volume', 'เสียงรวม'], snd_sfx: ['Sound effects', 'เสียงเอฟเฟกต์'], snd_music: ['Music', 'เสียงดนตรี'],
+  snd_mute: ['Mute', 'ปิดเสียง'], snd_test: ['Test sound', 'ทดสอบเสียง'], snd_off: ['Audio muted', 'ปิดเสียงอยู่']
 });
 
 /* ====================================================================== per-context resources */
@@ -354,7 +354,7 @@ const SPECIAL = [[/meteor|comet|starfall|asteroid/, 'sk_meteor'], [/frost.?nova|
   [/arrow.?rain|rain.?of|volley|barrage|hail.?of|arrow.?storm/, 'sk_arrow_rain'], [/war.?cry|battle.?cry|roar|howl|rally|shout|rallying/, 'sk_warcry']];
 const KIND_MAP = { arc: 'cast_arc', slash: 'cast_arc', spin: 'cast_arc', cleave: 'cast_arc', melee: 'cast_arc', nova: 'cast_nova', burst: 'cast_nova', ring: 'cast_nova', proj: 'cast_proj', bolt: 'cast_proj', shot: 'cast_proj', missile: 'cast_proj',
   dash: 'cast_dash', leap: 'cast_dash', charge: 'cast_dash', ground: 'cast_ground', field: 'cast_ground', wall: 'cast_ground', trap: 'cast_ground', zone: 'cast_ground', rain: 'cast_ground', chain: 'cast_chain', beam: 'cast_chain', laser: 'cast_chain',
-  buff: 'cast_buff', aura: 'cast_buff', stance: 'cast_buff', heal: 'cast_heal', summon: 'cast_summon', teleport: 'cast_teleport', blink: 'cast_teleport' };
+  buff: 'cast_buff', aura: 'cast_buff', stance: 'cast_buff', guard: 'cast_buff', barrier: 'cast_buff', thorns: 'cast_buff', banner: 'cast_buff', avatar: 'cast_buff', mark: 'cast_buff', counter: 'cast_arc', xslash: 'cast_arc', flurry: 'cast_arc', bladedance: 'cast_arc', cone: 'cast_arc', thrust: 'cast_dash', lunge: 'cast_dash', wave: 'cast_nova', rings: 'cast_nova', detonate: 'cast_nova', ball: 'cast_proj', boomerang: 'cast_proj', snipe: 'cast_proj', sunpiercer: 'cast_proj', siphon: 'cast_proj', orbit: 'cast_proj', storm: 'cast_ground', swarm: 'cast_ground', spikes: 'cast_ground', gravity: 'cast_ground', prison: 'cast_ground', stampede: 'cast_ground', abszero: 'cast_nova', taunt: 'cast_nova', heal: 'cast_heal', summon: 'cast_summon', teleport: 'cast_teleport', blink: 'cast_teleport' };
 function skillSound(id, def) {
   def = def || (D.SKILLS && D.SKILLS[id]) || {};
   const nm = (String(id) + ' ' + (def.name && (def.name.en || def.name) || '')).toLowerCase(), kind = String(def.kind || '').toLowerCase();
@@ -786,29 +786,29 @@ const UI_SEL = 'button,.b,.slot,.opt,.hs,.cslot,[data-a],[data-m],select,.sic,.h
 document.addEventListener('mouseover', safe(e => { const el = e.target.closest && e.target.closest(UI_SEL); if (el && el !== lastHover && !el.disabled) { lastHover = el; P('ui_hover'); } else if (!el) lastHover = null; }), true);
 const skillScore = () => { const c = SB.G && SB.G.c; if (!c) return 0; let s = 0; for (const k in (c.skillLv || {})) s += c.skillLv[k] || 0; for (const k in (c.passives || {})) s += c.passives[k] || 0; if (c.tree) for (const k in c.tree) s += +c.tree[k] || 0; return s; };
 document.addEventListener('click', safe(e => {
-  const el = e.target.closest && e.target.closest(UI_SEL); if (!el || el.disabled) return; if (el.id === 'au_test' || el.closest && el.closest('.au-box')) return;
+  const el = e.target.closest && e.target.closest(UI_SEL); if (!el || el.disabled) return; if (el.id === 'snd_test' || el.closest && el.closest('.snd-box')) return;
   P('ui_click'); const before = skillScore(); setTimeout(() => { try { if (skillScore() > before) P('skill_learn'); } catch (er) { } }, 0);
 }), true);
 document.addEventListener('contextmenu', safe(e => { const el = e.target.closest && e.target.closest(UI_SEL); if (!el) return; const before = skillScore(); setTimeout(() => { try { if (skillScore() > before) P('skill_learn'); } catch (er) { } }, 0); }), true);
 
 /* ---------- settings panel injection (pause menu -> settings tab) + title mute button ---------- */
-const CSS = '.au-box{margin-top:.8em;padding:.5em .7em;border:1px solid #3a2d20;background:#0f0b08}.au-box h4{margin:.1em 0 .4em}.au-row{display:flex;align-items:center;gap:.6em;margin:.3em 0}.au-row span.l{width:9em;flex:none}.au-row input[type=range]{flex:1;min-width:6em}.au-row .v{width:2.6em;text-align:right;color:#cdb98e}.au-row label{white-space:nowrap}#au_tbtn{position:fixed;right:.6em;top:.5em;z-index:60;width:2.4em;height:2.4em;padding:0;font-size:1em;display:none}';
+const CSS = '.snd-box{margin-top:.8em;padding:.5em .7em;border:1px solid #3a2d20;background:#0f0b08}.snd-box h4{margin:.1em 0 .4em}.snd-row{display:flex;align-items:center;gap:.6em;margin:.3em 0}.snd-row span.l{width:9em;flex:none}.snd-row input[type=range]{flex:1;min-width:6em}.snd-row .v{width:2.6em;text-align:right;color:#cdb98e}.snd-row label{white-space:nowrap}#snd_tbtn{position:fixed;right:.6em;top:.5em;z-index:60;width:2.4em;height:2.4em;padding:0;font-size:1em;display:none}';
 (function () { const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st); })();
 function injectPanel() {
-  const UI = SB.UI; if (!UI || UI.modal !== 'menu' || (UI.tab && UI.tab.menu) !== 'settings') return; const body = document.querySelector('#win .body'); if (!body || body.querySelector('.au-box')) return;
-  const box = document.createElement('div'); box.className = 'au-box'; const T_ = k => SB.t(k);
-  const row = (key, lab, mk) => `<div class="au-row"><span class="l">${T_(lab)}</span><input type="range" min="0" max="100" step="1" data-au="${key}" value="${Math.round(S0[key] * 100)}"><span class="v">${Math.round(S0[key] * 100)}</span><label><input type="checkbox" data-aum="${mk}" ${S0[mk] ? 'checked' : ''}> ${T_('au_mute')}</label></div>`;
-  box.innerHTML = `<h4>${T_('au_title')}</h4>${row('aMaster', 'au_master', 'aMuteM')}${row('aSfx', 'au_sfx', 'aMuteS')}${row('aMusic', 'au_music', 'aMuteMu')}<div class="au-row"><button class="b sm" id="au_test" type="button">${T_('au_test')}</button></div>`;
+  const UI = SB.UI; if (!UI || UI.modal !== 'menu' || (UI.tab && UI.tab.menu) !== 'settings') return; const body = document.querySelector('#win .body'); if (!body || body.querySelector('.snd-box')) return;
+  const box = document.createElement('div'); box.className = 'snd-box'; const T_ = k => SB.t(k);
+  const row = (key, lab, mk) => `<div class="snd-row"><span class="l">${T_(lab)}</span><input type="range" min="0" max="100" step="1" data-snd="${key}" value="${Math.round(S0[key] * 100)}"><span class="v">${Math.round(S0[key] * 100)}</span><label><input type="checkbox" data-sndm="${mk}" ${S0[mk] ? 'checked' : ''}> ${T_('snd_mute')}</label></div>`;
+  box.innerHTML = `<h4>${T_('snd_title')}</h4>${row('aMaster', 'snd_master', 'aMuteM')}${row('aSfx', 'snd_sfx', 'aMuteS')}${row('aMusic', 'snd_music', 'aMuteMu')}<div class="snd-row"><button class="b sm" id="snd_test" type="button">${T_('snd_test')}</button></div>`;
   body.appendChild(box);
   box.querySelectorAll('input[type=range]').forEach(r => {
-    r.addEventListener('input', () => { const v = clamp(+r.value / 100, 0, 1); S0[r.dataset.au] = v; r.nextElementSibling.textContent = Math.round(v * 100); save(); applyVol(); });
-    r.addEventListener('change', () => { if (r.dataset.au === 'aSfx') { unlock(); A.play('hit_phys', { cd: 0 }); } });
+    r.addEventListener('input', () => { const v = clamp(+r.value / 100, 0, 1); S0[r.dataset.snd] = v; r.nextElementSibling.textContent = Math.round(v * 100); save(); applyVol(); });
+    r.addEventListener('change', () => { if (r.dataset.snd === 'aSfx') { unlock(); A.play('hit_phys', { cd: 0 }); } });
   });
-  box.querySelectorAll('input[type=checkbox]').forEach(c => c.addEventListener('change', () => { S0[c.dataset.aum] = c.checked; save(); applyVol(); }));
-  box.querySelector('#au_test').addEventListener('click', () => { unlock(); A.test(); });
+  box.querySelectorAll('input[type=checkbox]').forEach(c => c.addEventListener('change', () => { S0[c.dataset.sndm] = c.checked; save(); applyVol(); }));
+  box.querySelector('#snd_test').addEventListener('click', () => { unlock(); A.test(); });
 }
 (function titleBtn() {
-  const b = document.createElement('button'); b.id = 'au_tbtn'; b.className = 'b'; b.type = 'button'; document.body.appendChild(b);
+  const b = document.createElement('button'); b.id = 'snd_tbtn'; b.className = 'b'; b.type = 'button'; document.body.appendChild(b);
   const upd = () => { b.textContent = S0.aMuteM ? '🔇' : '🔊'; };
   b.addEventListener('click', () => { unlock(); A.mute('master'); upd(); }); upd();
   setInterval(() => { const t = document.getElementById('title'); const show = t && t.style.display !== 'none' && getComputedStyle(t).display !== 'none'; b.style.display = show ? 'block' : 'none'; upd(); }, 500);
