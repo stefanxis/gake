@@ -486,6 +486,11 @@ Game.levelAt = function (zid, x, y) { // level of a normal monster at a world po
   return Math.round(Z.lv[0] + (Z.lv[1] - Z.lv[0]) * levelT(zid, x, y));
 };
 Game.levelRingT = function (zid) { return levelT.bind(null, zid); };
+Game.levelGeom = function (zid) { // {cx, cy, R} in TILES: centre of the radial level spread and the radius at which the band maximum is reached (exact for the loaded map, estimated otherwise)
+  const Z = D.ZONES[zid]; if (!Z) return null;
+  if (G.map && G.map.id === zid && G.map.t && Z.kind === 'field') { const i = lvInfo(G.map); return { cx: i.cx, cy: i.cy, R: i.R }; }
+  return { cx: (Z.w || 100) / 2, cy: (Z.h || 76) / 2, R: RADIAL_K * Math.hypot(Z.w || 100, Z.h || 76) };
+};
 const jit = idx => { let h = (idx * 2654435761) >>> 0; h ^= h >>> 15; return ((h % 2001) / 1000) - 1; }; // deterministic -1..1 per spawn slot
 function spawnAt(Z, s, idx, diff) {
   const zid = G.map.id, lo = Z.lv[0], hi = Z.lv[1], MAXL = D.MAX_LV;

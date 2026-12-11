@@ -149,7 +149,7 @@ function salvage(idx) {
 
 panels.char = function () {
   const c = C0(), p = G.p, st = p.st; const A = c.attr;
-  const row = (k, lab) => `<div class="arow"><span>${lab || k.toUpperCase()}</span><b>${Math.round((A[k] + ((st[k] || 0) - A[k])) * 10) / 10}</b>${c.ap > 0 ? btn('ap', '+', `data-k="${k}"`, 'sm') : ''}</div>`;
+  const row = (k, lab) => `<div class="arow"><span>${lab || k.toUpperCase()}</span><b>${Math.round((A[k] + ((st[k] || 0) - A[k])) * 10) / 10}</b>${c.ap > 0 ? btn('ap', '+', `data-k="${k}"`, 'sm') : ''}${c.ap >= 10 ? btn('ap', '+10', `data-k="${k}" data-n="10"`, 'sm') : ''}${c.ap >= 50 ? btn('ap', '+50', `data-k="${k}" data-n="50"`, 'sm') : ''}</div>`;
   const stats = [['maxHp', Math.round(p.hp) + '/' + p.maxHp], ['maxMp', Math.round(p.mp) + '/' + st.maxMp], ['atk', Math.round(st.P)], ['matk', Math.round(st.M)], ['def', Math.round(st.def)], ['mdef', Math.round(st.mdef)], ['crit', st.crit.toFixed(1)], ['critDmg', Math.round(st.critDmg)], ['aspd', st.aspd.toFixed(2)], ['cdr', st.cdr.toFixed(1)], ['move', Math.round(st.move * 100)], ['dodge', st.dodge.toFixed(1)], ['leech', st.leech], ['allDmg', Math.round(st.allDmg)], ['dmgFire', st.dmgFire], ['dmgIce', st.dmgIce], ['dmgLightning', st.dmgLightning], ['dmgDark', st.dmgDark], ['dmgLight', st.dmgLight], ['resFire', st.resFire], ['resIce', st.resIce], ['resLightning', st.resLightning], ['resDark', st.resDark], ['resLight', st.resLight], ['drop', Math.round(st.drop)], ['gold', Math.round(st.gold)]];
   let para = '';
   if (c.lv >= D.MAX_LV || (c.para && (c.para.lv > 0 || c.para.pts.free))) para = `<h4>${T('paragon')} ${c.para.lv}/50 · ${T('free_pts')}: ${c.para.pts.free || 0}</h4><div class="btns">${Object.keys(D.PARA).map(k => btn('para', N(D.PARA[k].name) + ' ' + (c.para.pts[k] || 0), `data-k="${k}"`, 'sm')).join('')}</div>`;
@@ -166,7 +166,7 @@ panels.char = function () {
     <div><h4>${T('derived')}</h4><div class="stgrid">${stats.map(([k, v]) => `<div><span>${stLabel(k)}</span><b>${v}</b></div>`).join('')}</div></div></div>`
   };
 };
-acts.ap = d => { const c = C0(); if (c.ap <= 0) return; c.ap--; c.attr[d.k] = Math.round((c.attr[d.k] + 1) * 10) / 10; SB.Game.recalc(); UI.render(); };
+acts.ap = d => { const c = C0(); if (c.ap <= 0) return; const n = Math.max(1, Math.min(c.ap, parseInt(d.n) || 1)); c.ap -= n; c.attr[d.k] = Math.round((c.attr[d.k] + n) * 10) / 10; SB.Game.recalc(); UI.render(); };
 acts.para = d => { const c = C0(); if ((c.para.pts.free || 0) <= 0 || (c.para.pts[d.k] || 0) >= 50) return; c.para.pts.free--; c.para.pts[d.k] = (c.para.pts[d.k] || 0) + 1; SB.Game.recalc(); UI.render(); };
 acts.respec = () => { const c = C0(), cost = c.lv * 40; if (c.gold < cost) { UI.toast(T('no_gold'), '#f88'); return; } c.gold -= cost; const B = D.CLASSES[c.cls]; c.attr = Object.assign({}, B.base); for (const k in B.grow) c.attr[k] += B.grow[k] * (c.lv - 1); c.ap = 4 * (c.lv - 1); SB.Game.recalc(); UI.render(); };
 acts.psave = d => { const c = C0(); const eq = {}; for (const k in c.equip) eq[k] = c.equip[k].uid; c.presets[+d.i] = { hb: U.clone(c.hotbar), eq }; UI.toast(T('saved'), '#7f7'); UI.render(); };

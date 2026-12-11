@@ -187,7 +187,7 @@ D.DIFFS = [
 /* boss tuning knobs (measured with the auto-battle duel harness; tier-1 gear bots at the recommended level used to kill bosses in ~40-60s) */
 /* enemy / boss scaling by level: the original linear formulas (kept verbatim up to Lv30) times a calibration curve beyond Lv30.
    D.LVCORR rows: [level, hp, atk, def] multipliers on the linear formula (geometric interpolation; 1 up to Lv30). Calibrated with the duel harness (see report). */
-D.LVCORR = [[30, 1, 1, 1], [60, 1, 1, 1], [100, 1, 1, 1], [150, 1, 1, 1], [200, 1, 1, 1], [250, 1, 1, 1]];
+D.LVCORR = [[30, 1, 1, 1], [60, 1.1, 1.1, 1], [100, 1.15, 1.15, 1], [150, 1.3, 1.3, 1], [200, 1.4, 1.4, 1], [250, 1.5, 1.5, 1]];
 D.BCORR = [[30, 1, 1, 1], [60, 1.27, 1.27, 1], [100, 1.3, 1.3, 1], [150, 1.45, 1.45, 1], [200, 1.6, 1.6, 1], [250, 1.65, 1.65, 1]]; /* same shape, for bosses */
 D.lvCorr = (lv, k, T) => { T = T || D.LVCORR; if (lv <= T[0][0]) return 1; for (let i = 1; i < T.length; i++) if (lv <= T[i][0]) { const a = T[i - 1], b = T[i], t = (lv - a[0]) / (b[0] - a[0]); return a[k] * Math.pow(b[k] / a[k], t); } return T[T.length - 1][k]; };
 D.enemyMul = lv => ({ hp: (1 + 0.45 * (lv - 1)) * D.lvCorr(lv, 1), atk: (1 + 0.35 * (lv - 1)) * D.lvCorr(lv, 2), def: (1 + 0.22 * (lv - 1)) * D.lvCorr(lv, 3) });

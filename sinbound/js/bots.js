@@ -1,3 +1,7 @@
+/* PUBLIC API (SB.Bots): roster[], get(id), online(), isOnline(rec), makeFighter(rec,{team,x,y,lv,lvMap,hpMul,dmgMul,onDeath,ai,aggro,push}) -> live entity (kind 'bot', pb:true) pushed to G.ents,
+   spawn(rec,x,y,opts), clearLive(), liveEnts(), setGuild(id,guildId,tag), addXp(id,n), addGold(id,n), setLevel(id,lv), on/off(evt,fn) with evts kill|death|levelup|bossdown|pvp|guild|chat|spawn,
+   power(rec), label(rec), markHtml() (the BOT badge), top(key,n), duel(a,b) (simulated Elo duel), feed[] + feedText(f), openRoster(), simulate(ms), catchUp(), say(ent,topic|text), BOT.
+   A run can opt out of the default bot presence with G.run.noBots = true. */
 /* SINBOUND bots: simulated adventurers that behave like players. LOCAL SIMULATION ONLY (no server, no real people).
    Everything visible about a bot is marked BOT (nameplate, rosters). Public API: SB.Bots (see bottom of part A).
    Kill rule: a monster that only bots damaged gives YOU nothing; if you damaged it within 8s (30s for bosses) you are paid as usual. */
@@ -326,7 +330,7 @@ function moveAway(e, fx, fy, dt, mul) {
 let lastSay = -99;
 function lineOf(topic) { const L = SB.BOTLINES && SB.BOTLINES[topic]; if (!L) return null; const l = rpick(L); return l[SB.settings && SB.settings.lang === 'th' ? 1 : 0] || l[0]; }
 Bots.say = function (e, topicOrText, force) {
-  if (!e || e.dead) return; if (!force && (G.time - lastSay < 3.2 || (e.bubble && e.bubble.until > G.time))) return;
+  if (!e || e.dead) return; if (!force && (G.time - lastSay < Math.max(3.2, 1.6 * pres.slots.length) || (e.bubble && e.bubble.until > G.time))) return;
   const txt = (SB.BOTLINES && SB.BOTLINES[topicOrText]) ? lineOf(topicOrText) : String(topicOrText); if (!txt) return;
   lastSay = G.time; e.bubble = { txt, until: G.time + 3.6 };
   if (e.team === 0 && G.p && hyp(G.p.x - e.x, G.p.y - e.y) < 260 && SB.UI && SB.UI.log) SB.UI.log((e.rec.guildTag ? '[' + e.rec.guildTag + '] ' : '') + e.rec.name + ' (BOT): ' + txt, '#9fc4ff');
