@@ -161,7 +161,7 @@ function mkBoss(bid, lv, x, y, diff) {
   try { e = Game.makeBoss(bid, di, x, y); } finally { b.lv[di] = old; }
   return e;
 }
-const THEME_OF_ELE = { fire: 'volcano', ice: 'icecave', lightning: 'clockwork', dark: 'void', poison: 'swamp', light: 'lair', phys: 'keep' };
+const THEME_OF_ELE = { fire: 'volcano', ice: 'icecave', lightning: 'clockwork', dark: 'void', poison: 'sunken', light: 'lair', phys: 'keep' };
 const THEMES_OK = () => (SB.Tiles && SB.Tiles.themes) || [];
 const theme = t => (THEMES_OK().includes(t) ? t : 'keep');
 function foe(run, lv, x, y, o) {
@@ -444,7 +444,7 @@ function tick() {
 let hudEl = null, hudLast = '';
 function hudHide() { if (hudEl && hudEl.style.display !== 'none') hudEl.style.display = 'none'; hudLast = ''; }
 function hudUpdate(run) {
-  if (!hudEl) { const host = document.getElementById('hud'); if (!host) return; hudEl = document.createElement('div'); hudEl.id = 'dghud'; hudEl.className = 'p pf'; hudEl.style.cssText = 'right:.5em;top:13.6em;min-width:12em;max-width:17em;padding:.3em .6em;font-size:.85em;pointer-events:none;line-height:1.35'; host.appendChild(hudEl); }
+  if (!hudEl) { const host = document.getElementById('hud'); if (!host) return; hudEl = document.createElement('div'); hudEl.id = 'dghud'; hudEl.className = 'p pf'; hudEl.style.cssText = 'right:.5em;top:16.6em;min-width:12em;max-width:17em;padding:.3em .6em;font-size:.85em;pointer-events:none;line-height:1.35'; host.appendChild(hudEl); }
   const h = baseOf(run), lines = (h.hud ? h.hud(run) : []).filter(Boolean), mt = Dg.modes[run.mode];
   const tm = Math.floor(run.t), ts = Math.floor(tm / 60) + ':' + U.pad(tm % 60);
   let html = `<div style="color:${mt.col}"><b>${E(T('dg_' + run.mode + '_name'))}</b> <span class="dim">${E(N(D.DIFFS[run.diff]))}</span></div>`;

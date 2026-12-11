@@ -309,7 +309,7 @@ GM.spawnBoss = function (bid, di, x, y) {
 GM.respawnField = function () {
   const m = G.map, Z = D.ZONES[m.id]; if (!Z || !Z.mons || !m.spawns || !m.spawns.length) { bad(T('gm_no_field')); return; }
   G.ents = G.ents.filter(e => !(e.kind === 'enemy' && e.spawnIdx != null)); G.respawn.length = 0; let n = 0;
-  m.spawns.forEach((s, i) => { const id = R.pick(Z.mons), lv = Math.max(1, Math.round(Z.lv[0] + (Z.lv[1] - Z.lv[0]) * (s.f || 0.5))); try { G.ents.push(SB.Game.makeEnemy(id, lv, s.x, s.y, { diff: 0, spawnIdx: i })); n++; } catch (e) { console.error(e); } });
+  m.spawns.forEach((s, i) => { const id = R.pick(Z.mons), lv = Math.max(1, SB.Game.levelAt ? SB.Game.levelAt(G.map.id, s.x, s.y) : Math.round(Z.lv[0] + (Z.lv[1] - Z.lv[0]) * (s.f || 0.5))); try { G.ents.push(SB.Game.makeEnemy(id, lv, s.x, s.y, { diff: 0, spawnIdx: i })); n++; } catch (e) { console.error(e); } });
   mark(); ok(T('gm_respawned', { n }));
 };
 

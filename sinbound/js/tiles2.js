@@ -1378,9 +1378,10 @@ T.scene = function (theme, tw, th, seed) {
   for (let i = 0; i < 6; i++) { const bx = 4 + floor(R(i, 1, 1) * (tw - 12)), by = 4 + floor(R(i, 2, 1) * (th - 10)), bw = 2 + floor(R(i, 3, 1) * 4), bh = 2 + floor(R(i, 4, 1) * 3); if (i < 3) for (let y = by; y < by + bh && y < th - 3; y++) for (let x = bx; x < bx + bw && x < tw - 3; x++) t[y * tw + x] = 1; }
   const hx = 24, hy = 12; for (let y = -2; y <= 2; y++) for (let x = -4; x <= 4; x++) if ((x * x) / 16 + (y * y) / 4 <= 1.1) t[(hy + y) * tw + hx + x] = 2;
   const at = (x, y) => (x < 0 || y < 0 || x >= tw || y >= th) ? 1 : t[y * tw + x], fl = (x, y) => at(x, y) !== 1;
-  for (let y = 0; y < th; y++) for (let x = 0; x < tw; x++) { const v = at(x, y); if (v === 1) { const m = (fl(x, y - 1) ? 1 : 0) | (fl(x + 1, y) ? 2 : 0) | (fl(x, y + 1) ? 4 : 0) | (fl(x - 1, y) ? 8 : 0); g.drawImage(T.wall(theme, m, floor(R(x, y, 5) * 3)), x * 16, y * 16); } else if (v === 2) g.drawImage(T.hazard(theme, 0), x * 16, y * 16); else { g.drawImage(T.floor(theme, floor(R(x, y, 9) * 64)), x * 16, y * 16); } }
+  for (let y = 0; y < th; y++) for (let x = 0; x < tw; x++) { const v = at(x, y); if (v === 1) { const m = (fl(x, y - 1) ? 1 : 0) | (fl(x + 1, y) ? 2 : 0) | (fl(x, y + 1) ? 4 : 0) | (fl(x - 1, y) ? 8 : 0); g.drawImage(T.wall(theme, m, floor(R(x, y, 5) * 3)), x * 16, y * 16); } else if (v === 2) { g.drawImage(T.hazard(theme, 0), x * 16, y * 16); if (T.bank25) { const bk = T.bank25(theme, (at(x, y - 1) !== 2 ? 1 : 0) | (at(x + 1, y) !== 2 ? 2 : 0) | (at(x, y + 1) !== 2 ? 4 : 0) | (at(x - 1, y) !== 2 ? 8 : 0), 3); if (bk) g.drawImage(bk, x * 16, y * 16); } } else { g.drawImage(T.floor(theme, floor(R(x, y, 9) * 64)), x * 16, y * 16); } }
   for (let y = 0; y < th; y++) for (let x = 0; x < tw; x++) if (at(x, y) === 0) { let m = 0; if (at(x, y - 1) === 1) m |= 1; if (at(x + 1, y) === 1) m |= 2; if (at(x, y + 1) === 1) m |= 4; if (at(x - 1, y) === 1) m |= 8; if (m) { try { const s = T.floorShade(theme, m); if (s) g.drawImage(s, x * 16, y * 16); } catch (e) { } } }
   g.drawImage(T.door(theme, false), 10 * 16, 1 * 16);
+  if (T.cap25) for (let y = 1; y < th; y++) for (let x = 0; x < tw; x++) if (at(x, y) === 1 && fl(x, y - 1) && !(x === 10 && y === 1)) { const cp = T.cap25(theme, (fl(x + 1, y) ? 2 : 0) | (fl(x - 1, y) ? 8 : 0), floor(R(x, y, 5) * 3)); if (cp) g.drawImage(cp, x * 16, y * 16 - (T.CAPH || 6)); }
   const d = DECO[theme] || { solid: [], med: [], open: [], small: [], wall: [] }, pts = [];
   const put = (list, n, k) => { if (!list || !list.length) return; for (let i = 0, tries = 0; i < n && tries < 400; tries++) { const x = 3 + floor(R(tries, i, k) * (tw - 6)), y = 3 + floor(R(tries, i, k + 1) * (th - 6)); if (at(x, y) !== 0 || pts.some(p => abs(p[0] - x) < 2 && abs(p[1] - y) < 2)) continue; if ((x - 20) ** 2 + (y - 14) ** 2 < 6) continue; pts.push([x, y]); const key = list[floor(R(x, y, k + 2) * list.length)]; pts[pts.length - 1].push(key); i++; } };
   put(d.solid, 8, 20); put(d.med, 8, 30); put(d.open, 6, 40);
@@ -1502,9 +1503,8 @@ function themeStats(th) {
      own colours (just sunlit); the others get their top lifted toward a lit version of the face colour, pushed away from the floor until it reads */
   let mode = 'keep', tg = null;
   if (ds < MIN) {
-    mode = 'lift'; tg = [0, 1, 2].map(i => ts[i] + (fs[i] * 1.1 + 8 - ts[i]) * .7);
-    let d = dist(tg, fa); if (d < 1) { tg = fa.map(v => v + 28); d = dist(tg, fa); }
-    if (d < MIN) tg = tg.map((v, i) => fa[i] + (v - fa[i]) * MIN / d);
+    mode = 'lift'; tg = ts.slice(0, 3); /* same hue as the original top, just lit: scale brightness up until it reads against the floor */
+    for (let st = 1; st <= 10 && dist(tg, fa) < MIN; st++) tg = [0, 1, 2].map(i => Math.min(255, ts[i] * (1 + .13 * st) + 7 * st));
   }
   return TS_[th] = { f: fs, t: ts, fa, mode, tg, darker };
 }
