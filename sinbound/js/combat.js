@@ -60,7 +60,7 @@ C.updateStatus = function (e, dt) {
   const s = e.status; if (e.frzImm > 0) e.frzImm -= dt; if (e.stun > 0) e.stun -= dt;
   for (const k of ['burn', 'poison', 'bleed']) {
     const x = s[k]; if (!x) continue; x.t -= dt; x.acc += dt * x.dps * (k === 'poison' ? x.n : 1);
-    if (x.acc >= 1 && !e.dead) { const d = Math.floor(x.acc); x.acc -= d; if (e.kind === 'dummy') { C.dummyLog(e, d); } else { e.hp -= d; e.flash = 0.05; C.text(e.x, e.y - e.r - 2, String(d), k === 'burn' ? D.ELE_COLOR.fire : k === 'bleed' ? '#d8334a' : D.ELE_COLOR.poison); if (e.hp <= 0) C.die(e, x.src || null, {}); } }
+    if (x.acc >= 1 && !e.dead) { const d = Math.floor(x.acc); x.acc -= d; if (e.kind === 'dummy') { C.dummyLog(e, d); } else { e.hp -= d; if (e.kind !== 'enemy' && e.kind !== 'boss') e.flash = 0.05; C.text(e.x, e.y - e.r - 2, String(d), k === 'burn' ? D.ELE_COLOR.fire : k === 'bleed' ? '#d8334a' : D.ELE_COLOR.poison); if (e.hp <= 0) C.die(e, x.src || null, {}); } }
     if (x.t <= 0) delete s[k];
   }
   for (const k of ['freeze', 'shock', 'curse', 'slow', 'mark']) if (s[k]) { s[k].t -= dt; if (s[k].t <= 0) delete s[k]; }
@@ -123,7 +123,8 @@ C.hit = function (att, tgt, o) {
   if (tgt.barrier > 0) { const ab = Math.min(tgt.barrier, d); tgt.barrier -= ab; d -= ab; C.burst(tgt.x, tgt.y, '#7af', 3, 40); if (d <= 0) return 0; }
   const isPl = att.kind === 'player';
   if (tgt.kind === 'dummy') C.dummyLog(tgt, d); else tgt.hp -= d;
-  tgt.flash = 0.1; tgt.lastHit = G.time;
+  if (tgt.kind !== 'enemy' && tgt.kind !== 'boss') tgt.flash = 0.1; // no white hit-flash on monsters/bosses
+  tgt.lastHit = G.time;
   if (tgt.kind === 'player') { G.recall = 0; tgt.lastHurt = G.time; C.shake(2.5); if (SB.settings.flash) G.flashT = 0.18; if (o.stag) { tgt.stagger = 0.35; tgt.act = null; } }
   const tc = tgt.kind === 'player' || tgt.kind === 'merc' ? '#ff6b6b' : crit ? '#ffd23f' : (D.ELE_COLOR[ele] || '#fff');
   C.text(tgt.x, tgt.y - tgt.r - 2, (crit ? '' : '') + String(d), tc, crit);
@@ -133,12 +134,12 @@ C.hit = function (att, tgt, o) {
   if (!o.quiet) SB.FX.onHit(att, tgt, ele, crit, reaction, d, o && o.sk);
   if (isPl && !o.tick) { C.stop(crit ? 0.06 : 0.03); C.shake(crit ? 2 : 1); }
   if (o.stun && tgt.kind !== 'player') { if (tgt.kind === 'boss') { tgt.poise -= 40 * o.stun; } else { tgt.stun = Math.max(tgt.stun || 0, o.stun); tgt.act = null; } }
-  if (o.kb && !tgt.noKb) { const f = tgt.kind === 'boss' ? 0.08 : (tgt.poiseMax ? Math.max(0.3, 1 - tgt.poiseMax / 400) : 1); const src = o.from || att; const a = Math.atan2(tgt.y - src.y, tgt.x - src.x); tgt.kx += Math.cos(a) * o.kb * 6 * f; tgt.ky += Math.sin(a) * o.kb * 6 * f; }
+  if (o.kb && !tgt.noKb && tgt.kind !== 'boss') { const f = tgt.kind === 'boss' ? 0.08 : (tgt.poiseMax ? Math.max(0.3, 1 - tgt.poiseMax / 400) : 1); const src = o.from || att; const a = Math.atan2(tgt.y - src.y, tgt.x - src.x); tgt.kx += Math.cos(a) * o.kb * 6 * f; tgt.ky += Math.sin(a) * o.kb * 6 * f; }
   if (tgt.poiseMax && tgt.kind !== 'player') {
     tgt.poise -= (d * 0.6 + 8) * (o.poise || 1) * (o.stag ? 3 : 1);
     if (tgt.poise <= 0) {
       tgt.poise = tgt.poiseMax;
-      if (tgt.kind === 'boss') { tgt.broken = 2.2; tgt.act = null; C.text(tgt.x, tgt.y - tgt.r - 16, SB.t('broken'), '#ffd23f', true); C.shake(4); }
+      if (tgt.kind === 'boss') { /* bosses are never interrupted by being hit (no break/stun) */ }
       else { tgt.stagger = 0.55; tgt.act = null; }
     } else if (o.stag && tgt.kind !== 'boss') { tgt.stagger = Math.max(tgt.stagger, 0.4); tgt.act = null; }
   }
@@ -438,7 +439,7 @@ C.skPost = function (att, tgt, o, d) {
 };
 C.raw = function (src, tgt, n, col) {
   n = Math.max(1, Math.round(n)); if (tgt.dead || tgt.nohit) return;
-  if (tgt.kind === 'dummy') C.dummyLog(tgt, n); else tgt.hp -= n; tgt.flash = 0.1; C.text(tgt.x, tgt.y - tgt.r - 2, String(n), col || '#fff');
+  if (tgt.kind === 'dummy') C.dummyLog(tgt, n); else tgt.hp -= n; if (tgt.kind !== 'enemy' && tgt.kind !== 'boss') tgt.flash = 0.1; C.text(tgt.x, tgt.y - tgt.r - 2, String(n), col || '#fff');
   if (tgt.hp <= 0 && tgt.kind !== 'dummy') C.die(tgt, src, {});
 };
 

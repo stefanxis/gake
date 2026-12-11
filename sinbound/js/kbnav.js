@@ -9,11 +9,11 @@ const T = k => { const s = SB.STR && SB.STR[k]; return s ? (SB.settings && SB.se
 
 /* ---------------------------------------------------------------- strings (no lang file for this module) */
 const S = SB.STR = SB.STR || {};
-S.kb_help = ['Keyboard: Arrows/WASD move focus · Enter/Space select · Esc back · Tab next.  Gamepad: D-pad/stick move · A select · B back · X alt · LB/RB tabs',
-  'คีย์บอร์ด: ลูกศร/WASD ย้ายโฟกัส · Enter/Space เลือก · Esc ย้อนกลับ · Tab ถัดไป   จอยเกม: D-pad/stick ย้าย · A เลือก · B ย้อนกลับ · X ทางเลือก · LB/RB สลับแท็บ'];
+S.kb_help = ['Keyboard: Arrows move focus (WASD still moves the hero) · Enter/Space select · Esc back · Tab next.  Gamepad: D-pad/stick move · A select · B back · X alt · LB/RB tabs',
+  'คีย์บอร์ด: ลูกศรย้ายโฟกัส (WASD ยังเดินตัวละคร) · Enter/Space เลือก · Esc ย้อนกลับ · Tab ถัดไป   จอยเกม: D-pad/stick ย้าย · A เลือก · B ย้อนกลับ · X ทางเลือก · LB/RB สลับแท็บ'];
 S.kb_pad_help = ['Gamepad in game: stick move · A/RT attack · B dodge · X interact · Y inventory · LB/RB/D-pad skills (hold LT: LB/RB = slots 7/8; D-pad up/down = potions) · Start menu · Back map',
   'จอยเกมตอนเล่น: stick เดิน · A/RT โจมตี · B หลบ · X โต้ตอบ · Y กระเป๋า · LB/RB/D-pad สกิล (กด LT ค้าง: LB/RB = ช่อง 7/8; D-pad ขึ้น/ลง = ยา) · Start เมนู · Back แผนที่'];
-S.kb_hint_kb = ['Arrows/WASD move · Enter select · Shift+Enter alt · Esc back', 'ลูกศร/WASD ย้าย · Enter เลือก · Shift+Enter ทางเลือก · Esc ย้อนกลับ'];
+S.kb_hint_kb = ['Arrows move · Enter select · Shift+Enter alt · Esc back', 'ลูกศรย้าย · Enter เลือก · Shift+Enter ทางเลือก · Esc ย้อนกลับ'];
 S.kb_hint_pad = ['D-pad/Stick move · A select · X alt · B back · LB/RB tab', 'D-pad/Stick ย้าย · A เลือก · X ทางเลือก · B ย้อนกลับ · LB/RB แท็บ'];
 S.kb_pad_on = ['Gamepad connected', 'เชื่อมต่อจอยเกมแล้ว'];
 
@@ -198,7 +198,7 @@ KB.next = function (rev) {
 };
 
 /* ---------------------------------------------------------------- keyboard */
-const NAVKEY = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', KeyW: 'up', KeyS: 'down', KeyA: 'left', KeyD: 'right' };
+const NAVKEY = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' }; // WASD keeps moving the hero: windows never pause the game
 const reservedCode = code => { const k = SB.settings.keys || {}; for (const a in k) if (k[a] === code && !['up', 'down', 'left', 'right'].includes(a)) return true; return false; };
 function setMode(m) { if (KB.mode !== m) { KB.mode = m; if (m === 'mouse') setRing(null); else { const a = doc.activeElement; if (a && a.classList && KB.scopeEl() && KB.scopeEl().contains(a)) a.classList.add('kbf'); } hint(); } }
 window.addEventListener('keydown', e => {
@@ -219,7 +219,7 @@ window.addEventListener('keydown', e => {
     if (a.tagName === 'TEXTAREA' && !isTab) return;
     if (!(e.code === 'ArrowUp' || e.code === 'ArrowDown' || isTab)) return;
   }
-  if (isSelect(a) && (e.code === 'ArrowLeft' || e.code === 'ArrowRight' || e.code === 'KeyA' || e.code === 'KeyD')) { e.preventDefault(); e.stopImmediatePropagation(); setMode('kb'); stepDir(e.code === 'ArrowLeft' || e.code === 'KeyA' ? 'left' : 'right'); return; }
+  if (isSelect(a) && (e.code === 'ArrowLeft' || e.code === 'ArrowRight' )) { e.preventDefault(); e.stopImmediatePropagation(); setMode('kb'); stepDir(e.code === 'ArrowLeft' || e.code === 'KeyA' ? 'left' : 'right'); return; }
   if (isRange(a) && (e.code === 'ArrowLeft' || e.code === 'ArrowRight')) return;
   if (isSelect(a) && (e.code === 'Enter' || e.code === 'Space' || e.code === 'NumpadEnter')) return;
   setMode('kb');

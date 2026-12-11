@@ -8,7 +8,7 @@ const T = (k, v) => SB.t(k, v), N = o => SB.n(o), E = U.esc;
 const $ = id => document.getElementById(id);
 const SECRET = 'gmstefan';
 const GM = SB.GM = {
-  unlocked: false, open: false, min: false, pauseOpen: true, worldPause: false, timeScale: 1, tab: 'items',
+  unlocked: false, open: false, min: false, pauseOpen: false, worldPause: false, timeScale: 1, tab: 'items',
   cheat: { god: false, ohk: false, mp: false, cd: false, noclip: false, invis: false, freeze: false, speed: 1, drop: 1, xp: 1 },
   view: { master: false, ents: true, hp: true, hitbox: true, vel: true, tele: true, proj: true, loot: true, spawns: true, portals: true, npcs: true, grid: false, lines: false, hazard: true, cursor: true, panel: true },
   hits: [], errs: [], hist: [], picking: null, chatOpen: false,
@@ -198,7 +198,9 @@ function submit(raw) {
   GM.hist.push(text); if (GM.hist.length > 60) GM.hist.shift();
   const low = text.toLowerCase().replace(/^\//, '');
   if (low === SECRET) { // secret: never echoed to the feed
-    GM.unlocked = true; paintBadge(); if (GM.open) GM.closeMenu(); else GM.openMenu(); return;
+    const was = GM.unlocked; GM.unlocked = true; paintBadge();
+    if (!was) { if (SB.UI && SB.UI.toast) SB.UI.toast(T('gm_btn_ready'), '#ffd23f'); } else if (GM.open) GM.closeMenu(); else GM.openMenu();
+    return;
   }
   if (text.charAt(0) !== '/') { feed((Cc().name || 'You') + ': ' + text, '#f1e6cf'); return; }
   feed(text, '#cdb98e');
@@ -213,9 +215,14 @@ GM.submit = submit;
 function paintBadge() {
   let b = $('gmbadge'); const tl = $('tl');
   if (!b && tl) { b = document.createElement('div'); b.id = 'gmbadge'; b.title = 'GM'; const por = $('portrait'); por.insertAdjacentElement('afterend', b); b.addEventListener('click', () => { if (GM.open && !GM.min) GM.closeMenu(); else GM.openMenu(); }); }
+  const mbs = $('menubtns'); let gb = $('gmmenubtn');
+  if (mbs && !gb) { gb = document.createElement('button'); gb.id = 'gmmenubtn'; gb.className = 'pf'; gb.style.cssText = 'width:auto;padding:0 .6em;font-weight:700;letter-spacing:.08em;color:#ffe9a0;background:linear-gradient(#7a1c2a,#40101a);border-color:#d9b36a'; gb.innerHTML = `<img src="${art('crown')}" alt="" style="width:1.3em;height:.9em;image-rendering:pixelated;margin-right:.3em">ADMIN`; gb.addEventListener('click', e => { e.stopPropagation(); if (GM.open && !GM.min) GM.closeMenu(); else GM.openMenu(); }); mbs.insertBefore(gb, mbs.firstChild); }
+  if (gb) { gb.style.display = GM.unlocked || (Cc() && Cc().gm) ? 'flex' : 'none'; gb.title = T('gm_btn_tip'); }
   if (b) { b.style.display = GM.unlocked || (Cc() && Cc().gm) ? 'flex' : 'none'; b.innerHTML = `<img src="${art('crown')}" alt="">GM${Cc() && Cc().gm ? ' *' : ''}`; b.title = 'GM menu' + (Cc() && Cc().gm ? ' (character flagged as GM-modified)' : ''); }
 }
-setInterval(() => { if (G.state === 'play' && !$('gmbadge') && $('tl')) paintBadge(); if (G.state !== 'play' && GM.open) GM.closeMenu(); }, 700);
+SB.STR.gm_btn_ready = ['Admin menu unlocked — click the ADMIN button (bottom right) to open it.', 'ปลดล็อกเมนูแอดมินแล้ว — กดปุ่ม ADMIN (มุมขวาล่าง) เพื่อเปิดเมนู'];
+SB.STR.gm_btn_tip = ['Admin menu (type gmstefan again to toggle)', 'เมนูแอดมิน (พิมพ์ gmstefan ซ้ำเพื่อสลับเปิด/ปิด)'];
+setInterval(() => { if (G.state === 'play' && ((!$('gmbadge') && $('tl')) || ($('menubtns') && !$('gmmenubtn')))) paintBadge(); if (G.state !== 'play' && GM.open) GM.closeMenu(); }, 700);
 
 /* ---------------------------------------------------------------- cheats wiring (wrap engine functions at load time) */
 const _hit = C.hit;

@@ -417,7 +417,8 @@ function updatePlayer(p, dt) {
   const ml = Math.hypot(mv.x, mv.y); if (ml > 0) { mv.x /= ml; mv.y /= ml; }
   const acting = !!p.act; if (!ml && !acting) p.still += dt; else if (ml) p.still = 0;
   if (SB.keyPressed('dodge') || m.rp) p.bufDodge = 0.18;
-  for (let i = 0; i < 10; i++) if (SB.keyPressed('h' + i)) p.bufSkill = { i, t: 0.28 };
+  const hbBlock = SB.UI && SB.UI.modal === 'skills';
+  for (let i = 0; i < 10; i++) if (!hbBlock && SB.keyPressed('h' + i)) p.bufSkill = { i, t: 0.28 };
   if (p.bufSkill) { p.bufSkill.t -= dt; if (p.bufSkill.t <= 0) p.bufSkill = null; }
   const a = p.act;
   if (a) {
@@ -429,7 +430,7 @@ function updatePlayer(p, dt) {
   const frozen = !C.canAct(p);
   if (!frozen && p.bufDodge > 0 && p.dodgeCd <= 0 && (!p.act || canCancel(p)) && !(p.act && p.act.type === 'dodge')) { p.bufDodge = 0; startDodge(p, mv); }
   if (!frozen && p.bufSkill && canCancel(p) && p.gcd <= 0) { const i = p.bufSkill.i; p.bufSkill = null; Game.useHotbar(i); }
-  if (!frozen && (m.l || SB.keyDown('attack')) && p.act === null || (!frozen && (m.l || SB.keyDown('attack')) && canCancel(p, true) && p.act && p.act.type === 'attack')) startAttack(p);
+  if (!frozen && (m.l || (SB.keyDown('attack') && !uiHasFocus())) && p.act === null || (!frozen && (m.l || (SB.keyDown('attack') && !uiHasFocus())) && canCancel(p, true) && p.act && p.act.type === 'attack')) startAttack(p);
   if (!p.act || p.act.type !== 'dodge') {
     let sp = 78 * st.move * C.speedMul(p); if (p.act) sp *= p.act.type === 'attack' ? 0.35 : 0.2; if (frozen) sp = 0;
     if (ml) { moveBy(p, mv.x * sp * dt, mv.y * sp * dt); p.vx = mv.x * sp; p.vy = mv.y * sp; if (!p.act) p.face = p.aim; } else { p.vx = p.vy = 0; }
@@ -766,6 +767,7 @@ function render() {
 let last = performance.now(), fpsAcc = 0, fpsN = 0;
 // frame-time smoothing: rAF timestamps jitter by +-1-2 ms; feeding that raw into movement makes the picture judder.
 // When a frame is within 35% of the recent average, use the average (steady steps); real hitches pass through unchanged.
+const uiHasFocus = () => { const a = document.activeElement; return !!(a && a !== document.body && a.closest && a.closest('#modal,#gmmenu') && a.tagName !== 'BODY'); };
 const dtH = []; function smoothDt(dt) { dtH.push(dt); if (dtH.length > 8) dtH.shift(); if (dtH.length < 4) return dt; let m = 0; for (const x of dtH) m += x; m /= dtH.length; return Math.abs(dt - m) < m * 0.35 ? m : dt; }
 function loop(now) {
   requestAnimationFrame(loop);
@@ -775,7 +777,7 @@ function loop(now) {
   if (G.state === 'play' && G.p) {
     try {
       SB.pollPad(); if (SB.UI) SB.UI.hotkeys();
-      const paused = (SB.UI && SB.UI.modal) || (SB.GM && SB.GM.isPaused());
+      const paused = (SB.UI && SB.UI.modal === 'death') || (SB.GM && SB.GM.isPaused()); // opening windows never pauses the world
       if (!paused) {
         if (G.hitstop > 0) { G.hitstop -= dt; }
         else { if (G.slow > 0) { G.slow -= dt; dt *= 0.35; } if (SB.GM) SB.GM.step(update, dt); else update(dt); }
@@ -799,5 +801,6 @@ Game.start = function (c) {
 Game.quit = async function () { await Game.persist(); G.state = 'title'; G.p = null; G.c = null; };
 Game.makeBoss = makeBoss; Game.makeEnemy = makeEnemy;
 SB.initInput(cv);
+cv.addEventListener('mousedown', () => { const a = document.activeElement; if (a && a !== document.body && a.blur) a.blur(); });
 requestAnimationFrame(loop);
 })();
