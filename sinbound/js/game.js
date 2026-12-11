@@ -8,10 +8,43 @@ const Game = SB.Game = {};
 const toast = (m, c) => SB.UI && SB.UI.toast(m, c);
 const cap = SB.cap;
 function resize() {
-  const H = 270; let W = Math.round(H * innerWidth / Math.max(1, innerHeight)); W = U.clamp(W, 360, 640);
-  cv.width = W; cv.height = H; G.W = W; G.H = H; ctx.imageSmoothingEnabled = false;
+  // Integer pixel scale: every world pixel is exactly `s` device pixels, so the picture stays sharp and
+  // never shimmers. Zoom = changing `s` (settings.zoom is an offset from the screen-fitting default).
+  const dpr = window.devicePixelRatio || 1, dw = Math.max(1, Math.round(innerWidth * dpr)), dh = Math.max(1, Math.round(innerHeight * dpr));
+  const base = Math.max(1, Math.round(dh / 270)), lo = Math.max(1, Math.ceil(dh / 600)), hi = Math.max(lo, Math.floor(dh / 150));
+  const zoom = Math.round(SB.settings && SB.settings.zoom || 0);
+  const s = U.clamp(base + zoom, lo, hi); G.zoomScale = s; G.zoomRange = [lo - base, hi - base];
+  const W = Math.ceil(dw / s), H = Math.ceil(dh / s);
+  if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+  G.W = W; G.H = H; ctx.imageSmoothingEnabled = false;
+  const cw = W * s / dpr, ch = H * s / dpr, st = cv.style;
+  st.right = st.bottom = 'auto'; st.width = cw + 'px'; st.height = ch + 'px'; st.left = (innerWidth - cw) / 2 + 'px'; st.top = (innerHeight - ch) / 2 + 'px';
 }
+Game.zoom = function (d) {
+  const S = SB.settings, cur = Math.round(S.zoom || 0), r = G.zoomRange || [-2, 3];
+  const n = d === 0 ? 0 : U.clamp(cur + d, r[0], r[1]); if (n === cur && d !== 0) return n;
+  S.zoom = n; SB.saveSettings(); resize();
+  if (G.p && G.map) { const m = G.map; G.cam.x = G.p.x - G.W / 2; G.cam.y = G.p.y - G.H / 2; G.cam.x = U.clamp(G.cam.x, 0, Math.max(0, m.pw - G.W)); G.cam.y = U.clamp(G.cam.y, 0, Math.max(0, m.ph - G.H)); }
+  if (SB.UI && SB.UI.toast && G.state === 'play') SB.UI.toast((SB.settings.lang === 'th' ? 'ซูม ' : 'Zoom ') + G.zoomScale + 'x' + (n === 0 ? ' (auto)' : ''), '#cdb98e');
+  return n;
+};
 window.addEventListener('resize', resize); resize();
+SB.STR.zoom = ['Zoom (+/- keys, mouse wheel)', 'ซูมภาพ (ปุ่ม +/- หรือล้อเมาส์)'];
+{ const typing = t => t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable);
+  window.addEventListener('keydown', e => {
+    if (G.state !== 'play' || typing(e.target) || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.code === 'Equal' || e.code === 'NumpadAdd') { Game.zoom(1); e.preventDefault(); }
+    else if (e.code === 'Minus' || e.code === 'NumpadSubtract') { Game.zoom(-1); e.preventDefault(); }
+  });
+  let wl = 0;
+  window.addEventListener('wheel', e => {
+    if (G.state !== 'play' || e.ctrlKey || typing(e.target)) return;
+    if (document.querySelector('#modal.on, #gmmenu') && e.target.closest && e.target.closest('#modal,#gmmenu')) return;
+    if (e.target.closest && e.target.closest('#menu,#modal,#gmmenu,#autopop')) return;
+    const now = performance.now(); if (now - wl < 160) return; wl = now;
+    Game.zoom(e.deltaY < 0 ? 1 : -1); e.preventDefault();
+  }, { passive: false });
+}
 
 /* ---------- entity factories ---------- */
 function baseEnt(o) { return Object.assign({ x: 0, y: 0, vx: 0, vy: 0, kx: 0, ky: 0, r: 5, face: 0, hp: 1, maxHp: 1, team: 1, status: {}, flash: 0, stagger: 0, iframes: 0, dead: false, ph: Math.random() * 6, cd: {}, st: {}, act: null, stun: 0, broken: 0 }, o); }
@@ -601,7 +634,8 @@ function update(dt) {
   G.autosave = (G.autosave || 0) + dt; if (G.autosave > 20) { G.autosave = 0; Game.persist(); }
   G.achT = (G.achT || 0) + dt; if (G.achT > 2) { G.achT = 0; SB.UI.checkAch(); }
   // camera
-  const tx = p.x - G.W / 2, ty = p.y - G.H / 2; G.cam.x += (tx - G.cam.x) * Math.min(1, dt * 8); G.cam.y += (ty - G.cam.y) * Math.min(1, dt * 8);
+  // rigid, whole-pixel follow: the hero stays on one exact screen pixel while the world scrolls in whole pixels (no jitter)
+  G.cam.x = Math.round(p.x) - Math.floor(G.W / 2); G.cam.y = Math.round(p.y) - Math.floor(G.H / 2);
   G.cam.x = U.clamp(G.cam.x, 0, Math.max(0, G.map.pw - G.W)); G.cam.y = U.clamp(G.cam.y, 0, Math.max(0, G.map.ph - G.H));
   if (G.map.pw < G.W) G.cam.x = (G.map.pw - G.W) / 2; if (G.map.ph < G.H) G.cam.y = (G.map.ph - G.H) / 2;
 }
