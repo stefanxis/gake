@@ -117,7 +117,7 @@ css.textContent = `
 .gmbody .b.sm{font-size:.85em}
 #gmtip{position:fixed;display:none;z-index:60;background:#120d09f6;border:2px solid #0a0705;box-shadow:0 0 0 1px #b79a68,0 4px 14px #000;padding:.4em .6em;border-radius:3px;max-width:19em;pointer-events:none;font-size:.82em}
 #gmtip .aff{color:#8cc7ff}#gmtip .fx{color:#ffcf6b}#gmtip .set{color:#6fe3b0}
-#gmlive{position:fixed;left:.6em;top:9.2em;width:17.5em;max-height:calc(100vh - 17em);overflow:auto;z-index:31;background:#0a0705d8;border:1px solid #6b5a43;box-shadow:inset 0 0 0 1px #2a2018;padding:.3em .45em;font:.66em/1.35 monospace;color:#d8cdb4;pointer-events:none;display:none}
+#gmlive{position:fixed;right:.6em;top:17.5em;width:17.5em;max-height:calc(100vh - 26em);overflow:auto;z-index:31;background:#0a0705d8;border:1px solid #6b5a43;box-shadow:inset 0 0 0 1px #2a2018;padding:.3em .45em;font:.66em/1.35 monospace;color:#d8cdb4;pointer-events:none;display:none}
 #gmlive b{color:#ffe9a0;font-weight:600}#gmlive .h{color:#e6b73a;border-bottom:1px solid #3a2d20;margin:.35em 0 .1em;letter-spacing:.08em}#gmlive .g{display:grid;grid-template-columns:1fr 1fr;gap:0 .8em}#gmlive .r{color:#ff9a9a}#gmlive .cy{color:#ffd23f}
 `;
 document.head.appendChild(css);
@@ -353,7 +353,7 @@ function txtCanvas(s, col) {
   const n = s.length; c = document.createElement('canvas'); c.width = n * 4 + 1; c.height = 7; const x = c.getContext('2d');
   const glyph = (ch, ox, color) => { const g = FONT[ch] || FONT['?']; x.fillStyle = color; for (let r = 0; r < 5; r++) { const bits = +g[r]; for (let b = 0; b < 3; b++) if (bits & (4 >> b)) x.fillRect(ox + b, 1 + r, 1, 1); } };
   const up = s.toUpperCase();
-  for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1], [1, 1], [-1, -1], [1, -1], [-1, 1]]) { x.save(); x.translate(dx, dy); for (let i = 0; i < n; i++) if (up[i] !== ' ') glyph(up[i], 1 + i * 4, '#000'); x.restore(); }
+  for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) { x.save(); x.translate(dx, dy); for (let i = 0; i < n; i++) if (up[i] !== ' ') glyph(up[i], 1 + i * 4, '#000'); x.restore(); }
   for (let i = 0; i < n; i++) if (up[i] !== ' ') glyph(up[i], 1 + i * 4, col);
   txtCache.set(key, c); return c;
 }
@@ -430,15 +430,14 @@ GM.draw = function (ctx, cam) {
     if (V.vel && !dead) { const pp = prevPos.get(e); const dt = G.dtv || 0.016; if (pp && dt > 0) { const vx = (e.x - pp.x) / dt, vy = (e.y - pp.y) / dt, sp = Math.hypot(vx, vy); if (sp > 6 && sp < 900) { ctx.strokeStyle = '#ffe94d'; ctx.beginPath(); ctx.moveTo(e.x, e.y); ctx.lineTo(e.x + vx * .22, e.y + vy * .22); ctx.stroke(); } } prevPos.set(e, { x: e.x, y: e.y }); }
     if (V.ents && !dead) {
       const st = e.ai ? (e.kind === 'boss' ? 'P' + ((e.ai.phase || 0) + 1) + ' ' + (e.broken > 0 ? 'BROKEN' : e.act ? 'ACT' : 'ATK') : e.ai.state) : (e.act ? e.act.type : '');
-      tx(ctx, nmOf(e).slice(0, 14) + ' L' + (e.lv || (e.st && e.st.lv) || '?'), e.x, e.y - r - (e.kind === 'enemy' ? 17 : 14), col);
-      tx(ctx, 'T' + e.team + (st ? ' ' + String(st).toUpperCase() : ''), e.x, e.y - r - (e.kind === 'enemy' ? 11 : 8), '#bbb');
+      tx(ctx, nmOf(e).slice(0, 12) + ' L' + (e.lv || (e.st && e.st.lv) || '?') + (st ? ' ' + String(st).slice(0, 6) : ''), e.x, e.y - r - (e.kind === 'enemy' ? 15 : 12), col);
       if (e.ai && e.ai.state === 'chase' && e.team === 1 && !p.dead) { ctx.strokeStyle = 'rgba(255,90,90,.55)'; ctx.setLineDash([1, 3]); ctx.beginPath(); ctx.moveTo(e.x, e.y); ctx.lineTo(p.x, p.y); ctx.stroke(); ctx.setLineDash([]); }
     }
     if (V.hp && !dead && e.maxHp && e.maxHp < 1e8) {
       const w = Math.round(U.clamp(r * 2.6, 14, 28)), bx = Math.round(e.x - w / 2), by = Math.round(e.y + r + 2), f = U.clamp(e.hp / e.maxHp, 0, 1);
       ctx.fillStyle = '#000'; ctx.fillRect(bx - 1, by - 1, w + 2, 4); ctx.fillStyle = '#4a1010'; ctx.fillRect(bx, by, w, 2); ctx.fillStyle = f > .5 ? '#5ad65a' : f > .25 ? '#f0c030' : '#f04040'; ctx.fillRect(bx, by, Math.round(w * f), 2);
       if (e.barrier > 0) { ctx.fillStyle = '#7af'; ctx.fillRect(bx, by - 1, Math.round(w * Math.min(1, e.barrier / e.maxHp)), 1); }
-      tx(ctx, Math.ceil(e.hp) + '/' + e.maxHp, e.x, by + 4, '#fff');
+      if (e.kind === 'boss' || e.kind === 'player' || Math.hypot(e.x - (I.mouse.x + cx), e.y - (I.mouse.y + cy)) < 36) tx(ctx, Math.ceil(e.hp) + '/' + e.maxHp, e.x, by + 4, '#fff');
     }
   }
   /* cursor tile info */
@@ -690,7 +689,7 @@ async function runCheck() {
           if (!pass(m.t[st[0][1] * W + st[0][0]])) f('spawn on solid tile'); seen[st[0][1] * W + st[0][0]] = 1;
           while (st.length) { const [x, y] = st.pop(); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= W || ny >= Hh) continue; const i = ny * W + nx; if (!seen[i] && pass(m.t[i])) { seen[i] = 1; st.push([nx, ny]); } } }
           const reach = (x, y) => { const tx0 = Math.floor(x / TS), ty0 = Math.floor(y / TS); for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const a = tx0 + dx, b = ty0 + dy; if (a >= 0 && b >= 0 && a < W && b < Hh && seen[b * W + a]) return true; } return false; };
-          for (const pt of m.portals || []) { if (pt.to && !D.ZONES[pt.to]) f('portal to unknown ' + pt.to); if (!reach(pt.x, pt.y)) f('portal unreachable (' + (pt.to || pt.label) + ')'); }
+          for (const pt of m.portals || []) { if (pt.to && pt.to !== 'return' && !D.ZONES[pt.to]) f('portal to unknown ' + pt.to); if (!reach(pt.x, pt.y)) f('portal unreachable (' + (pt.to || pt.label) + ')'); }
           for (const n of m.npcs || []) if (!reach((n.x + .5) * TS, (n.y + .5) * TS)) w('npc ' + n.id + ' unreachable');
           let un = 0; for (const s of m.spawns || []) if (!reach(s.x, s.y)) un++; if (un) w(un + ' spawn points unreachable');
           if (Z.kind === 'field' && !(m.spawns || []).length) w('field without monster spawns');

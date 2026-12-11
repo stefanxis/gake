@@ -91,7 +91,7 @@ UI.render = function () {
   w.innerHTML = `<div class="hd"><span>${E(out.title)}</span><span class="gold">${IC('ui:gold', 's')} ${U.fmt(C0().gold)}</span>${m === "death" ? "" : `<button data-a="close">✕</button>`}</div><div class="body">${out.html}</div>`;
   const nb = w.querySelector('.body'); if (nb) nb.scrollTop = st;
 };
-const acts = {}; UI.panels = panels; UI.acts = acts;
+const acts = {};
 $('modal').addEventListener('click', e => { if (e.target.id === 'modal') { UI.close(); return; } const el = e.target.closest('[data-a]'); if (!el) return; const a = el.dataset.a; if (acts[a]) { acts[a](el.dataset, e); } });
 $('modal').addEventListener('change', e => { const el = e.target.closest('[data-c]'); if (!el) return; const a = el.dataset.c; if (acts[a]) acts[a](el.dataset, e, el.value); });
 $('modal').addEventListener('input', e => { const el = e.target.closest('[data-i]'); if (el && acts[el.dataset.i]) acts[el.dataset.i](el.dataset, e, el.value); });
@@ -101,6 +101,7 @@ const btn = (a, label, data, cls) => `<button class="b ${cls || ''}" data-a="${a
 
 /* ---------- panels ---------- */
 const panels = {};
+UI.panels = panels; UI.acts = acts;
 function gearList() { const c = C0(); const out = []; c.inv.forEach((it, i) => { if (it && it.kind === 'gear') out.push({ it, src: 'inv', i }); }); for (const k of SLOT_ORDER) if (c.equip[k]) out.push({ it: c.equip[k], src: 'eq', i: k }); return out; }
 
 panels.inv = function () {
@@ -325,7 +326,7 @@ panels.npc_merc = function () {
   h += `<h4>${T('hire')}</h4>` + Object.keys(D.MERCS).map(k => { const d = D.MERCS[k], cost = 120 + c.lv * 60; return `<div class="shopitem"><b>${N(d.name)}</b> <span class="dim">${N(d.role)}</span> ${btn('hire', cost + 'g', `data-k="${k}"`, 'sm')}</div>`; }).join('') + `<div class="dim">${T('merc_note')}</div>`;
   return { title: T('npc_merc'), html: h };
 };
-acts.hire = d => { const c = C0(), cost = 120 + c.lv * 60; if (c.gold < cost) { UI.toast(T('no_gold'), '#f88'); return; } c.gold -= cost; c.merc = { type: d.k, stance: 'follow', down: false }; UI.toast(T('hired'), '#7f7'); SB.Game.enterZone('town'); UI.render(); };
+acts.hire = d => { const c = C0(), cost = 120 + c.lv * 60; if (c.gold < cost) { UI.toast(T('no_gold'), '#f88'); return; } c.gold -= cost; c.merc = { type: d.k, stance: 'follow', down: false }; UI.toast(T('hired'), '#7f7'); SB.Game.refreshMerc(); UI.render(); };
 acts.mdis = () => { C0().merc = null; for (let i = G.ents.length - 1; i >= 0; i--) if (G.ents[i].kind === 'merc') G.ents.splice(i, 1); UI.render(); };
 acts.mstance = d => { C0().merc.stance = d.s; UI.render(); };
 UI.cycleMerc = function () { const c = C0(); if (!c.merc) return; const l = ['follow', 'attack', 'defend', 'focus', 'retreat']; c.merc.stance = l[(l.indexOf(c.merc.stance || 'follow') + 1) % l.length]; UI.toast(T('merc_stance') + ': ' + T('st_' + c.merc.stance), '#fd8'); };

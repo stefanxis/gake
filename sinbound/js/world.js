@@ -32,6 +32,7 @@ function kit(zid, Z, o) {
   k.rr = (a, b) => a + Math.floor(rng() * (b - a + 1));
   k.set = (x, y, v) => { x = Math.round(x); y = Math.round(y); if (x >= 0 && y >= 0 && x < w && y < h) m.t[y * w + x] = v; };
   k.get = (x, y) => (x < 0 || y < 0 || x >= w || y >= h) ? 1 : m.t[y * w + x];
+  k.fill = v => m.t.fill(v);
   k.rect = (x0, y0, x1, y1, v) => { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) k.set(x, y, v); };
   k.border = n => { for (let i = 0; i < n; i++) { k.rect(0, i, w - 1, i, 1); k.rect(0, h - 1 - i, w - 1, h - 1 - i, 1); k.rect(i, 0, i, h - 1, 1); k.rect(w - 1 - i, 0, w - 1 - i, h - 1, 1); } };
   k.disc = (cx, cy, r, v, p) => { const r2 = r * r; for (let y = Math.floor(cy - r); y <= cy + r; y++) for (let x = Math.floor(cx - r); x <= cx + r; x++) if ((x - cx) * (x - cx) + (y - cy) * (y - cy) <= r2 && (p == null || rng() < p)) k.set(x, y, v); };
@@ -129,8 +130,8 @@ GEN.canyon = k => { // long ridges: stacked winding valleys joined by passes, a 
   const bands = Math.max(3, Math.round(h / 20)), ys = []; for (let b = 0; b < bands; b++) ys.push(Math.round(8 + (h - 16) * (b + 0.5) / bands));
   const ph = rng() * 6.28, hw = 5; const yc = (x, b) => ys[b] + 3.5 * Math.sin(x / 11 + ph + b) + 2 * Math.sin(x / 4.7 + b * 2);
   for (let b = 0; b < bands; b++) { for (let x = 3; x < w - 3; x++) { const c = yc(x, b), hh = hw + 2 * Math.sin(x / 8 + b * 3); for (let y = Math.floor(c - hh); y <= c + hh; y++) k.set(x, y, 0); } }
+  for (let b = 0; b < bands; b++) { if (rng() < 0.7) { for (let x = 4; x < w - 4; x++) k.disc(x, yc(x, b), 1.6, 2); for (let x = 10 + rr(0, 8); x < w - 8; x += 22 + rr(0, 8)) k.rect(x - 2, Math.round(yc(x, b)) - 4, x + 2, Math.round(yc(x, b)) + 4, 0); } for (let i = 0, n = rr(3, 6); i < n; i++) { const x = rr(8, w - 9); k.blob(x, yc(x, b) + rr(-3, 3), rr(1, 2), 1, 0.9); } }
   for (let b = 0; b + 1 < bands; b++) for (let i = 0, n = rr(2, 3); i < n; i++) { const x = rr(14, w - 15); k.rect(x - 3, Math.round(yc(x, b)), x + 3, Math.round(yc(x, b + 1)), 0); }
-  for (let b = 0; b < bands; b++) { if (rng() < 0.7) { const pts = []; for (let x = 4; x < w - 4; x++) if ((x % 31) < 25) k.disc(x, yc(x, b), 1.6, 2); } for (let i = 0, n = rr(3, 6); i < n; i++) { const x = rr(8, w - 9); k.blob(x, yc(x, b) + rr(-3, 3), rr(1, 2), 1, 0.9); } }
   k.hub = { x: Math.round(w / 2), y: Math.round(yc(w / 2, Math.floor(bands / 2))) };
   for (let i = 0; i < 5; i++) k.lake(rr(10, w - 10), rr(6, h - 6), rr(2, 3), rr(2, 3), 1, 0.5);
 };
@@ -238,7 +239,9 @@ function finishField(k) {
   const seen = floodFrom(m, hub.x, hub.y, false);
   for (let i = 0; i < m.t.length; i++) if (m.t[i] === 0 && seen[i] === 65535) m.t[i] = 1;
   const entry = gates.slice().sort((a, b) => D.ZONES[a.to].lv[0] - D.ZONES[b.to].lv[0] || (a.to < b.to ? -1 : 1))[0] || { ax: hub.x, ay: hub.y };
-  m.entry = entry; const dist = floodFrom(m, entry.ax, entry.ay, true); m.dist = dist;
+  m.entry = entry; let dist = floodFrom(m, entry.ax, entry.ay, true);
+  { const cov = new Uint8Array(w * h); for (let i = 0; i < dist.length; i++) if (dist[i] !== 65535) { cov[i] = 1; cov[i + 1] = 1; cov[i + w] = 1; cov[i + w + 1] = 1; } for (let i = 0; i < m.t.length; i++) if (m.t[i] === 0 && !cov[i]) m.t[i] = 1; dist = floodFrom(m, entry.ax, entry.ay, true); }
+  m.dist = dist;
   let maxd = 1; for (let i = 0; i < dist.length; i++) if (dist[i] !== 65535 && dist[i] > maxd) maxd = dist[i];
   const wideAt = (x, y) => x >= 0 && y >= 0 && x < w && y < h && dist[y * w + x] !== 65535;
   const clear3 = (x, y) => { for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const v = k.get(x + dx, y + dy); if (!WALK(v)) return false; } return true; };
@@ -321,7 +324,7 @@ function buildTown(Z, o) {
   // signposts
   const sign = (x, y, en, th) => { if (k.get(x, y) === 0) { blk(x, y, x, y); m.props.push({ k: 'signpost', x, y }); m.labels.push({ x, y, text: { en, th } }); } };
   sign(41, 40, '← West Gate', '← ประตูตะวันตก'); sign(63, 33, 'East Gate →', 'ประตูตะวันออก →'); sign(56, 45, '↓ South Road', '↓ ถนนใต้'); sign(48, 22, '↑ Castle', '↑ ปราสาท');
-  sign(21, 50, 'Training Yard', 'ลานฝึกซ้อม'); sign(45, 45, 'Market', 'ตลาด'); sign(22, 33, "Adventurers' Row", 'ถนนนักผจญภัย'); sign(88, 34, 'Arena', 'สังเวียน');
+  sign(21, 50, 'Training Yard', 'ลานฝึกซ้อม'); sign(45, 45, 'Market', 'ตลาด'); sign(26, 33, "Adventurers' Row", 'ถนนนักผจญภัย'); sign(83, 33, 'Arena', 'สังเวียน');
   m.hub = { x: CX, y: PY };
   // gates: west / east / south edge roads and the castle gate
   const edge = (lk, tx, ty, ax, ay) => m.portals.push({ kind: 'edge', to: lk.to, side: lk.side, x: tx * TS + 8, y: ty * TS + 8, ax: ax * TS + 8, ay: ay * TS + 8, r: 14, name: D.ZONES[lk.to].name });

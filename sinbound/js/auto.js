@@ -275,51 +275,91 @@ function hazardEscape() { // standing on a hazard tile: nearest free tile centre
 }
 
 /* ================================================================= skills */
-const isUlt = def => !!(def.ult || def.ultimate || def.tier === 'ult' || def.tier === 'ultimate' || def.slot === 'ult' || def.type === 'ult' || def.type === 'ultimate' || def.kind === 'ultimate' || def.cat === 'ultimate' || def.cat === 'ult' || def.cd >= 60);
-const isHealKind = (def, q) => ['heal', 'shield', 'barrier', 'ward', 'regen', 'cleanse'].includes(q.kind) || (!q.mul && !q.mulL && (def.heal || def.healPct || def.regen || def.shield));
+const isUlt = def => !!(def.ult || def.ultimate || def.tier === 'ult' || def.tier === 'ultimate' || def.slot === 'ult' || def.role === 'ult' || def.type === 'ult' || def.type === 'ultimate' || def.kind === 'ultimate' || def.cat === 'ultimate' || def.cat === 'ult' || def.cd >= 60);
 function countNear(x, y, r, foes) { let n = 0; for (const e of foes) if (Math.hypot(e.x - x, e.y - y) <= r + e.r) n++; return n; }
-function lineCount(p, ang, len, wid, foes) { const ax = Math.cos(ang), ay = Math.sin(ang); let n = 0; for (const e of foes) { const px = e.x - p.x, py = e.y - p.y, al = px * ax + py * ay; if (al < 0 || al > len) continue; if (Math.abs(px * ay - py * ax) <= wid + e.r) n++; } return n; }
-/* returns the best {slot,id,aim,score} the player could cast now (all gating mirrors Game.castSkill), or null */
+function lineCount(p, ang, len, wid, foes) { const ax = Math.cos(ang), ay = Math.sin(ang); let n = 0; for (const e of foes) { const px = e.x - p.x, py = e.y - p.y, al = px * ax + py * ay; if (al < -4 || al > len + e.r) continue; if (Math.abs(px * ay - py * ax) <= wid + e.r) n++; } return n; }
+const SELFBUFF = new Set(['buff', 'banner', 'avatar', 'orbit', 'thorns', 'guard', 'summon', 'aura', 'vanish']);
+const PROJ_KINDS = new Set(['proj', 'volley', 'ball']);
+const GROUND_KINDS = new Set(['ground', 'trap', 'storm', 'field', 'gravity', 'prison', 'swarm', 'wall', 'detonate']);
+const LINE_LEN = { thrust: q => q.len, wave: q => q.len, beam: q => q.len, snipe: q => q.len, sunpiercer: q => q.len, stampede: q => q.len, spikes: q => 14 + (q.n || 5) * (q.sp || 17), boomerang: q => q.range };
+const SELF_R = { nova: q => q.r, spin: q => q.r, rings: q => q.r, abszero: q => q.r, taunt: q => q.r, counter: q => q.r };
+const TGT_RNG = { flurry: 1, bladedance: 1, siphon: 1, mark: 1, cone: 1 };
+const activeFlag = (p, k) => !!(p.sk && p.sk[k] && (p.sk[k].t == null || p.sk[k].t > 0.3));
+/* returns the best {slot,id,aim,score} the player could cast now (all gating mirrors Game.castSkill), or null.  Unknown kinds fall back to range/radius fields. */
 function pickSkill(tgt, foes, ctx) {
   const c = G.c, p = G.p, a = AS(); if (!a.skills) return null;
   const d0 = dist(tgt, p), ang = Math.atan2(tgt.y - p.y, tgt.x - p.x), bossy = tgt.kind === 'boss' || !!tgt.elite;
-  const near = foes.filter(e => Math.hypot(e.x - p.x, e.y - p.y) < 230);
-  let best = null;
+  const near = foes.filter(e => Math.hypot(e.x - p.x, e.y - p.y) < 230), melee = near.filter(e => Math.hypot(e.x - p.x, e.y - p.y) < 70);
+  const hpf = p.hp / p.maxHp; let best = null;
   for (let i = 0; i < 10; i++) {
     const h = c.hotbar[i]; if (!h || h.t !== 'skill') continue; const id = h.id, def = D.SKILLS[id], lv = c.skillLv[id] || 0; if (!def || !lv) continue;
     if ((p.cd[id] || 0) > 0) continue; const cost = def.mp * (c.sin === 'sloth' ? 0.85 : 1); if (p.mp < cost) continue;
-    if (def.hpCost && p.hp <= p.maxHp * (def.hpCost + 0.3)) continue;
+    if (def.hpCost && p.hp <= p.maxHp * (def.hpCost + 0.35)) continue;
     let q; try { q = C.skillParams(def, lv); } catch (e) { continue; }
-    const ult = isUlt(def), kind = q.kind, mul = q.mulL || q.mul || 0;
-    const reserve = p.st.maxMp * a.mpReserve / 100 * ((bossy || p.hp < p.maxHp * 0.5) ? 0.25 : 1);
-    let sc = 0, aim = null, n = 1;
-    if (kind === 'buff' || (def.buff && !mul)) {
-      if (p.tbuf.some(b => b.id === id)) continue; if (d0 > 230) continue; if (ult && a.ult === 'never') continue;
-      sc = 90; aim = tgt;
-    } else if (isHealKind(def, q)) {
-      if (p.hp > p.maxHp * 0.55) continue; sc = 120 + (1 - p.hp / p.maxHp) * 40; aim = tgt;
+    const ult = isUlt(def) || !!q.ult, kind = q.kind, mul = q.mulL || q.mul || 0;
+    if (ult && (a.ult === 'never')) continue;
+    if (ult && a.ult === 'boss' && !(bossy || near.length >= 4)) continue;
+    const reserve = p.st.maxMp * a.mpReserve / 100 * ((bossy || hpf < 0.5) ? 0.25 : 1);
+    let sc = 0, aim = tgt, n = 1, ground = false, needAim = false;
+    if (SELFBUFF.has(kind)) {
+      if (d0 > 210) continue;
+      if (kind === 'buff') { if (p.tbuf.some(b => b.id === id)) continue; sc = 90; }
+      else if (kind === 'avatar') { if (activeFlag(p, 'avatar') || p.tbuf.some(b => b.id === id)) continue; sc = 95; }
+      else if (kind === 'banner') { if (!near.length) continue; sc = 80; }
+      else if (kind === 'guard') { if (activeFlag(p, 'guard') || hpf > 0.8 || !near.length) continue; sc = 70 + (1 - hpf) * 30; }
+      else if (kind === 'thorns') { if (activeFlag(p, 'thorns') || !melee.length) continue; sc = 60; }
+      else if (kind === 'orbit') { if (d0 > 120) continue; sc = 55; }
+      else if (kind === 'summon') { if (d0 > 190) continue; sc = 65; }
+      else if (kind === 'aura') { if (countNear(p.x, p.y, q.r || 46, foes) < 2) continue; sc = 55; }
+      else if (kind === 'vanish') { if (hpf > 0.35 || !melee.length) continue; sc = 100; }
+      if (p.mp - cost < reserve * 0.5 && kind !== 'buff') continue;
+    } else if (kind === 'heal' || kind === 'barrier') {
+      if (hpf > 0.55) continue; sc = 120 + (1 - hpf) * 40;
+    } else if (kind === 'blink') {
+      if (!(melee.length && (hpf < 0.7 || melee.length >= 2)) || !(p.st.wprof === 'staff' || p.st.wprof === 'bow')) continue; sc = 50; aim = { x: p.x - Math.cos(ang) * 60, y: p.y - Math.sin(ang) * 60 }; ground = true; // retreat blink
+    } else if (kind === 'taunt') {
+      if (countNear(p.x, p.y, q.r || 90, foes) < 2) continue; sc = 45;
+    } else if (kind === 'counter') {
+      if (!melee.length || !melee.some(e => e.act || (e.ai && e.ai.state === 'chase'))) continue; if (p.mp - cost < reserve * 0.5) continue; sc = 60 + mul * 3;
+    } else if (kind === 'mark') {
+      if (!(bossy || foes.length <= 2) || tgt.status.mark || d0 > (q.rng || 190)) continue; if (p.mp - cost < reserve) continue; sc = 50 + (tgt.kind === 'boss' ? 40 : 0);
     } else {
       if (p.mp - cost < reserve) continue;
-      let reach = 60, rad = q.r || q.radius || 0;
-      switch (kind) {
-        case 'arc': reach = q.r + tgt.r - 4; if (d0 > reach) continue; n = foes.filter(e => C.inCone(p, e, ang, q.arc, q.r)).length; aim = tgt; break;
-        case 'nova': reach = q.r + tgt.r - 2; if (d0 > reach) continue; n = countNear(p.x, p.y, q.r, foes); aim = tgt; break;
-        case 'proj': { const sp = q.speed || 150; reach = sp * 0.95; if (d0 > reach) continue; const lp = lead(tgt, sp, q.cast || 0.25); if (!losShot(p.x, p.y, lp.x, lp.y)) continue; aim = lp; const a2 = Math.atan2(lp.y - p.y, lp.x - p.x);
-          n = q.explode ? countNear(tgt.x, tgt.y, q.explode, foes) : Math.max(1, (q.n || 1) > 1 ? Math.min(q.n, near.length ? countNear(tgt.x, tgt.y, 90, foes) : 1) : 1 + (q.pierce ? Math.max(0, lineCount(p, a2, reach, 8, foes) - 1) : 0)); if ((q.n || 1) > 1 && d0 > reach * 0.8) continue; break; }
-        case 'dash': { if (d0 < 52 || d0 > (q.dist || 80) + 24 || !segClear(p.x, p.y, tgt.x, tgt.y) || bossy && d0 < 70) continue; sc = 28 + (mul || 1) * 5; n = Math.max(1, lineCount(p, ang, q.dist || 80, 14, foes)); aim = tgt; break; }
-        case 'ground': { if (def.self) { reach = q.r + tgt.r; if (d0 > reach) continue; n = countNear(p.x, p.y, q.r, foes); aim = tgt; } else { const lp = lead(tgt, 1e9, 0); const lp2 = lead(tgt, (q.rng || 100) * 3, (q.cast || 0.25) + (q.delay || 0.5)); reach = (q.rng || 100) + rad * 0.4; if (d0 > reach) continue; aim = lp2; n = countNear(aim.x, aim.y, rad, foes); } break; }
-        case 'chain': reach = 135; if (d0 > reach || !losShot(p.x, p.y, tgt.x, tgt.y)) continue; n = Math.min(q.n || 3, Math.max(1, countNear(tgt.x, tgt.y, q.range || 70, foes))); aim = tgt; break;
-        default: { reach = q.rng || q.range || q.r || q.dist || 70; if (d0 > reach + tgt.r) continue; n = Math.max(1, countNear(tgt.x, tgt.y, rad || 40, foes)); aim = tgt; }
+      let rad = q.r || q.radius || q.area || q.tr || 0, aoe = false;
+      if (SELF_R[kind]) { const R = SELF_R[kind](q); if (d0 > R + tgt.r - 2) continue; n = countNear(p.x, p.y, R, foes); rad = R; aoe = R >= 40; }
+      else if (kind === 'arc' || kind === 'xslash') { const R = q.r; if (d0 > R + tgt.r - 4) continue; n = foes.filter(e => C.inCone(p, e, ang, q.arc, R)).length; rad = 0; }
+      else if (LINE_LEN[kind]) {
+        const len = LINE_LEN[kind](q) || 80, w = q.w || (kind === 'spikes' ? 14 : 8); if (d0 > len * 0.88) continue;
+        const lp = (kind === 'boomerang' || kind === 'snipe' || kind === 'sunpiercer' || kind === 'stampede') ? lead(tgt, q.speed || 260, q.cast || 0.3) : tgt; if (!losShot(p.x, p.y, lp.x, lp.y)) continue; aim = lp;
+        n = Math.max(1, lineCount(p, Math.atan2(lp.y - p.y, lp.x - p.x), len, w, foes)); needAim = true;
       }
-      if (kind !== 'dash') {
-        const aoe = rad >= 40 && kind !== 'proj' && kind !== 'chain';
-        if (aoe && !(n >= 3 || (n >= 2 && (bossy || p.mp > p.st.maxMp * 0.6)) || (bossy && tgt.kind === 'boss' && n >= 1))) continue;
+      else if (PROJ_KINDS.has(kind)) {
+        const sp = q.speed || 150, reach = kind === 'ball' ? 150 : (kind === 'volley' ? 190 : sp * 0.95); if (d0 > reach) continue;
+        const lp = lead(tgt, sp, q.cast || 0.25); if (!losShot(p.x, p.y, lp.x, lp.y)) continue; aim = lp; const a2 = Math.atan2(lp.y - p.y, lp.x - p.x);
+        if (kind === 'proj') n = q.explode ? countNear(tgt.x, tgt.y, q.explode, foes) : Math.max(1, (q.n || 1) > 1 ? Math.min(q.n, countNear(tgt.x, tgt.y, 90, foes)) : 1 + (q.pierce ? Math.max(0, lineCount(p, a2, reach, 8, foes) - 1) : 0));
+        else if (kind === 'ball') n = Math.max(1, countNear(tgt.x, tgt.y, q.r || 56, foes)); else n = Math.max(2, Math.min(q.n || 8, countNear(tgt.x, tgt.y, 70, foes) * 2));
+        if (kind === 'proj' && (q.n || 1) > 1 && d0 > reach * 0.8) continue; ground = true; needAim = true;
+      }
+      else if (kind === 'chain') { if (d0 > 135 || !losShot(p.x, p.y, tgt.x, tgt.y)) continue; n = Math.min(q.n || 3, Math.max(1, countNear(tgt.x, tgt.y, q.range || 70, foes))); }
+      else if (kind === 'dash' || kind === 'leap') { const dd = q.dist || 80; if (d0 < 48 || d0 > dd + (q.r || 0) + 20 || !segClear(p.x, p.y, tgt.x, tgt.y) || (bossy && d0 < 64)) continue; sc = 26 + (mul || 1) * 5; n = 1; ground = kind === 'leap'; }
+      else if (GROUND_KINDS.has(kind)) {
+        const rng = q.rng || 100; const lp2 = lead(tgt, rng * 3, (q.cast || 0.25) + (q.delay || (kind === 'trap' ? 0.6 : 0.4)));
+        if (d0 > rng + (rad || 20) * 0.4) continue; aim = (kind === 'detonate' || kind === 'trap') ? tgt : lp2; const R = rad || (kind === 'wall' ? (q.len || 90) / 2 : 40);
+        n = countNear(aim.x, aim.y, R, foes); if (kind === 'detonate' && !(['burn', 'shock', 'poison', 'bleed', 'freeze', 'curse', 'mark'].some(k => tgt.status[k]))) continue; ground = true; needAim = true; aoe = R >= 40;
+        if (kind === 'trap') sc = (mul || 2) * 0.8;
+      }
+      else if (TGT_RNG[kind]) { const R = q.rng || q.r || 120; if (d0 > R * 0.9 || !losShot(p.x, p.y, tgt.x, tgt.y)) continue; n = Math.max(1, countNear(tgt.x, tgt.y, 70, foes)); needAim = true; }
+      else { const R = q.rng || q.range || q.len || q.dist || q.r || 70; if (d0 > R + tgt.r) continue; n = Math.max(1, countNear(tgt.x, tgt.y, rad || 40, foes)); } // unknown kind: generic
+      if (kind !== 'dash' && kind !== 'leap') {
+        if (aoe && !(n >= 3 || (n >= 2 && (bossy || p.mp > p.st.maxMp * 0.6)) || bossy)) continue;
         if (!aoe && mul >= 2.2 && !bossy && p.mp < p.st.maxMp * 0.45 && near.length < 3) continue;
-        sc = (mul || 1.2) * Math.pow(n, 0.85) * (q.stag ? 1.15 : 1) * (q.status ? 1.1 : 1) * (bossy ? 1.25 : 1); if (kind === 'ground' && !def.self && tgt.kind !== 'boss') sc *= 0.85;
+        sc = Math.max(sc, (mul || 1.2) * Math.pow(n, 0.85) * (q.stag || q.stun ? 1.15 : 1) * (q.status ? 1.1 : 1) * (bossy ? 1.25 : 1));
+        if (kind === 'ground' && tgt.kind !== 'boss') sc *= 0.85;
+        if (kind === 'beam' || kind === 'cone' || kind === 'siphon') sc *= 1.5; // channels deal damage over time
       }
-      if (ult) { if (a.ult === 'never') continue; if (a.ult === 'boss' && !(bossy || near.length >= 4)) continue; sc *= 1.2; }
+      if (ult) sc *= 1.2;
     }
-    if (!best || sc > best.score) best = { slot: i, id, aim, score: sc, kind, ground: kind === 'ground' && !def.self };
+    if (!best || sc > best.score) best = { slot: i, id, aim, score: sc, kind, ground: ground || needAim };
   }
   return best;
 }
@@ -590,16 +630,13 @@ Auto.toggle = () => setOn(!on);
 
 /* ================================================================= rendering (world layer) */
 function drawReticle(ctx, e, T0, col, soft) {
-  const cx = Math.round(e.x), cy = Math.round(e.y + e.r * 0.85), rx = Math.round(e.r + (soft ? 4 : 6) + (soft ? 0 : Math.sin(T0 * 5) * 0.8)), ry = Math.max(3, Math.round(rx * 0.42));
+  const cx = Math.round(e.x), cy = Math.round(e.y + e.r * 0.9 + 1), rx = Math.round(e.r + (soft ? 5 : 9) + (soft ? 0 : Math.sin(T0 * 5) * 1)), ry = Math.max(4, Math.round(rx * 0.5));
   ctx.save(); ctx.lineCap = 'butt';
-  const arcs = soft ? 2 : 4, len = soft ? 0.5 : 0.62, rot = T0 * (soft ? -1.2 : 1.7);
+  const arcs = soft ? 2 : 4, len = soft ? 0.7 : 0.95, rot = T0 * (soft ? -1.2 : 1.7);
+  if (!soft) { ctx.globalAlpha = 0.22; ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 0.7; ctx.strokeStyle = 'rgba(0,0,0,.8)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); ctx.stroke(); ctx.strokeStyle = col; ctx.lineWidth = 1; ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); ctx.stroke(); }
   for (let pass = 0; pass < 2; pass++) {
-    ctx.strokeStyle = pass ? col : 'rgba(0,0,0,.65)'; ctx.lineWidth = pass ? (soft ? 1 : 2) : (soft ? 3 : 4); ctx.globalAlpha = pass ? (soft ? 0.8 : 1) : 0.8;
-    for (let k = 0; k < arcs; k++) { const th = rot + k * Math.PI * 2 / arcs; ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, th - len / 2, th + len / 2); ctx.stroke(); }
-  }
-  if (!soft) {
-    ctx.globalAlpha = 0.45; ctx.strokeStyle = col; ctx.lineWidth = 1; ctx.setLineDash([2, 3]); ctx.beginPath(); ctx.ellipse(cx, cy, rx + 3, ry + 1.5, 0, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
-    ctx.globalAlpha = 0.18; ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(cx, cy, rx - 1, ry - 1, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = pass ? col : 'rgba(0,0,0,.85)'; ctx.lineWidth = pass ? (soft ? 1 : 2) : (soft ? 3 : 4); ctx.globalAlpha = pass ? (soft ? 0.85 : 1) : 0.9;
+    for (let k = 0; k < arcs; k++) { const th = rot + k * Math.PI * 2 / arcs; ctx.beginPath(); ctx.ellipse(cx, cy, rx + (soft ? 0 : 2), ry + (soft ? 0 : 1), 0, th - len / 2, th + len / 2); ctx.stroke(); }
   }
   ctx.restore();
 }
@@ -614,11 +651,10 @@ function drawFloor(ctx) {
   const T0 = G.time, hv = hover; const lk = lockValid() ? lock : null;
   if (hv && hv !== lk && hv !== autoTgt) drawReticle(ctx, hv, T0, 'rgba(255,255,255,.7)', true);
   if (on && autoTgt && autoTgt !== lk && !autoTgt.dead && G.ents.indexOf(autoTgt) >= 0) drawReticle(ctx, autoTgt, T0, '#ff7a5a', true);
-  if (lk) drawReticle(ctx, lk, T0, lockCol(lk), false);
 }
 function drawTop(ctx) {
   const T0 = G.time, lk = lockValid() ? lock : null;
-  if (lk) drawArrow(ctx, lk, T0, lockCol(lk));
+  if (lk) { drawReticle(ctx, lk, T0, lockCol(lk), false); drawArrow(ctx, lk, T0, lockCol(lk)); }
   if (on && playing() && !G.p.dead && !safeZone()) {
     const p = G.p, pa = G.time < pausedUntil, a = 0.65 + 0.35 * Math.sin(T0 * 5);
     ctx.save(); ctx.font = 'bold 7px monospace'; ctx.textAlign = 'center'; ctx.globalAlpha = pa ? 0.5 : a; const txt = pa ? 'AUTO II' : 'AUTO', x = Math.round(p.x), y = Math.round(p.y - 22);

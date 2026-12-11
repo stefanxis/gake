@@ -359,7 +359,7 @@ Game.interact = function () {
   const it = nearestInteract(); if (!it) return;
   if (it.type === 'npc') { if (SB.tut) SB.tut('npc'); SB.UI.open('npc_' + it.n.id); }
   else if (it.type === 'dummy') SB.UI.open('dummy', it.e);
-  else if (it.type === 'portal') Game.toTown();
+  else if (it.type === 'portal') Game.usePortal(it.pt, true);
   else if (it.type === 'chest') {
     it.ch.open = true; const lv = (G.run && G.run.lv) || G.c.lv;
     for (let i = 0; i < 3; i++) C.dropItem(it.ch.x + R.r(-10, 10), it.ch.y + R.r(-8, 8), SB.genItem(lv, { min: 3, bonus: D.DIFFS[G.run.diff || 0].rar + 0.6, drop: G.p.st.drop }));
@@ -415,6 +415,7 @@ function spawnField(Z, diff) {
   m.spawns.forEach((s, i) => { const e = spawnAt(Z, s, i, diff); if (e) G.ents.push(e); });
 }
 function spawnAt(Z, s, idx, diff) {
+  if (s.mini && Z.mini && D.ENEMIES[Z.mini.mon]) return makeEnemy(Z.mini.mon, Math.min(60, Z.lv[1] + 1), s.x, s.y, { diff, elite: Z.mini.mod && D.ELITE_MODS[Z.mini.mod] ? [Z.mini.mod] : [R.pick(Object.keys(D.ELITE_MODS))], spawnIdx: idx, hpMul: 1.2 });
   const id = R.pick(Z.mons); const lv = Math.max(1, Math.round(Z.lv[0] + (Z.lv[1] - Z.lv[0]) * s.f));
   const eliteP = D.DIFFS[diff].elite; let elite = null;
   if (Math.random() < eliteP) { const keys = Object.keys(D.ELITE_MODS); elite = [R.pick(keys)]; if (diff >= 2 && Math.random() < 0.5) elite.push(R.pick(keys.filter(k => k !== elite[0]))); }
@@ -447,7 +448,7 @@ Game.nextRoom = function () {
   toast(SB.t('room') + ' ' + (run.room + 1) + '/' + run.rooms.length, '#fff'); Game.persist();
 };
 Game.enterZone = function (zid, o) {
-  o = o || {}; const c = G.c, Z = D.ZONES[zid];
+  o = o || {}; const c = G.c; if (!D.ZONES[zid]) zid = 'town'; const Z = D.ZONES[zid];
   G.ents = []; G.proj.length = 0; G.tele.length = 0; G.fx.length = 0; SB.FX.reset(); G.loot.length = 0; G.parts.length = 0; G.texts.length = 0; G.delayed.length = 0; G.respawn.length = 0; G.boss = null; G.recall = 0; G.run = null;
   const p = G.p; p.dead = false; p.act = null; p.dash = null; p.status = {}; p.kx = p.ky = 0; p.iframes = 0; p.stagger = 0; p.stun = 0;
   const diff = o.diff || 0;
@@ -468,13 +469,49 @@ Game.enterZone = function (zid, o) {
     else { G.run = { zone: zid, diff: 0 }; spawnField(Z, 0); }
   }
   p.x = G.map.spawn.x; p.y = G.map.spawn.y; p.vx = p.vy = 0;
+  if (o.arrive) { p.x = o.arrive.x; p.y = o.arrive.y; }
+  else if (o.from && G.map.portals) { const bp = G.map.portals.find(q => q.to === o.from && q.ax != null); if (bp) { p.x = bp.ax; p.y = bp.ay; } }
+  G.arriveCd = 0.5; for (const q of G.map.portals || []) q.armed = false;
   if (c.merc && !c.merc.down && zid !== 'arena') { const m = makeMerc(c); m.x = p.x - 12; m.y = p.y + 4; G.ents.push(m); }
   c.codex.zone[zid] = 1; G.zone = zid; G.cam.x = p.x - G.W / 2; G.cam.y = p.y - G.H / 2;
   if (SB.UI) { SB.UI.zoneTitle(Z); SB.UI.dirty = true; }
   if (SB.tut) SB.tut('zone:' + zid);
   Game.persist();
 };
-Game.toTown = function () { Game.enterZone('town'); };
+Game.refreshMerc = function () {
+  const c = G.c, p = G.p; G.ents = G.ents.filter(e => e.kind !== 'merc');
+  if (c.merc && !c.merc.down && !(G.run && G.run.zone === 'arena')) { const m = makeMerc(c); m.x = p.x - 12; m.y = p.y + 4; G.ents.push(m); }
+};
+Game.toTown = function () { G.ret = null; Game.enterZone('town'); };
+/* walk-in gates: edge portals travel to the neighbouring map, inst portals open the gate panel, exit portals leave an instance */
+Game.leaveInstance = function () {
+  const r = G.ret; G.ret = null;
+  if (r && D.ZONES[r.zone] && D.ZONES[r.zone].kind !== 'dungeon') Game.enterZone(r.zone, { arrive: { x: r.x, y: r.y } }); else Game.enterZone('town');
+};
+Game.usePortal = function (pt, byKey) {
+  if (!pt || pt.hidden) return;
+  if (pt.kind === 'exit' || !pt.kind) { if (byKey) Game.leaveInstance(); return; }
+  if (pt.kind === 'edge') {
+    const Z = D.ZONES[pt.to]; if (!Z) return;
+    if (Z.req && G.c.lv < Z.req) { if (!pt.warnT || G.time - pt.warnT > 2.5) { pt.warnT = G.time; toast(SB.t('lv_req', { n: Z.req }), '#f88'); } pt.armed = false; return; }
+    Game.enterZone(pt.to, { from: G.zone }); return;
+  }
+  if (pt.kind === 'inst') {
+    pt.armed = false; G.ret = { zone: G.zone, x: pt.ax, y: pt.ay };
+    if (pt.inst && pt.inst.k === 'arena') SB.UI.open('npc_arena'); else SB.UI.open('gate', pt.inst || { k: 'all' });
+  }
+};
+function checkPortals(dt) {
+  const p = G.p, m = G.map; if (!p || p.dead || !m || !m.portals) return;
+  if (G.arriveCd > 0) { G.arriveCd -= dt; return; }
+  if (G.run && G.run.zone === 'arena') return;
+  for (const pt of m.portals) {
+    if (pt.hidden || (pt.kind !== 'edge' && pt.kind !== 'inst')) continue;
+    const d = Math.hypot(pt.x - p.x, pt.y - p.y);
+    if (d > pt.r + 10) pt.armed = true;
+    else if (d < pt.r && pt.armed) { pt.armed = false; Game.usePortal(pt, false); return; }
+  }
+}
 Game.startDungeon = function (diff, challenge) { Game.enterZone('dungeon', { diff, challenge }); };
 Game.startWorld = function (diff, challenge) { Game.enterZone('world', { diff, challenge }); };
 Game.startArena = function (cls, diff) { Game.enterZone('arena', { cls, diff }); };
@@ -511,9 +548,10 @@ Game.bossDown = function (e) {
 function update(dt) {
   const p = G.p, c = G.c; G.time += dt;
   if (G.shake > 0) G.shake = Math.max(0, G.shake - dt * 14); if (G.flashT > 0) G.flashT -= dt;
-  if (G.run && G.run.zone === 'arena') { if (G.run.cd > 0) { G.run.cd -= dt; if (G.run.cd <= 0) C.text(p.x, p.y - 20, SB.t('fight'), '#fff', true); } else if (!G.run.over) { G.run.t += dt; if (G.run.t > 120) { G.run.over = true; G.run.exitT = 3; toast(SB.t('arena_draw'), '#ccc'); } } if (G.run.over) { G.run.exitT -= dt; if (G.run.exitT <= 0) { Game.toTown(); return; } } }
+  if (G.run && G.run.zone === 'arena') { if (G.run.cd > 0) { G.run.cd -= dt; if (G.run.cd <= 0) C.text(p.x, p.y - 20, SB.t('fight'), '#fff', true); } else if (!G.run.over) { G.run.t += dt; if (G.run.t > 120) { G.run.over = true; G.run.exitT = 3; toast(SB.t('arena_draw'), '#ccc'); } } if (G.run.over) { G.run.exitT -= dt; if (G.run.exitT <= 0) { Game.leaveInstance(); return; } } }
   const lockP = G.run && G.run.zone === 'arena' && G.run.cd > 0;
   if (!p.dead && !lockP) updatePlayer(p, dt);
+  checkPortals(dt);
   if (G.recall > 0) { G.recall -= dt; if (G.recall <= 0) { G.recall = 0; Game.toTown(); return; } }
   let cleared = true;
   for (let i = G.ents.length - 1; i >= 0; i--) {
@@ -591,7 +629,7 @@ function render() {
   if (SB.drawMapAnim) SB.drawMapAnim(ctx, m, cx, cy, W, H, T);
   const FX = SB.FX, SP = SB.Sprites;
   // portals / chests / loot
-  for (const pt of m.portals) { if (pt.hidden) continue; FX.drawPortal(ctx, pt, T); }
+  for (const pt of m.portals) { if (pt.hidden || (pt.kind && pt.kind !== 'exit')) continue; FX.drawPortal(ctx, pt, T); }
   for (const ch of m.chests) { const TT = SB.Tiles; if (TT && TT.obj('treasure_gold_chest_closed')) { if (!ch.open) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.18 + 0.1 * Math.sin(T * 4); ctx.fillStyle = '#ffd23f'; ctx.beginPath(); ctx.arc(Math.round(ch.x), Math.round(ch.y), 13, 0, 6.283); ctx.fill(); ctx.restore(); } TT.drawObj(ctx, ch.open ? 'treasure_gold_chest_open' : 'treasure_gold_chest_closed', Math.round(ch.x), Math.round(ch.y) + 8, T); } else FX.drawChest(ctx, ch, T); }
   for (const l of G.loot) FX.drawLoot(ctx, l, T);
   // telegraphs
@@ -601,10 +639,10 @@ function render() {
   const list = G.ents.slice();
   for (const n of m.npcs) if (!n.dummy) list.push({ kind: 'npc', n, y: (n.y + 0.5) * TS, x: (n.x + 0.5) * TS });
   if (G.sk && G.sk.map === m) for (const mn of G.sk.mins) list.push({ kind: 'skmin', mn, x: mn.x, y: mn.y });
-  if (m.decor && SB.Tiles) for (const d of m.decor) if (d.x > cx - 40 && d.x < cx + W + 40 && d.y > cy - 8 && d.y < cy + H + 64) list.push({ kind: 'deco', d, x: d.x, y: d.y });
+  if (m.decor && SB.Tiles) for (const d of m.decor) if (d.cv ? (d.dx + d.cv.width > cx && d.dx < cx + W && d.dy + d.cv.height > cy && d.dy < cy + H) : (d.x > cx - 40 && d.x < cx + W + 40 && d.y > cy - 8 && d.y < cy + H + 64)) list.push({ kind: 'deco', d, x: d.x, y: d.y });
   list.sort((a, b) => a.y - b.y);
   for (const e of list) {
-    if (e.kind === 'deco') { SB.Tiles.drawObj(ctx, e.d.key, e.d.x, e.d.y, T + e.d.ph); continue; }
+    if (e.kind === 'deco') { if (e.d.cv) ctx.drawImage(e.d.cv, e.d.dx, e.d.dy); else SB.Tiles.drawObj(ctx, e.d.key, e.d.x, e.d.y, T + e.d.ph); continue; }
     if (e.kind === 'skmin') { if (FX.drawMin) FX.drawMin(ctx, e.mn, T); continue; }
     if (e.x < cx - 48 || e.x > cx + W + 48 || e.y < cy - 48 || e.y > cy + H + 48) continue;
     if (e.kind === 'npc') { if (SP) SP.draw(ctx, 'npc_' + e.n.id, 'idle', T + e.n.x, e.x, e.y + 6, false, false); else SB.drawNpc(ctx, e.n, e.x, e.y, T); continue; }

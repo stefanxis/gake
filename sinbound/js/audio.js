@@ -142,7 +142,7 @@ S('swing_axe', 0.45, { cd: 0.07, v: 0.85 }, (E, o) => { N(E, { ft: 'lowpass', f:
 S('swing_spear', 0.25, { cd: 0.05, v: 0.8 }, (E, o) => { N(E, { ft: 'bandpass', f: 2200, f2: 5200, q: 1.4, a: 0.02, d: 0.13, v: 0.45 }); T(E, { f: 600, f2: 1500, a: 0.01, d: 0.12, v: 0.07, type: 'triangle' }); if (o.heavy) T(E, { t: 0.1, f: 200, f2: 90, d: 0.1, v: 0.3 }); });
 S('swing_dagger', 0.16, { cd: 0.04, v: 0.7 }, (E, o) => { N(E, { ft: 'bandpass', f: 3200, f2: 7000, q: 1.5, a: 0.01, d: 0.07, v: 0.4 }); T(E, { f: 3800, f2: 2400, d: 0.04, v: 0.06 }); });
 S('swing_bow', 0.28, { cd: 0.05, v: 0.8 }, (E, o) => { T(E, { type: 'triangle', f: 520, f2: 170, d: 0.14, v: 0.3, lp: 1400 }); N(E, { ft: 'highpass', f: 2500, d: 0.03, v: 0.3 }); N(E, { t: 0.03, ft: 'bandpass', f: 2800, f2: 1000, q: 1.2, a: 0.01, d: 0.12, v: 0.22 }); });
-S('swing_staff', 0.4, { cd: 0.06, v: 0.8 }, (E, o) => { T(E, { f: 520, f2: 1040, a: 0.02, d: 0.2, v: 0.2, rv: 0.2 }); T(E, { t: 0.04, f: 1560, f2: 2100, d: 0.18, v: 0.07, am: [30, 0.6] }); N(E, { ft: 'highpass', f: 5000, a: 0.03, d: 0.18, v: 0.1 }); });
+S('swing_staff', 0.9, { cd: 0.06, v: 0.8 }, (E, o) => { T(E, { f: 520, f2: 1040, a: 0.02, d: 0.2, v: 0.2, rv: 0.2 }); T(E, { t: 0.04, f: 1560, f2: 2100, d: 0.18, v: 0.07, am: [30, 0.6] }); N(E, { ft: 'highpass', f: 5000, a: 0.03, d: 0.18, v: 0.1 }); });
 S('shoot_enemy', 0.22, { cd: 0.07, max: 3, v: 0.55, pri: 0 }, (E, o) => { if (o.arrow) { T(E, { type: 'triangle', f: 400, f2: 160, d: 0.1, v: 0.25, lp: 1200 }); N(E, { ft: 'bandpass', f: 2200, f2: 900, d: 0.1, v: 0.18 }); } else { T(E, { f: 300, f2: 700, a: 0.02, d: 0.16, v: 0.18, type: 'triangle' }); N(E, { ft: 'bandpass', f: 1500, f2: 800, d: 0.15, v: 0.12 }); } });
 
 /* --- hits --- */
@@ -160,15 +160,15 @@ function hitCore(E, ele, crit, heavy) {
   if (crit) { B(E, { f: 1800, d: 0.35, v: 0.2, rv: 0.15 }); T(E, { type: 'sawtooth', f: 600, f2: 1600, d: 0.08, v: 0.1, lp: 3000 }); N(E, { ft: 'highpass', f: 6500, d: 0.05, v: 0.2 }); }
   if (heavy) { T(E, { f: 75, f2: 30, d: 0.45, v: 0.7 }); N(E, { ft: 'lowpass', f: 1500, f2: 150, d: 0.35, v: 0.5, rv: 0.2 }); }
 }
-for (const ele of ['phys', 'fire', 'ice', 'lightning', 'poison', 'dark', 'light']) S('hit_' + ele, 0.55, { cd: 0.035, max: 5, v: 0.85, sp: 0.07 }, (E, o) => hitCore(E, ele, o.crit, o.heavy));
-S('hit_heavy', 0.9, { pri: 2, cd: 0.08, max: 2, v: 0.9 }, (E, o) => hitCore(E, o.ele || 'phys', true, true));
+for (const ele of ['phys', 'fire', 'ice', 'lightning', 'poison', 'dark', 'light']) S('hit_' + ele, 1.05, { cd: 0.035, max: 5, v: 0.85, sp: 0.07 }, (E, o) => hitCore(E, ele, o.crit, o.heavy));
+S('hit_heavy', 1.1, { pri: 2, cd: 0.08, max: 2, v: 0.9 }, (E, o) => hitCore(E, o.ele || 'phys', true, true));
 S('hurt', 0.4, { pri: 2, cd: 0.08, max: 2, v: 1, sp: 0.04 }, (E, o) => { T(E, { f: 120, f2: 55, d: 0.18, v: 0.6 }); N(E, { ft: 'lowpass', f: 1800, f2: 400, d: 0.14, v: 0.45 }); T(E, { type: 'sawtooth', f: 260, f2: 120, d: 0.2, v: 0.2, lp: 700 }); if (o.heavy) T(E, { f: 70, f2: 30, d: 0.35, v: 0.6 }); });
 S('block', 0.5, { cd: 0.08, max: 2, v: 0.8 }, (E, o) => { B(E, { f: 1300, r: [1, 1.5, 2.17, 3.5], d: 0.35, v: 0.28 }); N(E, { ft: 'highpass', f: 4000, d: 0.04, v: 0.3 }); T(E, { f: 160, f2: 90, d: 0.08, v: 0.35 }); });
 S('dodge', 0.35, { cd: 0.12, v: 0.7 }, (E, o) => { N(E, { col: 'pink', ft: 'lowpass', f: 300, f2: 1400, q: 0.8, a: 0.07, d: 0.2, v: 0.5 }); N(E, { t: 0.02, ft: 'highpass', f: 3000, a: 0.05, d: 0.12, v: 0.07 }); });
-S('perfect_dodge', 1.2, { pri: 2, cd: 0.25, max: 1, v: 0.9 }, (E, o) => { [1318, 1760, 2637].forEach((f, i) => B(E, { f, t: i * 0.07, d: 0.7, v: 0.2, rv: 0.4 })); N(E, { ft: 'highpass', f: 7000, a: 0.1, d: 0.5, v: 0.07, rv: 0.2 }); T(E, { f: 220, f2: 440, d: 0.3, v: 0.12 }); });
+S('perfect_dodge', 1.4, { pri: 2, cd: 0.25, max: 1, v: 0.9 }, (E, o) => { [1318, 1760, 2637].forEach((f, i) => B(E, { f, t: i * 0.07, d: 0.7, v: 0.2, rv: 0.4 })); N(E, { ft: 'highpass', f: 7000, a: 0.1, d: 0.5, v: 0.07, rv: 0.2 }); T(E, { f: 220, f2: 440, d: 0.3, v: 0.12 }); });
 S('miss', 0.2, { cd: 0.2, max: 1, v: 0.35, pri: 0 }, (E, o) => { N(E, { ft: 'bandpass', f: 1200, f2: 2400, q: 1, a: 0.03, d: 0.1, v: 0.3 }); });
-S('break', 0.7, { pri: 2, cd: 0.3, max: 1, v: 0.9 }, (E, o) => { N(E, { ft: 'highpass', f: 2000, d: 0.1, v: 0.5 }); T(E, { f: 300, f2: 60, d: 0.35, v: 0.6 }); B(E, { f: 620, r: [1, 1.6, 2.3, 3.7], d: 0.5, v: 0.22, rv: 0.2 }); });
-S('react', 0.5, { cd: 0.12, max: 2, v: 0.55 }, (E, o) => { T(E, { f: 500, f2: 1900, a: 0.01, d: 0.18, v: 0.16, type: 'triangle' }); B(E, { f: 1760, t: 0.06, d: 0.3, v: 0.12, rv: 0.2 }); N(E, { ft: 'highpass', f: 4000, a: 0.01, d: 0.12, v: 0.15 }); });
+S('break', 1.2, { pri: 2, cd: 0.3, max: 1, v: 0.9 }, (E, o) => { N(E, { ft: 'highpass', f: 2000, d: 0.1, v: 0.5 }); T(E, { f: 300, f2: 60, d: 0.35, v: 0.6 }); B(E, { f: 620, r: [1, 1.6, 2.3, 3.7], d: 0.5, v: 0.22, rv: 0.2 }); });
+S('react', 0.7, { cd: 0.12, max: 2, v: 0.55 }, (E, o) => { T(E, { f: 500, f2: 1900, a: 0.01, d: 0.18, v: 0.16, type: 'triangle' }); B(E, { f: 1760, t: 0.06, d: 0.3, v: 0.12, rv: 0.2 }); N(E, { ft: 'highpass', f: 4000, a: 0.01, d: 0.12, v: 0.15 }); });
 
 /* --- death --- */
 S('die_small', 0.5, { cd: 0.05, max: 4, v: 0.8 }, (E, o) => { T(E, { f: 420, f2: 90, d: 0.2, v: 0.35 }); N(E, { ft: 'lowpass', f: 2200, f2: 400, d: 0.14, v: 0.4 }); N(E, { t: 0.05, ft: 'highpass', f: 5000, d: 0.04, v: 0.1 }); });
@@ -184,7 +184,7 @@ S('merc_down', 0.6, { cd: 0.4, max: 1, v: 0.6 }, (E, o) => { T(E, { f: 330, f2: 
 
 /* --- skills --- */
 S('cast_arc', 0.5, { cd: 0.06, v: 0.9 }, (E, o) => { const P = pal(o), big = o.big ? 1.3 : 1; N(E, { col: P.col, ft: 'bandpass', f: P.nf * 0.5, f2: P.nf * 1.8, q: 1, a: 0.04, d: 0.24 * big, v: 0.55 }); T(E, { type: P.ty, f: P.f * 1.2, f2: P.f * 3, d: 0.2, v: 0.1, lp: 3000 }); T(E, { f: 120, f2: 55, d: 0.14, v: 0.3 }); accent(E, o.ele, 0.05, 0.8); });
-S('cast_nova', 1.0, { cd: 0.08, v: 0.95, pri: 2 }, (E, o) => { const P = pal(o); T(E, { type: P.ty, f: P.f, f2: P.f * 3, a: 0.1, d: 0.35, v: 0.16, lp: 3500, rv: 0.2 }); N(E, { col: P.col, ft: 'bandpass', f: 300, f2: P.nf * 1.5, q: 0.9, a: 0.14, d: 0.4, v: 0.5, rv: 0.2 }); T(E, { t: 0.2, f: 190, f2: 45, d: 0.4, v: 0.6 }); N(E, { t: 0.2, ft: 'lowpass', f: 2200, f2: 300, d: 0.35, v: 0.4 }); accent(E, o.ele, 0.2, 1); });
+S('cast_nova', 1.2, { cd: 0.08, v: 0.95, pri: 2 }, (E, o) => { const P = pal(o); T(E, { type: P.ty, f: P.f, f2: P.f * 3, a: 0.1, d: 0.35, v: 0.16, lp: 3500, rv: 0.2 }); N(E, { col: P.col, ft: 'bandpass', f: 300, f2: P.nf * 1.5, q: 0.9, a: 0.14, d: 0.4, v: 0.5, rv: 0.2 }); T(E, { t: 0.2, f: 190, f2: 45, d: 0.4, v: 0.6 }); N(E, { t: 0.2, ft: 'lowpass', f: 2200, f2: 300, d: 0.35, v: 0.4 }); accent(E, o.ele, 0.2, 1); });
 S('cast_proj', 0.5, { cd: 0.05, max: 4, v: 0.85 }, (E, o) => {
   const P = pal(o); const n = Math.min(o.n || 1, 5);
   for (let i = 0; i < n; i++) { const t = i * 0.025;
@@ -194,7 +194,7 @@ S('cast_proj', 0.5, { cd: 0.05, max: 4, v: 0.85 }, (E, o) => {
   if (!o.arrow) accent(E, o.ele, 0.02, 0.5);
 });
 S('cast_dash', 0.4, { cd: 0.08, v: 0.85 }, (E, o) => { N(E, { ft: 'bandpass', f: 400, f2: 4500, q: 0.9, a: 0.03, d: 0.2, v: 0.6 }); T(E, { f: 140, f2: 70, d: 0.1, v: 0.35 }); T(E, { f: 300, f2: 1200, a: 0.02, d: 0.18, v: 0.1 }); accent(E, o.ele, 0.05, 0.4); });
-S('cast_ground', 2.6, { cd: 0.08, v: 0.95, pri: 2 }, (E, o) => {
+S('cast_ground', 4.2, { cd: 0.08, v: 0.95, pri: 2 }, (E, o) => {
   const P = pal(o), dl = clamp(o.delay == null ? 0.5 : o.delay, 0, 1.5), ticks = clamp(o.ticks || 1, 1, 8), gap = clamp(o.gap || 0.3, 0.1, 0.5);
   T(E, { type: P.ty, f: P.f, f2: P.f * 2, a: Math.max(0.05, dl * 0.8), d: 0.12, v: 0.12, lp: 1800, rv: 0.15 });
   for (let i = 0; i < ticks; i++) { const t = dl + i * gap, s = i === 0 ? 1 : 0.6;
@@ -204,17 +204,17 @@ S('cast_ground', 2.6, { cd: 0.08, v: 0.95, pri: 2 }, (E, o) => {
   }
 });
 S('cast_chain', 0.9, { cd: 0.1, v: 0.9, pri: 2 }, (E, o) => { const n = clamp(o.n || 4, 2, 6); for (let i = 0; i < n; i++) { const t = i * 0.075, k = Math.pow(0.93, i); T(E, { t, type: 'sawtooth', f: 2800 * k, f2: 260 * k, d: 0.09, v: 0.22 }); N(E, { t, ft: 'highpass', f: 3000, d: 0.07, v: 0.32, am: [80, 0.7] }); } T(E, { type: 'square', f: 55, d: 0.4, v: 0.2, am: [50, 1], lp: 300 }); N(E, { t: n * 0.07, col: 'brown', ft: 'lowpass', f: 400, d: 0.4, v: 0.3 }); });
-S('cast_buff', 1.0, { cd: 0.15, v: 0.9, pri: 2 }, (E, o) => { [392, 523, 659].forEach((f, i) => T(E, { t: i * 0.07, f, d: 0.35, v: 0.2, type: 'triangle', rv: 0.3 })); N(E, { ft: 'highpass', f: 6000, a: 0.2, d: 0.35, v: 0.08 }); T(E, { f: 196, d: 0.55, a: 0.1, v: 0.14, rv: 0.2 }); B(E, { f: 1047, t: 0.21, d: 0.5, v: 0.1, rv: 0.3 }); });
-S('cast_heal', 1.4, { cd: 0.15, v: 0.9, pri: 2 }, (E, o) => { [523, 659, 784, 1047].forEach((f, i) => B(E, { f, t: i * 0.09, d: 0.7, v: 0.16, rv: 0.35 })); T(E, { f: 262, a: 0.15, d: 0.7, v: 0.13, type: 'triangle', rv: 0.3 }); N(E, { ft: 'highpass', f: 7000, a: 0.2, d: 0.4, v: 0.05 }); });
-S('cast_summon', 1.4, { cd: 0.2, v: 0.9, pri: 2 }, (E, o) => { T(E, { type: 'sawtooth', f: 70, f2: 150, a: 0.3, d: 0.5, v: 0.28, lp: 400, lp2: 1000, vib: [6, 40], rv: 0.3 }); N(E, { ft: 'bandpass', f: 900, f2: 300, q: 2, a: 0.25, d: 0.5, v: 0.3, rv: 0.3 }); B(E, { f: 233, t: 0.5, d: 0.7, v: 0.16, rv: 0.4 }); T(E, { t: 0.6, f: 90, f2: 38, d: 0.35, v: 0.6 }); });
-S('cast_teleport', 0.6, { cd: 0.15, v: 0.85 }, (E, o) => { T(E, { f: 200, f2: 2800, d: 0.12, v: 0.22 }); N(E, { t: 0.1, ft: 'bandpass', f: 5000, f2: 800, q: 1.5, d: 0.22, v: 0.35 }); T(E, { t: 0.12, f: 2800, f2: 300, d: 0.2, v: 0.18 }); B(E, { f: 1568, t: 0.18, d: 0.3, v: 0.08, rv: 0.2 }); });
+S('cast_buff', 1.4, { cd: 0.15, v: 0.9, pri: 2 }, (E, o) => { [392, 523, 659].forEach((f, i) => T(E, { t: i * 0.07, f, d: 0.35, v: 0.2, type: 'triangle', rv: 0.3 })); N(E, { ft: 'highpass', f: 6000, a: 0.2, d: 0.35, v: 0.08 }); T(E, { f: 196, d: 0.55, a: 0.1, v: 0.14, rv: 0.2 }); B(E, { f: 1047, t: 0.21, d: 0.5, v: 0.1, rv: 0.3 }); });
+S('cast_heal', 1.6, { cd: 0.15, v: 0.9, pri: 2 }, (E, o) => { [523, 659, 784, 1047].forEach((f, i) => B(E, { f, t: i * 0.09, d: 0.7, v: 0.16, rv: 0.35 })); T(E, { f: 262, a: 0.15, d: 0.7, v: 0.13, type: 'triangle', rv: 0.3 }); N(E, { ft: 'highpass', f: 7000, a: 0.2, d: 0.4, v: 0.05 }); });
+S('cast_summon', 1.8, { cd: 0.2, v: 0.9, pri: 2 }, (E, o) => { T(E, { type: 'sawtooth', f: 70, f2: 150, a: 0.3, d: 0.5, v: 0.28, lp: 400, lp2: 1000, vib: [6, 40], rv: 0.3 }); N(E, { ft: 'bandpass', f: 900, f2: 300, q: 2, a: 0.25, d: 0.5, v: 0.3, rv: 0.3 }); B(E, { f: 233, t: 0.5, d: 0.7, v: 0.16, rv: 0.4 }); T(E, { t: 0.6, f: 90, f2: 38, d: 0.35, v: 0.6 }); });
+S('cast_teleport', 0.8, { cd: 0.15, v: 0.85 }, (E, o) => { T(E, { f: 200, f2: 2800, d: 0.12, v: 0.22 }); N(E, { t: 0.1, ft: 'bandpass', f: 5000, f2: 800, q: 1.5, d: 0.22, v: 0.35 }); T(E, { t: 0.12, f: 2800, f2: 300, d: 0.2, v: 0.18 }); B(E, { f: 1568, t: 0.18, d: 0.3, v: 0.08, rv: 0.2 }); });
 S('cast_ult', 2.8, { pri: 3, cd: 0.4, max: 1, v: 1 }, (E, o) => {
   const P = pal(o);
   T(E, { f: 95, f2: 22, d: 1.5, v: 0.95 }); N(E, { ft: 'lowpass', f: 3000, f2: 100, d: 1.4, v: 0.8, rv: 0.5 }); T(E, { type: 'sawtooth', f: 240, f2: 52, d: 1.1, v: 0.3, lp: 900, rv: 0.3 });
   [523, 784, 1047, 1568].forEach((f, i) => B(E, { f, t: 0.04 + i * 0.05, d: 1.5, v: 0.12, rv: 0.5 })); accent(E, o.ele, 0.02, 1.4);
   N(E, { t: 0.05, col: P.col, ft: 'bandpass', f: 600, f2: P.nf, q: 0.8, d: 0.9, v: 0.35, rv: 0.4 });
 });
-S('ult_riser', 1.6, { pri: 3, cd: 0.4, max: 1, v: 0.9 }, (E, o) => { const L = clamp(o.dur || 0.6, 0.25, 1.2); T(E, { type: 'sawtooth', f: 60, f2: 900, fd: L, a: L, d: 0.08, v: 0.22, lp: 250, lp2: 6000, lpd: L, rv: 0.2 }); N(E, { ft: 'bandpass', f: 200, f2: 7000, fd: L, q: 0.9, a: L, d: 0.08, v: 0.5 }); T(E, { f: 400, f2: 1800, fd: L, a: L, d: 0.08, v: 0.1, am: [14, 0.7] }); });
+S('ult_riser', 1.7, { pri: 3, cd: 0.4, max: 1, v: 0.9 }, (E, o) => { const L = clamp(o.dur || 0.6, 0.25, 1.2); T(E, { type: 'sawtooth', f: 60, f2: 900, fd: L, a: L, d: 0.08, v: 0.22, lp: 250, lp2: 6000, lpd: L, rv: 0.2 }); N(E, { ft: 'bandpass', f: 200, f2: 7000, fd: L, q: 0.9, a: L, d: 0.08, v: 0.5 }); T(E, { f: 400, f2: 1800, fd: L, a: L, d: 0.08, v: 0.1, am: [14, 0.7] }); });
 S('sk_meteor', 3.0, { pri: 3, cd: 0.4, max: 1, v: 1 }, (E, o) => {
   const dl = clamp(o.delay == null ? 0.9 : o.delay, 0.4, 1.4);
   T(E, { type: 'sawtooth', f: 80, f2: 200, a: dl * 0.4, d: 0.3, v: 0.15, lp: 500, rv: 0.2 });
@@ -223,12 +223,12 @@ S('sk_meteor', 3.0, { pri: 3, cd: 0.4, max: 1, v: 1 }, (E, o) => {
   for (let i = 0; i < 6; i++) N(E, { t: dl + 0.1 + i * 0.08, ft: 'bandpass', f: 1500 + i * 300, d: 0.04, v: 0.2 });
   N(E, { t: dl + 0.2, col: 'brown', ft: 'lowpass', f: 250, d: 1.0, v: 0.6 });
 });
-S('sk_frost_nova', 1.5, { pri: 2, cd: 0.2, max: 1, v: 0.95 }, (E, o) => {
+S('sk_frost_nova', 1.6, { pri: 2, cd: 0.2, max: 1, v: 0.95 }, (E, o) => {
   T(E, { f: 400, f2: 3000, a: 0.05, d: 0.3, v: 0.16, rv: 0.2 }); N(E, { ft: 'highpass', f: 3000, f2: 7000, a: 0.1, d: 0.5, v: 0.25, rv: 0.2 }); T(E, { t: 0.1, f: 90, f2: 40, d: 0.5, v: 0.55 });
   [1568, 2093, 2637, 3136].forEach((f, i) => B(E, { f, t: 0.1 + i * 0.05, d: 0.9, v: 0.12, rv: 0.5 })); const r = rng32(5);
   for (let i = 0; i < 7; i++) N(E, { t: 0.2 + r() * 0.4, ft: 'highpass', f: 5000 + r() * 2000, d: 0.025, v: 0.2 });
 });
-S('sk_chain_lightning', 1.2, { pri: 2, cd: 0.2, max: 1, v: 0.95 }, (E, o) => { const n = clamp(o.n || 4, 3, 7); for (let i = 0; i < n; i++) { const t = i * 0.085, k = Math.pow(0.92, i); T(E, { t, type: 'sawtooth', f: 3200 * k, f2: 220 * k, d: 0.1, v: 0.25 }); N(E, { t, ft: 'highpass', f: 2500, d: 0.09, v: 0.4, am: [90, 0.8] }); T(E, { t, type: 'square', f: 70 + i * 9, d: 0.1, v: 0.12, lp: 400 }); } N(E, { t: n * 0.085, col: 'brown', ft: 'lowpass', f: 500, f2: 120, d: 0.7, v: 0.5, rv: 0.4 }); });
+S('sk_chain_lightning', 1.6, { pri: 2, cd: 0.2, max: 1, v: 0.95 }, (E, o) => { const n = clamp(o.n || 4, 3, 7); for (let i = 0; i < n; i++) { const t = i * 0.085, k = Math.pow(0.92, i); T(E, { t, type: 'sawtooth', f: 3200 * k, f2: 220 * k, d: 0.1, v: 0.25 }); N(E, { t, ft: 'highpass', f: 2500, d: 0.09, v: 0.4, am: [90, 0.8] }); T(E, { t, type: 'square', f: 70 + i * 9, d: 0.1, v: 0.12, lp: 400 }); } N(E, { t: n * 0.085, col: 'brown', ft: 'lowpass', f: 500, f2: 120, d: 0.7, v: 0.5, rv: 0.4 }); });
 S('sk_arrow_rain', 2.8, { pri: 2, cd: 0.2, max: 1, v: 0.9 }, (E, o) => {
   N(E, { ft: 'bandpass', f: 600, f2: 3000, q: 0.8, a: 0.15, d: 0.2, v: 0.35 }); const r = rng32(11), n = 16, span = clamp((o.ticks || 6) * (o.gap || 0.35), 0.8, 2.2), dl = clamp(o.delay == null ? 0.3 : o.delay, 0.1, 0.6);
   for (let i = 0; i < n; i++) { const t = dl + 0.1 + r() * span; T(E, { t, type: 'triangle', f: 1800 + r() * 900, f2: 700, d: 0.04, v: 0.14 }); N(E, { t, ft: 'bandpass', f: 2500 + r() * 2000, d: 0.035, v: 0.2 }); if (i % 3 === 0) T(E, { t: t + 0.01, f: 140, f2: 80, d: 0.08, v: 0.2 }); }
@@ -238,25 +238,25 @@ S('sk_warcry', 1.4, { pri: 3, cd: 0.4, max: 1, v: 1 }, (E, o) => {
   N(E, { ft: 'bandpass', f: 700, f2: 500, q: 3, a: 0.05, d: 0.55, v: 0.35 }); N(E, { ft: 'bandpass', f: 1300, f2: 1000, q: 3, a: 0.05, d: 0.45, v: 0.2 });
   T(E, { f: 75, f2: 38, d: 0.45, v: 0.55 }); B(E, { f: 880, t: 0.05, d: 0.9, v: 0.08, rv: 0.5 }); N(E, { t: 0.04, ft: 'lowpass', f: 2500, f2: 300, d: 0.25, v: 0.3 });
 });
-S('explode', 1.1, { pri: 2, cd: 0.06, max: 3, v: 0.9 }, (E, o) => { const P = pal(o); T(E, { f: 120, f2: 34, d: 0.6, v: 0.8 }); N(E, { ft: 'lowpass', f: 2500, f2: 120, d: 0.55, v: 0.65, rv: 0.25 }); accent(E, o.ele, 0, 1.1); N(E, { col: P.col, t: 0.05, ft: 'bandpass', f: P.nf, f2: P.nf * 0.4, d: 0.4, v: 0.2 }); });
+S('explode', 1.2, { pri: 2, cd: 0.06, max: 3, v: 0.9 }, (E, o) => { const P = pal(o); T(E, { f: 120, f2: 34, d: 0.6, v: 0.8 }); N(E, { ft: 'lowpass', f: 2500, f2: 120, d: 0.55, v: 0.65, rv: 0.25 }); accent(E, o.ele, 0, 1.1); N(E, { col: P.col, t: 0.05, ft: 'bandpass', f: P.nf, f2: P.nf * 0.4, d: 0.4, v: 0.2 }); });
 S('trap_set', 0.3, { cd: 0.1, v: 0.7 }, (E, o) => { N(E, { ft: 'highpass', f: 3000, d: 0.03, v: 0.4 }); T(E, { type: 'square', f: 800, f2: 400, d: 0.05, v: 0.12, lp: 2500 }); N(E, { t: 0.08, ft: 'bandpass', f: 2000, d: 0.04, v: 0.3 }); });
 S('trap_trigger', 0.7, { pri: 2, cd: 0.1, max: 2, v: 0.9 }, (E, o) => { N(E, { ft: 'highpass', f: 2500, d: 0.06, v: 0.55 }); T(E, { f: 300, f2: 1800, a: 0.005, d: 0.1, v: 0.18, type: 'triangle' }); B(E, { f: 780, r: [1, 1.5, 2.4, 3.2], t: 0.04, d: 0.4, v: 0.2 }); T(E, { f: 110, f2: 45, d: 0.2, v: 0.5 }); });
 
 /* --- boss / telegraph --- */
 S('tele_warn', 0.3, { pri: 1, cd: 0.1, max: 2, v: 0.5, sp: 0.02 }, (E, o) => { T(E, { type: 'square', f: 1760, d: 0.045, v: 0.18, lp: 3500 }); T(E, { t: 0.09, type: 'square', f: 1760 * (o.low ? 0.75 : 1), d: 0.045, v: 0.15, lp: 3500 }); if (o.big) T(E, { f: 220, f2: 160, d: 0.2, v: 0.18, type: 'triangle' }); });
-S('tele_slam', 0.9, { pri: 1, cd: 0.14, max: 2, v: 0.8 }, (E, o) => { T(E, { f: 85, f2: 30, d: 0.5, v: 0.75 }); N(E, { ft: 'lowpass', f: 1600, f2: 120, d: 0.4, v: 0.5, rv: 0.2 }); });
+S('tele_slam', 0.95, { pri: 1, cd: 0.14, max: 2, v: 0.8 }, (E, o) => { T(E, { f: 85, f2: 30, d: 0.5, v: 0.75 }); N(E, { ft: 'lowpass', f: 1600, f2: 120, d: 0.4, v: 0.5, rv: 0.2 }); });
 S('boss_roar', 2.8, { pri: 3, cd: 0.8, max: 1, v: 1 }, (E, o) => {
   T(E, { type: 'sawtooth', f: 92, f2: 58, a: 0.12, d: 1.8, v: 0.4, lp: 1800, lp2: 260, vib: [7, 50], rv: 0.35 }); T(E, { type: 'sawtooth', f: 97, f2: 60, a: 0.12, d: 1.8, v: 0.3, lp: 1500, lp2: 240 });
   N(E, { ft: 'bandpass', f: 700, f2: 280, q: 2.5, a: 0.15, d: 1.6, v: 0.45, rv: 0.4 }); N(E, { ft: 'bandpass', f: 1300, f2: 500, q: 3, a: 0.15, d: 1.2, v: 0.2 });
   T(E, { t: 0.05, f: 48, f2: 28, d: 1.4, v: 0.9 }); N(E, { t: 0.05, col: 'brown', ft: 'lowpass', f: 300, d: 1.2, v: 0.7, rv: 0.4 }); B(E, { f: 110, t: 0.1, d: 2.2, v: 0.14, rv: 0.6 });
 });
-S('boss_intro', 3.4, { pri: 3, cd: 2, max: 1, v: 1 }, (E, o) => { T(E, { type: 'sawtooth', f: 45, f2: 90, a: 1.2, d: 0.5, v: 0.3, lp: 200, lp2: 500, rv: 0.5 }); N(E, { col: 'brown', ft: 'lowpass', f: 150, f2: 500, a: 1.2, d: 0.5, v: 0.6 }); B(E, { f: 82, t: 1.2, d: 2.0, v: 0.3, rv: 0.7 }); B(E, { f: 82, t: 2.1, d: 1.3, v: 0.22, rv: 0.7 }); T(E, { type: 'sawtooth', f: 90, f2: 55, t: 1.4, a: 0.1, d: 1.4, v: 0.3, lp: 1200, lp2: 250, vib: [6, 45], rv: 0.4 }); });
+S('boss_intro', 3.7, { pri: 3, cd: 2, max: 1, v: 1 }, (E, o) => { T(E, { type: 'sawtooth', f: 45, f2: 90, a: 1.2, d: 0.5, v: 0.3, lp: 200, lp2: 500, rv: 0.5 }); N(E, { col: 'brown', ft: 'lowpass', f: 150, f2: 500, a: 1.2, d: 0.5, v: 0.6 }); B(E, { f: 82, t: 1.2, d: 2.0, v: 0.3, rv: 0.7 }); B(E, { f: 82, t: 2.1, d: 1.3, v: 0.22, rv: 0.7 }); T(E, { type: 'sawtooth', f: 90, f2: 55, t: 1.4, a: 0.1, d: 1.4, v: 0.3, lp: 1200, lp2: 250, vib: [6, 45], rv: 0.4 }); });
 S('gong', 2.4, { pri: 2, cd: 0.5, max: 1, v: 0.8 }, (E, o) => { B(E, { f: 98, r: [1, 1.52, 2.09, 2.68, 3.4], d: 2.2, v: 0.3, rv: 0.5 }); N(E, { ft: 'lowpass', f: 1500, d: 0.08, v: 0.3 }); });
 
 /* --- items / loot / economy --- */
 const RAR_N = [0, 1, 2, 3, 4, 5, 6, 7];
 RAR_N.slice(1).forEach(r => {
-  S('loot_drop_' + r, [0.25, 0.4, 0.8, 1.1, 1.6, 2.0, 2.6][r - 1], { cd: r >= 5 ? 0.3 : 0.06, max: r >= 4 ? 1 : 3, pri: r >= 4 ? 2 : 0, v: [0.5, 0.55, 0.7, 0.8, 0.9, 0.95, 1][r - 1] }, (E, o) => {
+  S('loot_drop_' + r, [0.25, 0.4, 1.3, 1.5, 1.7, 2.0, 2.6][r - 1], { cd: r >= 5 ? 0.3 : 0.06, max: r >= 4 ? 1 : 3, pri: r >= 4 ? 2 : 0, v: [0.5, 0.55, 0.7, 0.8, 0.9, 0.95, 1][r - 1] }, (E, o) => {
     const notes = [[700], [900, 1200], [1568, 2093], [1047, 1319, 1568], [1047, 1319, 1568, 2093], [880, 1175, 1480, 1760, 2349], [784, 988, 1175, 1568, 1976, 2637]][r - 1];
     if (r <= 2) { T(E, { f: notes[0], f2: notes[0] * 0.8, d: 0.08, v: 0.2, type: 'triangle' }); N(E, { ft: 'highpass', f: 5000, d: 0.04, v: 0.2 }); if (r === 2) B(E, { f: notes[1], t: 0.04, d: 0.3, v: 0.12 }); return; }
     notes.forEach((f, i) => B(E, { f, t: i * (r >= 5 ? 0.075 : 0.06), d: 0.4 + r * 0.12, v: 0.13 + r * 0.01, rv: 0.2 + r * 0.06 }));
@@ -275,16 +275,16 @@ S('potion', 0.9, { cd: 0.2, max: 1, v: 0.9 }, (E, o) => {
   if (o.mana) [880, 1175, 1568].forEach((f, i) => B(E, { f, t: 0.38 + i * 0.06, d: 0.4, v: 0.1, rv: 0.2 })); else { T(E, { t: 0.4, f: 330, f2: 400, d: 0.3, v: 0.15, type: 'triangle', rv: 0.1 }); B(E, { f: 659, t: 0.4, d: 0.4, v: 0.1 }); }
 });
 S('eat', 0.6, { cd: 0.2, max: 1, v: 0.8 }, (E, o) => { for (let i = 0; i < 4; i++) { N(E, { t: i * 0.09, ft: 'bandpass', f: 1500, d: 0.05, v: 0.4 }); T(E, { t: i * 0.09, f: 200, f2: 120, d: 0.04, v: 0.2 }); } });
-S('recall', 1.4, { cd: 0.5, max: 1, pri: 2, v: 0.9 }, (E, o) => { T(E, { f: 300, f2: 1500, a: 0.6, d: 0.2, v: 0.15, am: [10, 0.6], rv: 0.3 }); N(E, { ft: 'bandpass', f: 400, f2: 4000, a: 0.6, d: 0.2, v: 0.2 }); B(E, { f: 880, t: 0.2, d: 0.8, v: 0.1, rv: 0.4 }); });
+S('recall', 1.7, { cd: 0.5, max: 1, pri: 2, v: 0.9 }, (E, o) => { T(E, { f: 300, f2: 1500, a: 0.6, d: 0.2, v: 0.15, am: [10, 0.6], rv: 0.3 }); N(E, { ft: 'bandpass', f: 400, f2: 4000, a: 0.6, d: 0.2, v: 0.2 }); B(E, { f: 880, t: 0.2, d: 0.8, v: 0.1, rv: 0.4 }); });
 S('levelup', 3.0, { pri: 3, cd: 0.8, max: 1, v: 1 }, (E, o) => {
   [523, 659, 784, 1047].forEach((f, i) => { const t = i * 0.13; T(E, { t, f, d: 0.5, v: 0.22, type: 'triangle', rv: 0.4 }); B(E, { f: f * 2, t, d: 0.9, v: 0.12, rv: 0.4 }); });
   [523, 659, 784, 1047, 1319].forEach(f => T(E, { t: 0.56, f, a: 0.04, d: 1.6, v: 0.1, type: 'sine', rv: 0.5 })); T(E, { t: 0.56, f: 131, a: 0.05, d: 1.5, v: 0.2, type: 'triangle' });
   N(E, { t: 0.56, ft: 'highpass', f: 6000, a: 0.1, d: 1.2, v: 0.06, rv: 0.5 }); T(E, { f: 80, f2: 40, d: 0.4, v: 0.4 });
 });
-S('victory', 2.2, { pri: 3, cd: 1, max: 1, v: 0.95 }, (E, o) => { [392, 392, 392, 523, 659, 523, 784].forEach((f, i) => { const t = [0, 0.14, 0.28, 0.42, 0.62, 0.8, 0.98][i]; T(E, { t, f, d: 0.3 + (i > 4 ? 0.5 : 0), v: 0.2, type: 'triangle', rv: 0.4 }); T(E, { t, f: f / 2, d: 0.3, v: 0.1, type: 'sawtooth', lp: 700 }); }); B(E, { f: 1568, t: 0.98, d: 1.2, v: 0.14, rv: 0.5 }); });
-S('defeat', 1.6, { pri: 3, cd: 1, max: 1, v: 0.9 }, (E, o) => { [392, 349, 311, 262].forEach((f, i) => T(E, { t: i * 0.22, f, d: 0.4, v: 0.18, type: 'triangle', rv: 0.4 })); T(E, { f: 65, d: 1.2, a: 0.1, v: 0.25 }); });
-S('quest_new', 0.9, { cd: 0.3, max: 1, v: 0.8 }, (E, o) => { [523, 784].forEach((f, i) => { B(E, { f, t: i * 0.12, d: 0.6, v: 0.18, rv: 0.3 }); }); });
-S('quest_done', 1.2, { cd: 0.3, max: 1, v: 0.9, pri: 2 }, (E, o) => { [523, 659, 784, 1047].forEach((f, i) => B(E, { f, t: i * 0.08, d: 0.7, v: 0.16, rv: 0.4 })); T(E, { t: 0.3, f: 262, d: 0.7, v: 0.12, type: 'triangle' }); });
+S('victory', 2.4, { pri: 3, cd: 1, max: 1, v: 0.95 }, (E, o) => { [392, 392, 392, 523, 659, 523, 784].forEach((f, i) => { const t = [0, 0.14, 0.28, 0.42, 0.62, 0.8, 0.98][i]; T(E, { t, f, d: 0.3 + (i > 4 ? 0.5 : 0), v: 0.2, type: 'triangle', rv: 0.4 }); T(E, { t, f: f / 2, d: 0.3, v: 0.1, type: 'sawtooth', lp: 700 }); }); B(E, { f: 1568, t: 0.98, d: 1.2, v: 0.14, rv: 0.5 }); });
+S('defeat', 1.8, { pri: 3, cd: 1, max: 1, v: 0.9 }, (E, o) => { [392, 349, 311, 262].forEach((f, i) => T(E, { t: i * 0.22, f, d: 0.4, v: 0.18, type: 'triangle', rv: 0.4 })); T(E, { f: 65, d: 1.2, a: 0.1, v: 0.25 }); });
+S('quest_new', 1.4, { cd: 0.3, max: 1, v: 0.8 }, (E, o) => { [523, 784].forEach((f, i) => { B(E, { f, t: i * 0.12, d: 0.6, v: 0.18, rv: 0.3 }); }); });
+S('quest_done', 1.6, { cd: 0.3, max: 1, v: 0.9, pri: 2 }, (E, o) => { [523, 659, 784, 1047].forEach((f, i) => B(E, { f, t: i * 0.08, d: 0.7, v: 0.16, rv: 0.4 })); T(E, { t: 0.3, f: 262, d: 0.7, v: 0.12, type: 'triangle' }); });
 S('skill_learn', 1.4, { pri: 2, cd: 0.2, max: 1, v: 0.9 }, (E, o) => { [659, 880, 1175, 1568].forEach((f, i) => { T(E, { t: i * 0.06, f, d: 0.25, v: 0.16, type: 'triangle' }); B(E, { f: f * 2, t: i * 0.06, d: 0.6, v: 0.08, rv: 0.4 }); }); N(E, { ft: 'highpass', f: 6500, a: 0.1, d: 0.5, v: 0.08, rv: 0.3 }); T(E, { f: 110, f2: 220, d: 0.4, v: 0.18 }); });
 S('no_mp', 0.3, { cd: 0.3, max: 1, v: 0.5, pri: 0 }, (E, o) => { T(E, { f: 300, f2: 180, d: 0.15, v: 0.25, type: 'triangle' }); N(E, { ft: 'lowpass', f: 600, d: 0.1, v: 0.2 }); });
 
@@ -294,12 +294,12 @@ S('ui_hover', 0.08, { cd: 0.06, max: 2, v: 0.35, pri: 0, sp: 0.03 }, (E, o) => {
 S('ui_open', 0.4, { cd: 0.08, max: 2, v: 0.7, pri: 0 }, (E, o) => { N(E, { ft: 'bandpass', f: 400, f2: 1400, a: 0.05, d: 0.12, v: 0.25 }); T(E, { f: 520, f2: 780, a: 0.01, d: 0.18, v: 0.14, type: 'triangle' }); T(E, { f: 130, f2: 90, d: 0.07, v: 0.25 }); });
 S('ui_close', 0.3, { cd: 0.08, max: 2, v: 0.6, pri: 0 }, (E, o) => { N(E, { ft: 'bandpass', f: 1400, f2: 400, a: 0.02, d: 0.1, v: 0.2 }); T(E, { f: 740, f2: 480, d: 0.12, v: 0.12, type: 'triangle' }); });
 S('ui_error', 0.4, { cd: 0.18, max: 1, v: 0.7, pri: 1 }, (E, o) => { T(E, { type: 'square', f: 170, d: 0.1, v: 0.13, lp: 700 }); T(E, { t: 0.11, type: 'square', f: 128, d: 0.14, v: 0.13, lp: 600 }); });
-S('portal', 1.5, { pri: 2, cd: 0.5, max: 1, v: 0.9 }, (E, o) => { N(E, { ft: 'bandpass', f: 200, f2: 2800, q: 1, a: 0.35, d: 0.45, v: 0.45, rv: 0.3 }); T(E, { f: 300, f2: 1200, a: 0.4, d: 0.4, v: 0.14, vib: [8, 40], rv: 0.3 }); T(E, { f: 70, f2: 45, a: 0.3, d: 0.6, v: 0.4 }); B(E, { f: 880, t: 0.6, d: 0.7, v: 0.1, rv: 0.4 }); });
+S('portal', 1.8, { pri: 2, cd: 0.5, max: 1, v: 0.9 }, (E, o) => { N(E, { ft: 'bandpass', f: 200, f2: 2800, q: 1, a: 0.35, d: 0.45, v: 0.45, rv: 0.3 }); T(E, { f: 300, f2: 1200, a: 0.4, d: 0.4, v: 0.14, vib: [8, 40], rv: 0.3 }); T(E, { f: 70, f2: 45, a: 0.3, d: 0.6, v: 0.4 }); B(E, { f: 880, t: 0.6, d: 0.7, v: 0.1, rv: 0.4 }); });
 S('door_open', 1.1, { pri: 1, cd: 0.4, max: 1, v: 0.9 }, (E, o) => { N(E, { col: 'brown', ft: 'lowpass', f: 300, f2: 600, a: 0.1, d: 0.8, v: 0.7 }); T(E, { type: 'sawtooth', f: 80, f2: 130, d: 0.6, a: 0.1, v: 0.1, lp: 400, vib: [11, 60] }); T(E, { t: 0.8, f: 85, f2: 40, d: 0.25, v: 0.6 }); N(E, { t: 0.8, ft: 'lowpass', f: 900, d: 0.18, v: 0.4 }); });
-S('chest_open', 1.5, { pri: 2, cd: 0.4, max: 1, v: 0.95 }, (E, o) => { T(E, { type: 'sawtooth', f: 200, f2: 330, a: 0.05, d: 0.3, v: 0.1, lp: 900, vib: [18, 90] }); N(E, { t: 0.02, ft: 'bandpass', f: 800, f2: 1600, d: 0.25, v: 0.2 }); T(E, { t: 0.3, f: 120, f2: 70, d: 0.1, v: 0.4 }); [784, 988, 1175, 1568].forEach((f, i) => B(E, { f, t: 0.35 + i * 0.07, d: 0.8, v: 0.15, rv: 0.35 })); N(E, { t: 0.35, ft: 'highpass', f: 6500, a: 0.05, d: 0.5, v: 0.08 }); });
+S('chest_open', 1.9, { pri: 2, cd: 0.4, max: 1, v: 0.95 }, (E, o) => { T(E, { type: 'sawtooth', f: 200, f2: 330, a: 0.05, d: 0.3, v: 0.1, lp: 900, vib: [18, 90] }); N(E, { t: 0.02, ft: 'bandpass', f: 800, f2: 1600, d: 0.25, v: 0.2 }); T(E, { t: 0.3, f: 120, f2: 70, d: 0.1, v: 0.4 }); [784, 988, 1175, 1568].forEach((f, i) => B(E, { f, t: 0.35 + i * 0.07, d: 0.8, v: 0.15, rv: 0.35 })); N(E, { t: 0.35, ft: 'highpass', f: 6500, a: 0.05, d: 0.5, v: 0.08 }); });
 S('heartbeat', 0.5, { pri: 1, cd: 0.3, max: 1, v: 0.9, sp: 0.02 }, (E, o) => { T(E, { f: 62, f2: 40, d: 0.14, v: 0.9 }); T(E, { t: 0.17, f: 55, f2: 38, d: 0.16, v: 0.7 }); N(E, { ft: 'lowpass', f: 200, d: 0.08, v: 0.2 }); });
 S('death_sting', 3.4, { pri: 3, cd: 2, max: 1, v: 1 }, (E, o) => { [220, 261.6, 311.1].forEach((f, i) => T(E, { f: f / 2, f2: f / 2 * 0.94, a: 0.1, d: 2.6, v: 0.18, type: 'sawtooth', lp: 600, lp2: 200, rv: 0.5 })); B(E, { f: 65, d: 2.8, v: 0.5, rv: 0.6 }); B(E, { f: 65, t: 1.3, d: 1.8, v: 0.3, rv: 0.6 }); N(E, { col: 'brown', ft: 'lowpass', f: 400, f2: 80, d: 1.5, v: 0.4, rv: 0.4 }); T(E, { f: 90, f2: 30, d: 1.2, v: 0.7 }); });
-S('respawn', 1.6, { pri: 2, cd: 1, max: 1, v: 0.9 }, (E, o) => { [262, 330, 392, 523].forEach((f, i) => T(E, { t: i * 0.15, f, d: 0.8, a: 0.05, v: 0.14, type: 'triangle', rv: 0.5 })); N(E, { ft: 'highpass', f: 6000, a: 0.4, d: 0.8, v: 0.06, rv: 0.4 }); B(E, { f: 1047, t: 0.6, d: 0.9, v: 0.1, rv: 0.4 }); });
+S('respawn', 1.9, { pri: 2, cd: 1, max: 1, v: 0.9 }, (E, o) => { [262, 330, 392, 523].forEach((f, i) => T(E, { t: i * 0.15, f, d: 0.8, a: 0.05, v: 0.14, type: 'triangle', rv: 0.5 })); N(E, { ft: 'highpass', f: 6000, a: 0.4, d: 0.8, v: 0.06, rv: 0.4 }); B(E, { f: 1047, t: 0.6, d: 0.9, v: 0.1, rv: 0.4 }); });
 S('test_chime', 1.6, { pri: 2, cd: 0.1, max: 2, v: 0.8 }, (E, o) => { [523, 659, 784, 1047].forEach((f, i) => B(E, { f, t: i * 0.1, d: 0.7, v: 0.16, rv: 0.3 })); });
 
 /* --- footsteps (surface by theme) --- */
@@ -312,7 +312,7 @@ const STEP = {
   mud: (E) => { T(E, { f: 130, f2: 70, d: 0.1, v: 0.3, vib: [20, 150] }); N(E, { col: 'brown', ft: 'lowpass', f: 500, f2: 250, d: 0.12, v: 0.4 }); },
   metal: (E) => { N(E, { ft: 'highpass', f: 3500, d: 0.02, v: 0.3 }); B(E, { f: 1900, r: [1, 2.2, 3.1], d: 0.08, v: 0.08 }); T(E, { f: 140, f2: 90, d: 0.05, v: 0.2 }); },
   ash: (E) => { N(E, { col: 'brown', ft: 'bandpass', f: 800, q: 0.7, a: 0.01, d: 0.08, v: 0.5 }); N(E, { t: 0.02, ft: 'highpass', f: 4000, d: 0.02, v: 0.1 }); },
-  cloud: (E) => { T(E, { f: 880, f2: 700, d: 0.05, v: 0.06 }); N(E, { col: 'pink', ft: 'lowpass', f: 900, d: 0.06, v: 0.12 }); },
+  cloud: (E) => { T(E, { f: 880, f2: 700, d: 0.06, v: 0.16 }); N(E, { col: 'pink', ft: 'lowpass', f: 900, d: 0.07, v: 0.3 }); },
   crystal: (E) => { B(E, { f: 2600, d: 0.12, v: 0.06 }); N(E, { ft: 'bandpass', f: 2000, d: 0.025, v: 0.2 }); T(E, { f: 160, f2: 90, d: 0.04, v: 0.15 }); }
 };
 for (const k in STEP) S('step_' + k, 0.2, { cd: 0.07, max: 2, v: 0.4, pri: 0, sp: 0.12 }, (E, o) => STEP[k](E, o));
@@ -320,9 +320,9 @@ for (const k in STEP) S('step_' + k, 0.2, { cd: 0.07, max: 2, v: 0.4, pri: 0, sp
 /* --- ambience one-shots + loops (loops are rendered by ambLoop) --- */
 S('amb_bird', 0.7, { cd: 1, max: 1, v: 0.35, pri: 0, sp: 0.2 }, (E, o) => { const n = 2 + (E.rn() * 3 | 0); for (let i = 0; i < n; i++) T(E, { t: i * 0.11, f: 2600 + E.rn() * 1500, f2: 3800 + E.rn() * 1500, a: 0.01, d: 0.07, v: 0.2, vib: [30, 100] }); });
 S('amb_cricket', 1.0, { cd: 1, max: 1, v: 0.25, pri: 0, sp: 0.05 }, (E, o) => { for (let i = 0; i < 6; i++) T(E, { t: i * 0.07, f: 4300, a: 0.005, d: 0.04, v: 0.12 }); });
-S('amb_drip', 0.8, { cd: 1, max: 1, v: 0.4, pri: 0, sp: 0.3 }, (E, o) => { T(E, { f: 1400, f2: 700, d: 0.06, v: 0.2, rv: 0.7 }); T(E, { t: 0.02, f: 2200, f2: 1100, d: 0.05, v: 0.08, rv: 0.7 }); });
+S('amb_drip', 0.9, { cd: 1, max: 1, v: 0.4, pri: 0, sp: 0.3 }, (E, o) => { T(E, { f: 1400, f2: 700, d: 0.06, v: 0.2, rv: 0.7 }); T(E, { t: 0.02, f: 2200, f2: 1100, d: 0.05, v: 0.08, rv: 0.7 }); });
 S('amb_crackle', 0.6, { cd: 1, max: 1, v: 0.3, pri: 0, sp: 0.1 }, (E, o) => { for (let i = 0; i < 5; i++) N(E, { t: E.rn() * 0.4, ft: 'highpass', f: 2500 + E.rn() * 2000, d: 0.02, v: 0.25 }); T(E, { f: 70, f2: 50, d: 0.3, v: 0.2 }); });
-S('amb_clank', 0.6, { cd: 1, max: 1, v: 0.3, pri: 0, sp: 0.2 }, (E, o) => { B(E, { f: 640, r: [1, 2.3, 3.7], d: 0.3, v: 0.15, rv: 0.3 }); N(E, { ft: 'highpass', f: 3000, d: 0.03, v: 0.2 }); });
+S('amb_clank', 0.7, { cd: 1, max: 1, v: 0.3, pri: 0, sp: 0.2 }, (E, o) => { B(E, { f: 640, r: [1, 2.3, 3.7], d: 0.3, v: 0.15, rv: 0.3 }); N(E, { ft: 'highpass', f: 3000, d: 0.03, v: 0.2 }); });
 S('amb_howl', 2.2, { cd: 3, max: 1, v: 0.3, pri: 0, sp: 0.1 }, (E, o) => { T(E, { f: 300, f2: 420, a: 0.7, d: 1.2, v: 0.12, vib: [5, 25], rv: 0.5 }); N(E, { col: 'pink', ft: 'bandpass', f: 500, f2: 800, q: 2, a: 0.7, d: 1.2, v: 0.15, rv: 0.4 }); });
 
 const LOOPS = { amb_town: 1, amb_wind: 1, amb_drone: 1, amb_cave: 1, amb_void: 1 };
@@ -346,7 +346,6 @@ function ambLoop(E, kind, dur) { // continuous bed; dur = Infinity for live
   }
   return out;
 }
-SND.amb_town.loop = SND.amb_wind.loop = SND.amb_drone.loop = SND.amb_cave.loop = SND.amb_void.loop = true;
 // loops are not one-shots: register defs for names() only
 for (const k in LOOPS) SND[k] = { name: k, loop: true, d: 0, pri: 0, cd: 1, max: 1, v: 1, sp: 0, f: null };
 
@@ -484,7 +483,7 @@ A.renderMusic = function (id, secs, inten, sr) {
   sr = sr || 22050; secs = secs || 20; const oc = new OfflineAudioContext(2, Math.ceil(sr * secs), sr), ch = makeChain(oc, oc.destination);
   const T = makeTrack(id), tg = oc.createGain(); tg.connect(ch.musicDuck); const E = { c: oc, out: tg, rv: ch.musVerb, t: 0, p: 1, rn: detRng('m' + id), nodes: null };
   const bd = 240 / T.spec.bpm; let bar = 0;
-  for (let t = 0.02; t < secs; t += bd, bar++) { E.t = t; scheduleBar(E, T, bar, t, inten == null ? 0.6 : inten); }
+  for (let t = 0.02; t < secs; t += bd, bar++) scheduleBar(E, T, bar, t, inten == null ? 0.6 : inten);
   return oc.startRendering();
 };
 
@@ -606,7 +605,7 @@ function setTrack(id) {
   if (id === MUS.id) return; MUS.id = id;
   for (const tr of MUS.tracks) if (!tr.fading) fadeOut(tr, id ? FADE : 1.2);
   if (!id) return;
-  const T = makeTrack(id), now = ctx.currentTime, g = ctx.createGain(); g.gain.setValueAtTime(0.0001, now); g.gain.linearRampToValueAtTime(0.9, now + (MUS.tracks.length ? FADE : 1.0)); g.connect(chain.musicDuck);
+  const T = makeTrack(id), now = ctx.currentTime, g = ctx.createGain(); g.gain.setValueAtTime(0.0001, now); g.gain.linearRampToValueAtTime(0.7, now + (MUS.tracks.length ? FADE : 1.0)); g.connect(chain.musicDuck);
   MUS.tracks.push({ id, T, gain: g, bar: 0, next: now + 0.12, fading: false, killAt: 0, E: { c: ctx, out: g, rv: chain.musVerb, t: 0, p: 1, rn: live.rnd, nodes: null } });
 }
 function trackInten(tr) {
@@ -620,7 +619,7 @@ function musTick() {
   for (let i = MUS.tracks.length - 1; i >= 0; i--) {
     const tr = MUS.tracks[i];
     if (tr.fading) { if (now > tr.killAt) { MUS.tracks.splice(i, 1); try { tr.gain.disconnect(); } catch (e) { } } continue; }
-    let guard = 0; while (tr.next < now + 1.2 && guard++ < 4) { const inten = trackInten(tr); try { tr.E.t = tr.next; scheduleBar(tr.E, tr.T, tr.bar, tr.next, inten); } catch (e) { A.errs++; A.lastErr = e; } tr.next += 240 / tr.T.spec.bpm; tr.bar++; }
+    let guard = 0; while (tr.next < now + 1.2 && guard++ < 4) { const inten = trackInten(tr); try { scheduleBar(tr.E, tr.T, tr.bar, tr.next, inten); } catch (e) { A.errs++; A.lastErr = e; } tr.next += 240 / tr.T.spec.bpm; tr.bar++; }
   }
 }
 function desiredTrack() {
