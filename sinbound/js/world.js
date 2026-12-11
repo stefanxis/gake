@@ -93,8 +93,8 @@ GEN.river = k => { // coast: sandy shore, sea to the south with a pier, two rive
 };
 GEN.islands = k => { // swamp / marsh: hazard everywhere except islands joined by causeways
   const { w, h, rr, rng } = k, dense = k.Z.opt.dense; k.fill(2);
-  const isl = [], n = Math.round(w * h / (dense ? 330 : 470));
-  for (let t = 0; t < n * 6 && isl.length < n; t++) { const r = dense ? rr(4, 7) : rr(5, 10), x = rr(r + 5, w - r - 5), y = rr(r + 5, h - r - 5); if (isl.some(q => Math.hypot(q[0] - x, q[1] - y) < q[2] + r + 3)) continue; isl.push([x, y, r]); k.lake(x, y, r * 1.1, r * 0.85, 0, 0.8); for (let i = 0, c = rr(1, 3); i < c; i++) k.blob(x + rr(-r + 2, r - 2), y + rr(-r + 2, r - 2), rr(0, 1), 1, 0.9); }
+  const isl = [], n = Math.round(w * h / (dense ? 300 : 400));
+  for (let t = 0; t < n * 14 && isl.length < n; t++) { const r = dense ? rr(4, 7) : rr(5, 10), x = rr(r + 5, w - r - 5), y = rr(r + 5, h - r - 5); if (isl.some(q => Math.hypot(q[0] - x, q[1] - y) < q[2] + r + 3)) continue; isl.push([x, y, r]); k.lake(x, y, r * 1.1, r * 0.85, 0, 0.8); for (let i = 0, c = rr(1, 3); i < c; i++) k.blob(x + rr(-r + 2, r - 2), y + rr(-r + 2, r - 2), rr(0, 1), 1, 0.9); }
   const done = [isl[0]], rest = isl.slice(1);
   while (rest.length) { let best = null; for (const a of done) for (const b of rest) { const d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (!best || d < best.d) best = { a, b, d }; } k.path(best.a[0], best.a[1], best.b[0], best.b[1], 3, { mark: 1, amp: 3 }); done.push(best.b); rest.splice(rest.indexOf(best.b), 1); }
   for (let i = 0; i < Math.min(5, isl.length); i++) { const a = isl[rr(0, isl.length - 1)], b = isl[rr(0, isl.length - 1)]; if (a !== b && Math.hypot(a[0] - b[0], a[1] - b[1]) < 38) k.path(a[0], a[1], b[0], b[1], 3, { mark: 1, amp: 3 }); }
@@ -122,7 +122,7 @@ GEN.cavern = k => { // cellular caves with open chambers and hazard pools
   for (let i = 0; i < a.length; i++) a[i] = rng() < (deep ? 0.47 : 0.44) ? 1 : 0;
   for (let it = 0; it < 5; it++) { const b = new Uint8Array(w * h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let c = 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const X = x + dx, Y = y + dy; c += (X < 0 || Y < 0 || X >= w || Y >= h) ? 1 : a[Y * w + X]; } b[y * w + x] = c >= 5 ? 1 : 0; } a = b; }
   k.m.t.set(a);
-  for (let i = 0, n = rr(5, 7); i < n; i++) k.carve(rr(12, w - 12), rr(10, h - 10), rr(5, 8), 0);
+  for (let i = 0, n = rr(8, 10); i < n; i++) k.carve(rr(12, w - 12), rr(10, h - 10), rr(5, 8), 0);
   for (let i = 0, n = rr(5, 8); i < n; i++) { const x = rr(10, w - 10), y = rr(8, h - 8); if (k.get(x, y) === 0) k.lake(x, y, rr(2, 4), rr(2, 3), 2, 0.5); }
 };
 GEN.canyon = k => { // long ridges: stacked winding valleys joined by passes, a hazard stream with bridges

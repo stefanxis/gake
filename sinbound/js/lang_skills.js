@@ -100,5 +100,5 @@ A('st_nosp', 'No skill points left', 'แต้มสกิลไม่พอ');
 A('st_maxed', 'Max rank', 'แรงก์สูงสุด'); A('st_mp', 'MP', 'MP'); A('st_cd', 'Cooldown', 'คูลดาวน์'); A('st_dmg', 'Damage', 'ดาเมจ'); A('st_dur', 'Duration', 'ระยะเวลา'); A('st_area', 'Area', 'พื้นที่');
 A('st_ele', 'Element', 'ธาตุ'); A('st_hits', 'Hits', 'จำนวนครั้ง'); A('st_range', 'Range', 'ระยะ'); A('st_free', 'Free starter skill', 'สกิลเริ่มต้นฟรี');
 A('st_ultbanner', 'ULTIMATE', 'อัลติเมต'); A('st_capacity', 'Lv30 characters earn {n} points; the trees hold {m}.', 'ตัวละคร Lv30 ได้ {n} แต้ม แต่สายสกิลรวม {m}');
-A('st_full', 'Hotbar slot', 'ช่องแถบลัด');
+A('st_full', 'Hotbar slot', 'ช่องแถบลัด'); A('parry', 'PARRY', 'ปัด!');
 })();

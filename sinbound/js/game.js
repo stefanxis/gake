@@ -430,7 +430,7 @@ function populateRoom(kind, i) {
   });
 }
 function buildRoom(i) {
-  const run = G.run, kind = run.rooms[i]; const w = kind === 'boss' ? 38 : 34, h = kind === 'boss' ? 26 : 22;
+  const run = G.run, kind = run.rooms[i]; const w = kind === 'boss' ? 46 : 34, h = kind === 'boss' ? 30 : 22;
   G.map = SB.makeMap('dungeon', { w, h, room: kind, seed: (G.c.seed + i * 977 + run.n) >>> 0 });
   G.ents = G.ents.filter(e => e.kind === 'player' || e.kind === 'merc'); G.proj.length = 0; G.tele.length = 0; G.loot.length = 0; G.fx.length = 0; G.boss = null;
   populateRoom(kind, i); run.room = i;

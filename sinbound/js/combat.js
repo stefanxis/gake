@@ -776,7 +776,7 @@ const Q = SB.Q = {
     const g = G.c.guild; const today = U.today();
     if (g.bday === today && g.bounties) return;
     g.bday = today; g.bounties = [];
-    const ids = Object.keys(D.ENEMIES).filter(k => true);
+    let ids = Object.keys(D.ENEMIES).filter(k => D.ENEMY_LV && D.ENEMY_LV[k] && D.ENEMY_LV[k][0] <= G.c.lv + 3 && D.ENEMY_LV[k][1] >= G.c.lv - 6); if (ids.length < 3) ids = Object.keys(D.ENEMIES);
     for (let i = 0; i < 3; i++) { const mon = R.pick(ids), n = R.i(8, 16); g.bounties.push({ mon, n: 0, goal: n, gold: n * (10 + G.c.lv * 3), gx: n * 2, done: false }); }
   }
 };

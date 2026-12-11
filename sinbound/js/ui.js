@@ -29,7 +29,7 @@ UI.toast = function (msg, col) {
 };
 const logLines = [];
 UI.log = function (msg, col) { logLines.push({ m: msg, c: col || '#bbb' }); if (logLines.length > 30) logLines.shift(); UI.logDirty = true; };
-UI.zoneTitle = function (Z) { const e = $('ztitle'); if (!Z) return; e.textContent = N(Z.name); e.classList.remove('show'); void e.offsetWidth; e.classList.add('show'); };
+UI.zoneTitle = function (Z) { const e = $('ztitle'); if (!Z) return; e.textContent = N(Z.name) + (Z.kind === 'field' && Z.lv ? '  \u00b7  Lv ' + Z.lv[0] + '-' + Z.lv[1] : ''); e.classList.remove('show'); void e.offsetWidth; e.classList.add('show'); };
 
 /* ---------- items: tooltip html ---------- */
 function reqLv(it) { return Math.max(1, it.ilvl - 2); }

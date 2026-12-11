@@ -22,10 +22,10 @@ const F = [
   ['snowpass', [0, -1], 'ridge', 'snow', [5, 8], 'Frostfang Pass', 'ช่องเขาเขี้ยวน้ำแข็ง', ['frost_wolf', 'frost_imp', 'yeti', 'frost_wraith'], 'ice', ['yeti', 'shielded']],
   ['swamp', [-3, 0], 'islands', 'swamp', [6, 9], 'Murkmire Bog', 'บึงมืดมัว', ['mud_toad', 'bog_hag', 'leech_bat', 'venom_spider', 'mire_ogre'], 'swamp', ['bog_hag', 'vampiric']],
   ['mine', [0, 2], 'rooms', 'mine', [6, 9], 'Ironvein Mines', 'เหมืองเส้นเหล็ก', ['kobold_miner', 'rock_golem', 'ore_spider', 'goblin_bowman', 'leech_bat'], 'water', ['rock_golem', 'armored']],
-  ['elderwood', [-1, -1], 'forest', 'forest', [6, 9], 'Elderwood', 'ป่าเอลเดอร์', ['forest_wolf', 'bark_treant', 'thorn_witch', 'goblin_bowman', 'venom_spider'], 'swamp', ['thorn_witch', 'shielded']],
+  ['elderwood', [-1, -1], 'forest', 'autumn', [6, 9], 'Elderwood', 'ป่าเอลเดอร์', ['forest_wolf', 'bark_treant', 'thorn_witch', 'goblin_bowman', 'venom_spider'], 'swamp', ['thorn_witch', 'shielded']],
   ['ruins', [2, 0], 'blobs', 'ruin', [7, 10], 'Shattered Ruins', 'ซากปรักหักพัง', ['frost_wraith', 'bone_knight', 'spark_bat', 'dark_cultist', 'venom_spider'], 'swamp', ['bone_knight', 'armored'], { req: 5, ruin: 1 }],
   ['icecave', [0, -2], 'cavern', 'icecave', [8, 11], 'Glacier Hollow', 'ถ้ำธารน้ำแข็ง', ['frost_imp', 'ice_golem', 'rime_bat', 'frost_wraith', 'yeti'], 'ice', ['ice_golem', 'shielded']],
-  ['marsh', [-2, 1], 'islands', 'swamp', [8, 11], 'Blackwater Marsh', 'หนองน้ำดำ', ['mud_toad', 'bog_hag', 'leech_bat', 'mire_ogre', 'venom_spider'], 'swamp', ['mud_toad', 'explosive'], { dense: 1 }],
+  ['marsh', [-2, 1], 'islands', 'bog', [8, 11], 'Blackwater Marsh', 'หนองน้ำดำ', ['mud_toad', 'bog_hag', 'leech_bat', 'mire_ogre', 'venom_spider'], 'swamp', ['mud_toad', 'explosive'], { dense: 1 }],
   ['jungle', [-4, 0], 'forest', 'jungle', [9, 12], 'Vinecrown Jungle', 'ป่าดิบเถาวัลย์', ['vine_serpent', 'jungle_panther', 'howler_ape', 'tribal_shaman'], 'water', ['jungle_panther', 'swift'], { river: 1 }],
   ['canyon', [2, 1], 'canyon', 'canyon', [9, 12], 'Redrock Canyon', 'หุบผาแดง', ['canyon_raider', 'dune_jackal', 'rock_golem', 'sand_scorpion', 'bone_archer'], 'lava', ['canyon_raider', 'explosive']],
   ['mine2', [0, 3], 'rooms', 'mine', [9, 12], 'Deepdelve', 'เหมืองลึกล้ำ', ['rock_golem', 'kobold_miner', 'ore_spider', 'crimson_bat', 'dark_cultist'], 'lava', ['ore_spider', 'armored'], { deep: 1 }],
@@ -87,6 +87,8 @@ D.ZONE_ORDER = Object.keys(Z).filter(id => Z[id].kind === 'field').sort((a, b) =
 D.ZONE_ORDER.unshift('town');
 /* instance maps know where they were entered from (set at runtime); give them a nominal level band for UIs */
 Z.dungeon.lv = Z.dungeon.lv || [10, 30]; Z.world.lv = Z.world.lv || [18, 30];
+/* roomier boss arenas so 60-95px bosses with 24-36px telegraphs can be dodged */
+Z.world.w = 52; Z.world.h = 34; Z.arena.w = 36; Z.arena.h = 24;
 /* graceful fallback while a theme has no tileset: nearest of the original six */
 D.THEME_FALLBACK = { forest: 'ruin', snow: 'ruin', desert: 'town', swamp: 'ruin', coast: 'town', volcano: 'ash', crystal: 'lair', graveyard: 'ruin', meadow: 'town', canyon: 'ash', jungle: 'ruin', icecave: 'ruin', mine: 'keep', mansion: 'keep', sunken: 'ruin', void: 'keep', sky: 'lair', clockwork: 'keep', mushroom: 'ruin', autumn: 'town', sandruin: 'town', bog: 'ruin' };
 /* accent colours for minimap / world map (per theme) */

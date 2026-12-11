@@ -429,6 +429,14 @@ function think(dt) {
     for (const tl of teles) if (zoneHit(tl, p.x, p.y, p.r + 0.5)) { const w = teleWeight(tl); if (w >= 1 || tl.t < 0.3) { if (!inZone || tl.t < minT) { inZone = tl; minT = tl.t; } } }
   }
   const hz = hazardEscape() || portalEscape();
+  // boss ring bursts have no telegraph: the boss `act` (at=99) without a telegraph is the tell; orbs spawn on the boss body at 0.5/sp (and 1.0/sp later phases)
+  let ring = null;
+  if (a.dodge) for (const e of foesAll) {
+    if (e.kind !== 'boss' || !e.act || e.act.at !== 99 || G.tele.some(t => t.own === e)) continue;
+    const b = D.BOSSES[e.bid], ph = (b && b.phases && b.phases[e.ai.phase]) || {}, sp = ph.spd || 1, T1 = 0.5 / sp, T2 = (e.ai.phase >= 1 ? 1.0 : 0.5) / sp, dB = Math.hypot(p.x - e.x, p.y - e.y);
+    if (e.act.t > T2 + 0.3 || dB > 44) continue;
+    const next = e.act.t <= T1 + 0.05 ? T1 : T2; ring = { b: e, fire: next - e.act.t, d: dB }; break;
+  }
   // ---- target
   let tgt = null, locked = false;
   if (lockValid()) { tgt = lock; locked = true; } else if (lock) { const was = lock, wasDead = lock.dead; Auto.unlock(true); if (wasDead && a.lockNext) { const nx = chooseTarget(candidates()); if (nx) Auto.lock(nx, true); if (lockValid()) { tgt = lock; locked = true; } } }
@@ -438,16 +446,20 @@ function think(dt) {
   let mv = null, desire = null;
   const setMv = (v, md, sp) => { if (v) { I.mx = v.x; I.my = v.y; I.mode = md || I.mode; } };
   if (hz) { setMv(hz, 'move'); }
-  else if (inZone || pthr) {
-    const len = (minT < 0.2 ? 54 : 34);
+  else if (inZone || pthr || ring) {
+    const len = (minT < 0.2 || ring ? 54 : 34);
     const tpos = tgt ? { x: tgt.x, y: tgt.y } : null;
-    const dir = escapeDir(len, teles, 0.9, tpos && !ranged ? tpos : null, pthr);
-    const threatened = (inZone && minT < 0.55) || (pthr && pthr.eta < 0.45);
+    let dir = escapeDir(len, teles, 0.9, tpos && !ranged ? tpos : null, pthr);
+    if (ring && !inZone && !pthr) { // boss ring burst spawns on the boss: leave its body radially
+      const rb = ring.b, dd = Math.hypot(p.x - rb.x, p.y - rb.y) || 1, v = { x: (p.x - rb.x) / dd, y: (p.y - rb.y) / dd };
+      dir = freeAt(p.x + v.x * 24, p.y + v.y * 24, 3.8) ? v : (retreatDir([rb], 26) || dir);
+    }
+    const threatened = (inZone && minT < 0.55) || (pthr && pthr.eta < 0.45) || !!ring;
     if (dir && threatened) { I.mx = dir.x; I.my = dir.y; I.mode = 'dodge'; }
     const ci = cancelIn(p);
-    const imminent = (inZone && minT <= 0.15 + dt + ci) || (pthr && pthr.eta <= 0.12 + dt + ci);
+    const imminent = (inZone && minT <= 0.15 + dt + ci) || (pthr && pthr.eta <= 0.12 + dt + ci) || (ring && ring.fire <= 0.1 + dt + ci && ring.fire >= -0.04);
     if (imminent && p.dodgeCd <= 0 && dir && ci < 90) { I.dodge = true; I.mx = dir.x; I.my = dir.y; I.mode = 'dodge'; }
-    if (p.dodgeCd <= 0 && ((inZone && minT < 0.5) || (pthr && pthr.eta < 0.42))) holdOff = true; // keep the action slot free so the dodge can fire on time
+    if (p.dodgeCd <= 0 && ((inZone && minT < 0.5) || (pthr && pthr.eta < 0.42) || (ring && ring.fire < 0.4))) holdOff = true; // keep the action slot free so the dodge can fire on time
   }
   if (tgt && !hz) {
     const d = dist(tgt, p);
@@ -578,6 +590,7 @@ function manualMoveKeys(I) { return !!(I.pad.left || I.pad.right || I.pad.up || 
 function setMouseWorld(I, pt) { I.mouse.x = pt.x - G.cam.x; I.mouse.y = pt.y - G.cam.y; mouseTouched = true; }
 function frameHook() {
   const I = SB.input; if (!playing()) { return; }
+  if (on && G.p.dead) setOn(false, 'dead');
   const ui = SB.UI, modal = ui && ui.modal, gmPause = SB.GM && SB.GM.isPaused && SB.GM.isPaused();
   if (modal || gmPause || I._rebind) return;
   const p = G.p;
@@ -610,7 +623,7 @@ function frameHook() {
   if (on && !p.dead && !safeZone() && G.time < pausedUntil) { mode = 'pause'; }
   if (running) {
     let int; try { int = think(dt); } catch (err) { console.error('auto think', err); int = intent(); Auto.stats.errs = (Auto.stats.errs || 0) + 1; if (Auto.stats.errs > 40) setOn(false, 'err'); }
-    applyIntent(I, int, dt);
+    applyIntent(I, int, dt); Auto.last = int;
     // mouse = aim point
     let aim = int.aim || (autoTgt ? { x: autoTgt.x, y: autoTgt.y } : null);
     if (lockValid() && !int.aim) aim = { x: lock.x, y: lock.y };
