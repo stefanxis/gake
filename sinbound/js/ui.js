@@ -542,7 +542,7 @@ let miniCache = null;
 const hexRGB = h => { const n = parseInt(String(h).replace('#', '').padEnd(6, '0').slice(0, 6), 16) || 0; return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
 const mixc = (a, b, t) => 'rgb(' + [0, 1, 2].map(i => Math.round(a[i] + (b[i] - a[i]) * t)).join(',') + ')';
 UI.miniPalette = function (m) {
-  const ti = SB.Tiles && SB.Tiles.themeInfo && SB.Tiles.themeInfo[m.theme], fi = D.THEME_INFO && D.THEME_INFO[m.theme] || {};
+  const vt = m.opt && m.opt.tset && D.THEME_INFO && D.THEME_INFO[m.opt.tset], ti = !vt && SB.Tiles && SB.Tiles.themeInfo && SB.Tiles.themeInfo[m.theme], fi = vt || D.THEME_INFO && D.THEME_INFO[m.theme] || {};
   const f = hexRGB((ti && ti.ground) || fi.f || '#4a4034'), w = hexRGB((ti && ti.wallc) || fi.w || '#1a1612'), hz = hexRGB(fi.hz || '#d04a1a');
   return { fl: mixc(f, [0, 0, 0], 0.15), rd: mixc(f, [255, 240, 200], 0.35), pl: mixc(f, [255, 255, 255], 0.5), wl: mixc(w, [0, 0, 0], 0.2), hz: mixc(hz, [0, 0, 0], 0.1), dr: 'rgb(150,110,60)' };
 };

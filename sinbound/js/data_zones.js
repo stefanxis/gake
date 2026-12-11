@@ -60,7 +60,7 @@ for (const [id, grid, gen, theme, lv, en, th, mons, hazard, mini, x0] of F) {
 D.ZONE_LOOK = {
   void2: { tset: 'void_a', road: '#4a6ab0', bridge: ['#14264e', '#4a80d0'] }, void3: { tset: 'void_b', road: '#8a3458', bridge: ['#3a0c20', '#b03a5c'] },
   void: { tset: 'void_c', road: '#9a9aaa', bridge: ['#26262e', '#a8a8b8'] }, voidend: { tset: 'void_d', road: '#3a9078', bridge: ['#0a2a22', '#3aa888'] },
-  mansion: { gardenTint: { sat: 0.5, lum: 0.62, tint: [28, 40, 52, 0.22] }, medK: 0.45, smallK: 0.5, rich: 1.2, decoSet: { small: ['mansion_book_stack'] } },
+  mansion: { gardenTint: { sat: 0.5, lum: 0.62, tint: [28, 40, 52, 0.22] }, medK: 0.45, smallK: 0.5, rich: 1.8, decoSet: { small: ['mansion_book_stack'] } },
   sky2: { tset: 'sky_a', road: '#e0b878', bridge: ['#5a3a28', '#c8a068'] }, mine2: { tset: 'mine_a' }, icecave2: { tset: 'icecave_a' }, clock2: { tset: 'clockwork_a' }, canyon2: { tset: 'canyon_a' }, graveyard2: { tset: 'graveyard_a' }, jungle2: { tset: 'jungle_a' },
   volcano: {}, volcano2: { tset: 'volcano_a', road: '#4e526c', bridge: ['#22243a', '#70749a'] }, volcano3: { tset: 'volcano_b', dense: 1, road: '#7a3238', bridge: ['#5a5240', '#cfc6a6'] }
 };
@@ -114,10 +114,10 @@ const LOOK2 = {
   clock2: { rich: 1.5, lm: [{ r: 3, props: [bp('clockwork_boiler', -3, 0, 2), bp('clockwork_boiler', 1, 0, 2), bp('clockwork_tesla', 0, 2), bp('clockwork_piston', 4, 0), dp('clockwork_scrap', -2, 3), dp('clockwork_bolts', 3, 3)] }, { r: 3, props: [bp('clockwork_cog_big', 0, 0, 2), bp('clockwork_automaton', -3, 1), bp('clockwork_automaton', 3, 1), bp('clockwork_pipe_steam', 0, -2), dp('clockwork_gear_small', 0, 3)] }] },
   crystal: { rich: 1.4, lm: [{ r: 3, props: ring('crystal_spire_violet', 4, 3, 0.8).concat([bp('crystal_orb_stand', 0, 0), dp('crystal_shards', 1, 2), dp('crystal_dust', -2, 2)]) }, { r: 3, props: [bp('crystal_crystal_tree', 0, 0, 2), bp('crystal_geode', -3, 1), bp('crystal_geode', 3, 1), dp('crystal_shards', 0, 3), bp('crystal_pillar_crystal', 0, -3)] }] },
   sunken: { rich: 1.6, lm: [{ r: 3, props: ring('sunken_column', 4, 3, 0.785).concat([bp('sunken_chest_sunken', 0, 0), dp('sunken_shell_big', 1, 2), dp('sunken_fish_bones', -2, 2)]) }, { r: 3, props: [bp('sunken_wreck_hull', -2, 0, 3), bp('sunken_coral_tree', 3, 0, 2), bp('sunken_anchor_rust', 0, 2), dp('sunken_shell_big', -3, 2)] }] },
-  sky: { rich: 1.2, lm: [{ r: 3, props: ring('sky_column', 4, 3, 0.785).concat([bp('sky_orb_pedestal', 0, 0), dp('sky_puff', -2, 2), dp('sky_feather', 2, 2)]) }, { r: 3, props: [bp('sky_winged_statue', 0, 0, 2), bp('sky_fountain_small', -3, 1, 2), bp('sky_harp', 3, 1), dp('sky_feather', 0, 3), dp('sky_puff', 2, 3)] }] },
-  sky2: { rich: 1.2, lm: [{ r: 3, props: ring('sky_column', 6, 3.2, 0.2).concat([bp('sky_halo_ring', 0, 0), dp('sky_feather', 1, 2)]) }, { r: 3, props: [bp('sky_winged_statue', 0, 0, 2), bp('sky_harp', -3, 1), bp('sky_cloud_bench', 3, 1, 2), dp('sky_puff', -2, 3), dp('sky_puff', 2, 3)] }] },
-  swamp: { rich: 1.5, lm: [{ r: 2, props: [bp('swamp_hut_stilt', 0, 0, 2), dp('swamp_reeds', -2, 2), dp('swamp_skull_mud', 2, 2), dp('swamp_lilies', 0, 3)] }] },
-  marsh: { rich: 1.6, lm: [{ r: 2, props: [bp('bog_cauldron', 0, 0), dp('bog_skeleton', -2, 2), dp('bog_mushrooms_bog', 2, 1), bp('bog_brambles', -3, -1, 2)] }] },
+  sky: { rich: 1.8, lm: [{ r: 3, props: ring('sky_column', 4, 3, 0.785).concat([bp('sky_orb_pedestal', 0, 0), dp('sky_puff', -2, 2), dp('sky_feather', 2, 2)]) }, { r: 3, props: [bp('sky_winged_statue', 0, 0, 2), bp('sky_fountain_small', -3, 1, 2), bp('sky_harp', 3, 1), dp('sky_feather', 0, 3), dp('sky_puff', 2, 3)] }] },
+  sky2: { rich: 1.8, lm: [{ r: 3, props: ring('sky_column', 6, 3.2, 0.2).concat([bp('sky_halo_ring', 0, 0), dp('sky_feather', 1, 2)]) }, { r: 3, props: [bp('sky_winged_statue', 0, 0, 2), bp('sky_harp', -3, 1), bp('sky_cloud_bench', 3, 1, 2), dp('sky_puff', -2, 3), dp('sky_puff', 2, 3)] }] },
+  swamp: { rich: 2.0, tight: 1, lm: [{ r: 2, props: [bp('swamp_hut_stilt', 0, 0, 2), dp('swamp_reeds', -2, 2), dp('swamp_skull_mud', 2, 2), dp('swamp_lilies', 0, 3)] }] },
+  marsh: { rich: 2.0, tight: 1, lm: [{ r: 2, props: [bp('bog_cauldron', 0, 0), dp('bog_skeleton', -2, 2), dp('bog_mushrooms_bog', 2, 1), bp('bog_brambles', -3, -1, 2)] }] },
   jungle: { rich: 1.0, lm: [{ r: 3, props: ring('jungle_ruin_pillar', 4, 3, 0.785).concat([bp('jungle_idol', 0, 0), dp('jungle_leaf_big', 2, 2), dp('jungle_mushroom_jungle', -2, 2)]) }] },
   desert_: {},
   ruins: { rich: 1.1, lm: [LM.ruin('pillar_broken', 'altar')] },
@@ -128,7 +128,7 @@ const LOOK2 = {
   voidend: { rich: 1.2, decoAdd: { open: ['void_d:void_floating_rock'], med: ['void_d:void_tendril'] }, lm: [{ r: 3, props: [bp('void_d:void_crystal_black', -2, 0), bp('void_d:void_crystal_black', 2, 0), bp('void_d:void_obelisk', 0, -1), dp('void_d:void_rune_void', 0, 2), dp('void_d:void_orb', 3, 2)] }, { r: 3, props: ring('void_d:void_tendril', 4, 3, 0.4).concat([bp('void_d:void_eye', 0, 0)]) }] },
   volcano: { rich: 1.0, lm: [{ r: 4, props: ring('volcano_basalt_spire', 6, 3.4, 0.2).concat([bp('volcano_fire_pit', 0, 0, 2), dp('volcano_bones_lava', 1, 3), dp('volcano_ember_ash', -2, 2)]) }, LM.camp('volcano_fire_pit', 'tent', [])] },
   volcano2: { rich: 1.0, decoAdd: { open: ['volcano_a:volcano_vent'], med: ['volcano_a:volcano_obsidian'] }, lm: [{ r: 3, props: [bp('volcano_a:volcano_obsidian', -2, 0), bp('volcano_a:volcano_obsidian', 2, 0), bp('volcano_a:volcano_vent', 0, 0), bp('volcano_a:volcano_chain_post', 0, -2), dp('volcano_a:volcano_glow_crack', 0, 2)] }, { r: 3, props: ring('volcano_a:volcano_basalt_spire', 5, 3, 0.4).concat([bp('volcano_a:volcano_fire_pit', 0, 0, 2)]) }] },
-  volcano3: { rich: 1.0, decoAdd: { med: ['chains_hanging', 'cage', 'skull_pile', 'ribcage'], small: ['skull_pile', 'bones_pile', 'blood_decal_a'] }, lm: [{ r: 2, props: [bp('brazier', -2, 0), bp('brazier', 2, 0), bp('cage', 0, 0, 2), dp('skull_pile', 0, 2), dp('chains_hanging', -3, 1)] }, { r: 2, props: [bp('ribcage', -1, 0, 2), bp('volcano_b:volcano_chain_post', 2, 0), dp('skull_pile', -2, 2), dp('bones_pile', 1, 2)] }] }
+  volcano3: { rich: 2.0, tight: 1, decoAdd: { med: ['chains_hanging', 'cage', 'skull_pile', 'ribcage'], small: ['skull_pile', 'bones_pile', 'blood_decal_a'] }, lm: [{ r: 2, props: [bp('brazier', -2, 0), bp('brazier', 2, 0), bp('cage', 0, 0, 2), dp('skull_pile', 0, 2), dp('chains_hanging', -3, 1)] }, { r: 2, props: [bp('ribcage', -1, 0, 2), bp('volcano_b:volcano_chain_post', 2, 0), dp('skull_pile', -2, 2), dp('bones_pile', 1, 2)] }] }
 };
 delete LOOK2.desert_;
 for (const id in LOOK2) if (Z[id]) Object.assign(Z[id].opt, LOOK2[id]);
@@ -178,6 +178,13 @@ D.THEME_INFO = {
   mine: { f: '#5a5048', w: '#221e1a', hz: '#3a6a98', ac: '#c0a060' }, mansion: { f: '#4a3a4a', w: '#1a1018', hz: '#7a3a5a', ac: '#c06090' }, sunken: { f: '#2a5a6a', w: '#0e2a34', hz: '#2a7ab0', ac: '#40c0c0' },
   void: { f: '#2a1a3a', w: '#0a0612', hz: '#a030e0', ac: '#c060ff' }, sky: { f: '#c8d8f0', w: '#7a8ab0', hz: '#8a9ad0', ac: '#fff0a0' }, clockwork: { f: '#6a5a40', w: '#2a2216', hz: '#a05a20', ac: '#d0a050' }
 };
+/* minimap colours of recoloured tilesets (ui.js miniPalette prefers these for maps with opt.tset) */
+Object.assign(D.THEME_INFO, {
+  void_a: { f: '#2a4a80', w: '#0a1226', hz: '#2a90e0', ac: '#60b0ff' }, void_b: { f: '#6a2a48', w: '#1a0610', hz: '#e03a60', ac: '#ff6a90' }, void_c: { f: '#6a6a78', w: '#16161c', hz: '#9a9aaa', ac: '#e0e0f0' }, void_d: { f: '#2a7a64', w: '#06201a', hz: '#30e0a0', ac: '#60ffc0' },
+  volcano_a: { f: '#2a2c40', w: '#10111c', hz: '#ffc830', ac: '#ffe060' }, volcano_b: { f: '#4a2028', w: '#1a0a0e', hz: '#c01838', ac: '#ff3a58' },
+  sky_a: { f: '#f0e0f0', w: '#a05a98', hz: '#c07ac0', ac: '#ffd0f0' }, mine_a: { f: '#3a4050', w: '#10131c', hz: '#2a8a6a', ac: '#80b0e0' }, icecave_a: { f: '#a8a8e8', w: '#4a3a98', hz: '#7a60e0', ac: '#c0b0ff' },
+  clockwork_a: { f: '#5a5a30', w: '#22220e', hz: '#e0c020', ac: '#c8c040' }, canyon_a: { f: '#c8b898', w: '#6a5a48', hz: '#a08868', ac: '#e8d8b8' }, graveyard_a: { f: '#3a3a52', w: '#14141e', hz: '#6a5a8a', ac: '#a898c8' }, jungle_a: { f: '#5a6a30', w: '#1e2a10', hz: '#a8a030', ac: '#d0c040' }
+});
 /* extra quests for the new maps (old ids untouched) */
 const Q = D.QUESTS;
 const kq = (id, en, th, zone, n, gold, xp, extra) => { Q[id] = Object.assign({ name: L(en, th), desc: L('Hunt ' + n + ' monsters in ' + Z[zone].name.en + '.', 'ล่ามอนสเตอร์ ' + n + ' ตัวที่' + Z[zone].name.th), obj: { type: 'kill', zone, n }, rew: { gold, xp } }, extra || {}); };

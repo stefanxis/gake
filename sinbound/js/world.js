@@ -460,7 +460,7 @@ SB.makeMap = function (zone, o) {
   else if (Z.kind === 'field') {
     /* a gate house or hazard can occasionally sever the walkable map (everything unreachable turns to wall): validate, reseed and retry */
     const seed0 = o.seed || 12345;
-    for (let tr = 0; tr < 6; tr++) { const k = kit(zone, Z, tr ? Object.assign({}, o, { seed: (seed0 + tr * 7919) >>> 0 }) : o); (GEN[Z.gen] || GEN.open)(k); m = finishField(k); if (mapOk(m)) break; }
+    for (let tr = 0; tr < 6; tr++) { const k = kit(zone, Z, tr ? Object.assign({}, o, { seed: (seed0 + tr * 7919) >>> 0 }) : o); (GEN[Z.gen] || GEN.open)(k); m = finishField(k); m.qaTries = tr; if (mapOk(m)) break; }
   }
   else m = buildInstance(zone, Z, o);
   if (!o.noBake) SB.bakeMap(m);
@@ -621,7 +621,7 @@ function bakeArt(m, T) {
     const clkI = shortK([].concat(S.med, S.open)), clkG = MN ? okK(m.opt.gardenMed || ['town_bench', 'graveyard_angel', 'town_statue_angel', 'graveyard_cross_grave', 'town_planter', 'town_hedge_s']) : [];
     const sat = okK([].concat(S.small, S.open));
     const roadNear = (x, y, r) => { if (!road) return false; for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) { const X = x + dx, Y = y + dy; if (X >= 0 && Y >= 0 && X < W && Y < H && road[Y * W + X]) return true; } return false; };
-    const flat3 = (x, y) => { for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (vAt(x + dx, y + dy) !== 0 || inBld(x + dx, y + dy)) return false; return true; };
+    const flat3 = (x, y) => { for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { if (m.opt.tight && dx && dy) continue; if (vAt(x + dx, y + dy) !== 0 || inBld(x + dx, y + dy)) return false; } return true; };
     for (let cy0 = 3; cy0 < H - 5; cy0 += CELL) for (let cx0 = 3; cx0 < W - 5; cx0 += CELL) {
       if (H1(cx0, cy0, 40) > 0.32 * rich) continue;
       const tx = cx0 + Math.floor(H1(cx0, cy0, 41) * CELL), ty = cy0 + Math.floor(H1(cx0, cy0, 42) * CELL);

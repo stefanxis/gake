@@ -1469,12 +1469,12 @@ T.variant('void_b', 'void', { hue: 72, sat: 1.3, lum: .92, tint: [70, 0, 30, .12
 T.variant('void_c', 'void', { hue: 0, sat: .1, lum: 1.28, add: 4, hz: { hue: 0, sat: .12, lum: 1.1 } });             // Rift of Nothing: silver-white
 T.variant('void_d', 'void', { hue: -118, sat: .95, lum: .98, hz: { hue: -125, sat: 1.1, lum: 1.1 } });            // Edge of Oblivion: teal
 T.variant('volcano_a', 'volcano', { hue: 0, sat: .5, lum: .82, tint: [34, 44, 86, .38], hot: { hue: 24, sat: 1, lum: 1.28 }, hz: { hue: 24, sat: .95, lum: 1.3 } }); // Magma Heart: obsidian + white-gold magma
-T.variant('sky_a', 'sky', { hue: -195, sat: 1.15, lum: 1.12, hz: { hue: -195, sat: 1.15 } });                             // Aether Isles: dusk-gold sky
+T.variant('sky_a', 'sky', { hue: 108, sat: .85, lum: 1.12, hz: { hue: 108, sat: .9 } });                             // Aether Isles: dusk-gold sky
 T.variant('mine_a', 'mine', { hue: -25, sat: .7, lum: .78, tint: [30, 50, 120, .34], hz: { hue: -20, sat: 1.2, lum: .9 } });  // Deepdelve: cold dark rock
 T.variant('icecave_a', 'icecave', { hue: 48, sat: 1.25, lum: .9, hz: { hue: 48, sat: 1.2, lum: .85 } });                 // Frozen Abyss: deep violet-blue ice
 T.variant('clockwork_a', 'clockwork', { hue: 22, sat: .8, lum: .86, tint: [40, 80, 70, .2], hz: { hue: 20, sat: 1.0 } });  // Gearworks Depths: verdigris brass
 T.variant('canyon_a', 'canyon', { hue: 8, sat: .4, lum: 1.12, tint: [230, 220, 200, .18], hz: { hue: 0, sat: .6, lum: 1.0 } }); // Dragonbone Gorge: bleached bone sandstone
 T.variant('graveyard_a', 'graveyard', { hue: -45, sat: 1.0, lum: .82, tint: [50, 20, 70, .2], hz: { hue: -50, sat: 1.1 } });  // Black Chapel Crypts: violet dark
 T.variant('jungle_a', 'jungle', { hue: 38, sat: .85, lum: 1.02, tint: [200, 170, 80, .1], hz: { hue: 30, sat: 1.0, lum: .95 } }); // Temple of Vines: overgrown gold
-T.variant('volcano_b', 'volcano', { hue: 0, sat: 1.1, lum: .98, tint: [110, 14, 24, .3], hot: { hue: -112, sat: .85, lum: .95 }, hz: { hue: -112, sat: .8, lum: .78 } }); // Hellmouth: blood rock + violet hellfire
+T.variant('volcano_b', 'volcano', { hue: 0, sat: .75, lum: .9, tint: [70, 24, 40, .28], hot: { hue: -30, sat: 1.0, lum: .8 }, hz: { hue: -30, sat: .95, lum: .68 } }); // Hellmouth: blood rock + violet hellfire
 })();
