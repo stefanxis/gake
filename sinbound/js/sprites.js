@@ -4,7 +4,7 @@
 'use strict';
 const SB = window.SB = window.SB || {};
 const SP = SB.Sprites = SB.Sprites || {};
-const floor = Math.floor, ceil = Math.ceil, round = Math.round, abs = Math.abs, sin = Math.sin, cos = Math.cos, PI = Math.PI, max = Math.max, min = Math.min, sqrt = Math.sqrt, atan2 = Math.atan2;
+const floor = Math.floor, ceil = Math.ceil, round = Math.round, abs = Math.abs, sin = Math.sin, cos = Math.cos, PI = Math.PI, max = Math.max, min = Math.min, sqrt = Math.sqrt, atan2 = Math.atan2, pow = Math.pow;
 const TAU = PI * 2;
 const ORDER = ['idle', 'walk', 'attack', 'cast', 'dodge', 'hurt', 'death'];
 const CNT = { idle: 4, walk: 6, attack: 5, cast: 4, dodge: 3, hurt: 2, death: 6 };
