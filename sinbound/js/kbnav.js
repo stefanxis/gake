@@ -130,7 +130,7 @@ function ensureFocus(force) {
 KB.ensureFocus = ensureFocus;
 let obsT = 0; const sched = () => { try { injectHelp(); } catch (e) { } if (obsT) return; obsT = 1; requestAnimationFrame(() => { obsT = 0; try { ensureFocus(); } catch (e) { console.error('kbnav', e); } }); };
 function watch() {
-  const mo = new MutationObserver(sched);
+  const mo = new MutationObserver(recs => { for (const r of recs) if (r.type === 'childList' || r.target === $('modal') || r.target === $('title') || r.target === $('gmmenu')) { sched(); return; } });
   for (const id of ['modal', 'title', 'gmmenu']) { const e = $(id); if (e) mo.observe(e, { childList: true, subtree: true, attributes: id !== 'title' || true, attributeFilter: ['class', 'style'] }); }
   mo.observe(doc.body, { childList: true });
 }
@@ -211,7 +211,7 @@ window.addEventListener('keydown', e => {
     if (a.tagName === 'TEXTAREA' && !isTab) return;
     if (!(e.code === 'ArrowUp' || e.code === 'ArrowDown' || isTab)) return;
   }
-  if (isSelect(a) && (e.code === 'ArrowUp' || e.code === 'ArrowDown' || e.code.startsWith('Key')) && !isTab) { if (e.code.startsWith('Key')) { /* WASD leaves the select */ } else return; }
+  if (isSelect(a) && (e.code === 'ArrowLeft' || e.code === 'ArrowRight' || e.code === 'KeyA' || e.code === 'KeyD')) { e.preventDefault(); e.stopImmediatePropagation(); setMode('kb'); stepDir(e.code === 'ArrowLeft' || e.code === 'KeyA' ? 'left' : 'right'); return; }
   if (isRange(a) && (e.code === 'ArrowLeft' || e.code === 'ArrowRight')) return;
   if (isSelect(a) && (e.code === 'Enter' || e.code === 'Space' || e.code === 'NumpadEnter')) return;
   setMode('kb');

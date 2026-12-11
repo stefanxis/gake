@@ -1413,3 +1413,61 @@ for (const id in COL) {
   registerTheme(id, { f: COL[id].f, w: COL[id].w, wt: COL[id].wt, floor: PT.floor[id], face: PT.face[id], top: PT.top[id], hazard: PT.hz[id] || ((P, f, s) => hzWater(P, f, K.HPAL.water.map(C), s)), door: PT.door[id] || {} });
 }
 })();
+/* ================= MAPQA: recoloured theme variants + landmark objects (same art, different palette) =================
+   SB.Tiles.variant(id, base, o) registers a tileset id that renders `base` recoloured. o: {hue,sat,lum,tint:[r,g,b,a]} for ordinary pixels,
+   o.hot = transform for glowing (lava/fire) pixels, o.hz = transform for the hazard tile. Objects: SB.Tiles.recolorObj(newKey, baseKey, o).
+   Variant decoration sets: SB.Tiles.deco[id] = recoloured copies ('<id>:<key>') of the base theme's sets.                                   */
+(function () {'use strict';
+const SB = window.SB = window.SB || {};
+const T = SB.Tiles = SB.Tiles || {};
+if (!T._kit || !T.ext) return;
+const K = T._kit, TD = K.TD, EXT = T.ext, OB = K.OB, OBK = K.OBK, DECO = T.deco = T.deco || {};
+function recolor(src, o, fr) {
+  if (!src || !o) return src;
+  const c = document.createElement('canvas'); c.width = src.width; c.height = src.height; const g = c.getContext('2d'); g.drawImage(src, 0, 0);
+  const id = g.getImageData(0, 0, c.width, c.height), d = id.data;
+  const mk = q => { q = q || {}; const h = -(q.hue || 0) * Math.PI / 180; return { co: Math.cos(h), si: Math.sin(h), sat: q.sat == null ? 1 : q.sat, lum: q.lum == null ? 1 : q.lum, t: q.tint || null, add: q.add || 0 }; };
+  const A = mk(o), B = o.hot ? mk(o.hot) : null;
+  for (let i = 0; i < d.length; i += 4) {
+    if (d[i + 3] < 8) continue;
+    let r = d[i], gg = d[i + 1], b = d[i + 2], X = A;
+    if (B) { const mx = Math.max(r, gg, b), mn = Math.min(r, gg, b); if (mx > 150 && r >= mx - 2 && r > b * 1.7 && (mx - mn) / mx > .4) X = B; }
+    const Y = .299 * r + .587 * gg + .114 * b, I = .596 * r - .274 * gg - .322 * b, Q = .211 * r - .523 * gg + .312 * b;
+    const I2 = (I * X.co - Q * X.si) * X.sat, Q2 = (I * X.si + Q * X.co) * X.sat, Y2 = Y * X.lum + X.add;
+    r = Y2 + .956 * I2 + .621 * Q2; gg = Y2 - .272 * I2 - .647 * Q2; b = Y2 - 1.106 * I2 + 1.703 * Q2;
+    if (X.t) { const a = X.t[3]; r += (X.t[0] - r) * a; gg += (X.t[1] - gg) * a; b += (X.t[2] - b) * a; }
+    d[i] = r < 0 ? 0 : r > 255 ? 255 : r; d[i + 1] = gg < 0 ? 0 : gg > 255 ? 255 : gg; d[i + 2] = b < 0 ? 0 : b > 255 ? 255 : b;
+  }
+  g.putImageData(id, 0, 0); return c;
+}
+T.recolor = recolor;
+T.recolorObj = function (key, base, o) {
+  if (OB[key]) return true; const info = T.obj(base); if (!info) return false; const d0 = OB[base];
+  OB[key] = { key, w: d0.w, h: d0.h, n: d0.n, fps: d0.fps, ax: d0.ax, ay: d0.ay, nol: d0.nol, fn: d0.fn, info: { cv: recolor(info.cv, o), w: info.w, h: info.h, frames: info.frames, fps: info.fps, ax: info.ax, ay: info.ay } };
+  OBK.push(key); return true;
+};
+/* tileset variant: the base theme's art through a colour transform (lazy: canvases are only recoloured when first requested) */
+T.variant = function (id, base, o) {
+  if (!TD[base]) return false;
+  TD[id] = TD[base];
+  const hz = o.hz || o;
+  EXT[id] = {
+    floor: v => recolor(T.floor(base, v), o), wall: (mask, v) => recolor(T.wall(base, mask, v), o),
+    hazard: f => recolor(T.hazard(base, f), hz), door: op => recolor(T.door(base, op), o)
+  };
+  if (T.themeInfo && T.themeInfo[base]) T.themeInfo[id] = Object.assign({}, T.themeInfo[base]);
+  const bd = DECO[base]; if (bd) {
+    const nd = { hazardName: bd.hazardName };
+    for (const cat of ['solid', 'med', 'open', 'small', 'wall']) { nd[cat] = []; for (const k of (bd[cat] || [])) { const nk = id + ':' + k; if (T.recolorObj(nk, k, o.deco || o)) nd[cat].push(nk); else nd[cat].push(k); } }
+    DECO[id] = nd;
+  }
+  return true;
+};
+/* VOID x4 and VOLCANO x3 (ids are stable: zones reference them via Z.opt.tset) */
+T.variant('void_a', 'void', { hue: -48, sat: 1.15, lum: 1.12, hz: { hue: -55, sat: 1.25, lum: 1.2 } });             // Shattered Rift: electric blue
+T.variant('void_b', 'void', { hue: 72, sat: 1.3, lum: .92, tint: [70, 0, 30, .12], hz: { hue: 78, sat: 1.4, lum: 1.0 } }); // Abyssal Rift: crimson
+T.variant('void_c', 'void', { hue: 0, sat: .1, lum: 1.28, add: 4, hz: { hue: 0, sat: .35, lum: 1.15 } });             // Rift of Nothing: silver-white
+T.variant('void_d', 'void', { hue: -118, sat: 1.25, lum: 1.05, hz: { hue: -125, sat: 1.3, lum: 1.15 } });            // Edge of Oblivion: teal
+T.variant('volcano_a', 'volcano', { hue: 0, sat: .5, lum: .82, tint: [34, 44, 86, .38], hot: { hue: 24, sat: 1, lum: 1.28 }, hz: { hue: 24, sat: .95, lum: 1.3 } }); // Magma Heart: obsidian + white-gold magma
+T.variant('volcano_b', 'volcano', { hue: 0, sat: 1.1, lum: .86, tint: [96, 10, 20, .3], hot: { hue: -112, sat: 1.1, lum: 1.05 }, hz: { hue: -108, sat: 1.1, lum: 1.05 } }); // Hellmouth: blood rock + violet hellfire
+})();
