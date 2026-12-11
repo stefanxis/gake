@@ -619,6 +619,9 @@ const NP = {
     head(f, J) { face(f, J, { eye: '#2a2430' }); const hx = J.hcx, hy = J.hcy, hr = J.hr, u = J.P.u * TAU; f.px(hx + hr * .5, hy - 1.4, '#8a6a3a'); for (let i = 0; i < 12; i++) f.px(hx - 5 + i, hy - hr - 4 + (abs(i - 5.5) > 4.4 ? 1 : 0) + (i % 11 === 0 ? 1 : 0), (i + round(J.P.u * 4)) % 3 ? '#fff6b0' : '#ffd36a'); for (let i = 0; i < 3; i++) f.px(J.shX - 6 + cos(u + i * 2.1) * 3.4, J.hipY - 4 + sin(u * 2 + i * 2.1) * 6, '#c8f0ff'); } }; }
 };
 for (const id of ['vendor', 'smith', 'stash', 'portal', 'guild', 'merc', 'arena', 'quest', 'rewards', 'awaken']) ROW('npc_' + id, { dodge: false, alias: { dodge: 'idle', cast: 'idle' }, draw: (f, P) => rig(f, P, NP[id]()) });
+/* hook for other files (dungeons.js): register extra town NPC looks with the same rig kit */
+SP.npcKit = { NP, held, belt, shoulder, hood, face, crown, glowDot, sway, RP, PI, TAU };
+SP.defNpc = function (id, mk) { NP[id] = mk; ROW('npc_' + id, { dodge: false, alias: { dodge: 'idle', cast: 'idle' }, draw: (f, P) => rig(f, P, NP[id]()) }); };
 ROW('dummy', { dodge: false, alias: { attack: 'idle', cast: 'idle', dodge: 'idle', walk: 'idle' }, death: 'pile', sh: [8, 2.6], draw(f, P) {
   const hit = P.s === 'hurt' ? [1, .5][P.i] : 0, u = P.u * TAU, sw = P.s === 'idle' ? sin(u) * .4 : 0;
   const lean = -hit * 3 + sw, X = y => lean * (-y) / 18;
