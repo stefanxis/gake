@@ -153,6 +153,6 @@ D.BOT_KINDS = ['arc', 'nova', 'proj', 'ground', 'chain', 'dash', 'thrust', 'spin
 /* skill-point economy: SP per level-up (Lv2..30 = 29 level-ups).  node cost: 1 SP per rank, 3 SP per rank for ultimates. */
 D.SP_PER_LV = 4; D.ULT_COST = 3;
 D.skillCost = id => (S[id] && S[id].ult) ? D.ULT_COST : 1;
-D.spTotal = lv => Math.max(0, (Math.min(lv, D.MAX_LV) - 1) * D.SP_PER_LV);
+D.spTotal = lv => { lv = Math.min(lv, D.MAX_LV); let t = Math.max(0, (Math.min(lv, 30) - 1) * D.SP_PER_LV); for (let l = 31; l <= lv; l++) t += D.spGain(l); return t; };
 D.treeCapacity = cls => { let t = 0, tot = 0; for (const tr of D.TREES[cls]) for (const n of tr.nodes) { const cost = n.passive ? 1 : D.skillCost(n.id); tot += n.max * cost; if (!n.passive && !n.ult && S[n.id].lv <= 1) tot -= 1; t++; } return tot; };
 })();

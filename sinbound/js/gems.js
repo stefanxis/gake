@@ -135,7 +135,7 @@ const _genUnique = SB.genUnique; SB.genUnique = function () { return addSockets(
 function rollTier(lv, bonus) {
   let t = U.clamp(1 + Math.floor((lv - 1) / 8), 1, 4) + (bonus || 0);
   if (R.chance(0.25)) t--; else if (R.chance(0.08)) t++;
-  if (t >= 5 && !(lv >= 24 && R.chance(0.15))) t = 4;
+  if (t >= 5 && !(lv >= 24 && R.chance(lv >= 120 ? 0.6 : lv >= 60 ? 0.35 : 0.15))) t = 4;
   return U.clamp(t, 1, NT);
 }
 function gemItem(lv, bonus) { return SB.mat(gid(R.pick(TYPES), rollTier(lv, bonus)), 1); }

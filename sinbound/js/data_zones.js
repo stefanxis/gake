@@ -8,47 +8,47 @@ const L = (en, th) => ({ en, th });
 const Z = D.ZONES;
 
 /* existing ids stay as they are; give them the new fields */
-Object.assign(Z.town, { w: 104, h: 84, gen: 'town', grid: [0, 0], lv: [1, 30], desc: L('A fortress town: castle to the north, plaza in the middle, roads out to every corner of the world.', 'เมืองปราการ: ปราสาทอยู่ทางเหนือ ลานกลางเมือง และถนนสู่ทุกมุมของโลก') });
+Object.assign(Z.town, { w: 104, h: 84, gen: 'town', grid: [0, 0], lv: [1, 250], desc: L('A fortress town: castle to the north, plaza in the middle, roads out to every corner of the world.', 'เมืองปราการ: ปราสาทอยู่ทางเหนือ ลานกลางเมือง และถนนสู่ทุกมุมของโลก') });
 
 const SIZE = { open: [112, 80], blobs: [100, 76], forest: [104, 84], river: [112, 76], islands: [104, 80], rooms: [96, 72], cavern: [96, 76], canyon: [120, 72], dunes: [112, 80], graves: [100, 76], mansion: [96, 80], factory: [100, 76], lava: [108, 80], sky: [104, 80], temple: [96, 76], ridge: [112, 90], rift: [100, 78], maw: [100, 80], colonnade: [104, 76], ledge: [100, 78], caldera: [108, 80], lattice: [108, 80] };
 /* id, grid, gen, theme, lv, en, th, mons, hazard, mini [mon,mod], extra */
 const F = [
-  ['meadow', [-1, 0], 'open', 'meadow', [1, 3], 'Greenfold Meadow', 'ทุ่งหญ้าเขียวขจี', ['meadow_boar', 'thorn_sprite', 'giant_hornet', 'scarecrow'], 'pond', ['meadow_boar', 'armored']],
-  ['plains', [1, 0], 'blobs', 'ash', [1, 5], 'Ashen Plains', 'ทุ่งเถ้าถ่าน', ['ash_imp', 'bone_archer', 'cinder_hound', 'mire_ogre'], 'lava', ['ash_imp', 'explosive']],
-  ['forest', [0, 1], 'forest', 'forest', [2, 5], 'Whisperwood', 'ป่ากระซิบ', ['forest_wolf', 'goblin_scout', 'bark_treant', 'giant_hornet', 'thorn_sprite'], 'pond', ['bark_treant', 'armored']],
-  ['coast', [-2, 0], 'river', 'coast', [3, 6], 'Saltwind Coast', 'ชายฝั่งลมเค็ม', ['rock_crab', 'drowned_sailor', 'gale_gull', 'tide_wisp'], 'water', ['rock_crab', 'armored']],
-  ['farm', [-1, 1], 'open', 'meadow', [4, 7], 'Harvest Fields', 'ทุ่งเก็บเกี่ยว', ['scarecrow', 'meadow_boar', 'goblin_scout', 'giant_hornet', 'forest_wolf'], 'pond', ['forest_wolf', 'swift'], { farm: 1 }],
-  ['graveyard', [1, 1], 'graves', 'graveyard', [5, 8], 'Gravewind Cemetery', 'สุสานลมหอน', ['grave_ghoul', 'rotting_zombie', 'grave_wisp', 'bone_archer'], 'swamp', ['rotting_zombie', 'vampiric']],
-  ['snowpass', [0, -1], 'ridge', 'snow', [5, 8], 'Frostfang Pass', 'ช่องเขาเขี้ยวน้ำแข็ง', ['frost_wolf', 'frost_imp', 'yeti', 'frost_wraith'], 'ice', ['yeti', 'shielded']],
-  ['swamp', [-3, 0], 'islands', 'swamp', [6, 9], 'Murkmire Bog', 'บึงมืดมัว', ['mud_toad', 'bog_hag', 'leech_bat', 'venom_spider', 'mire_ogre'], 'swamp', ['bog_hag', 'vampiric']],
-  ['mine', [0, 2], 'rooms', 'mine', [6, 9], 'Ironvein Mines', 'เหมืองเส้นเหล็ก', ['kobold_miner', 'rock_golem', 'ore_spider', 'goblin_bowman', 'leech_bat'], 'water', ['rock_golem', 'armored']],
-  ['elderwood', [-1, -1], 'forest', 'autumn', [6, 9], 'Elderwood', 'ป่าเอลเดอร์', ['forest_wolf', 'bark_treant', 'thorn_witch', 'goblin_bowman', 'venom_spider'], 'swamp', ['thorn_witch', 'shielded']],
-  ['ruins', [2, 0], 'blobs', 'ruin', [7, 10], 'Shattered Ruins', 'ซากปรักหักพัง', ['frost_wraith', 'bone_knight', 'spark_bat', 'dark_cultist', 'venom_spider'], 'swamp', ['bone_knight', 'armored'], { req: 5, ruin: 1 }],
-  ['icecave', [0, -2], 'cavern', 'icecave', [8, 11], 'Glacier Hollow', 'ถ้ำธารน้ำแข็ง', ['frost_imp', 'ice_golem', 'rime_bat', 'frost_wraith', 'yeti'], 'ice', ['ice_golem', 'shielded']],
-  ['marsh', [-2, 1], 'islands', 'bog', [8, 11], 'Blackwater Marsh', 'หนองน้ำดำ', ['mud_toad', 'bog_hag', 'leech_bat', 'mire_ogre', 'venom_spider'], 'swamp', ['mud_toad', 'explosive'], { dense: 1 }],
-  ['jungle', [-4, 0], 'forest', 'jungle', [9, 12], 'Vinecrown Jungle', 'ป่าดิบเถาวัลย์', ['vine_serpent', 'jungle_panther', 'howler_ape', 'tribal_shaman'], 'water', ['jungle_panther', 'swift'], { river: 1 }],
-  ['canyon', [2, 1], 'canyon', 'canyon', [9, 12], 'Redrock Canyon', 'หุบผาแดง', ['canyon_raider', 'dune_jackal', 'rock_golem', 'sand_scorpion', 'bone_archer'], 'lava', ['canyon_raider', 'explosive']],
-  ['mine2', [0, 3], 'rooms', 'mine', [9, 12], 'Deepdelve', 'เหมืองลึกล้ำ', ['rock_golem', 'kobold_miner', 'ore_spider', 'crimson_bat', 'dark_cultist'], 'lava', ['ore_spider', 'armored'], { deep: 1 }],
-  ['mansion', [-1, 2], 'mansion', 'mansion', [10, 13], 'Hollow Manor', 'คฤหาสน์กลวง', ['haunted_armor', 'poltergeist', 'crimson_bat', 'dark_cultist', 'rotting_zombie'], 'swamp', ['haunted_armor', 'vampiric']],
-  ['clockwork', [1, 2], 'factory', 'clockwork', [10, 13], 'Cogwork Foundry', 'โรงหล่อเฟืองกล', ['clockwork_soldier', 'gear_spider', 'tesla_drone', 'kobold_miner', 'spark_bat'], 'lava', ['clockwork_soldier', 'shielded']],
-  ['desert', [3, 0], 'dunes', 'desert', [10, 13], 'Scorched Dunes', 'ทะเลทรายแผดเผา', ['dune_jackal', 'sand_scorpion', 'cactus_golem', 'mummy_guard', 'dust_wisp'], 'sand', ['mummy_guard', 'armored']],
-  ['snow2', [0, -3], 'blobs', 'snow', [11, 14], 'Whiteveil Highlands', 'ที่ราบสูงม่านขาว', ['yeti', 'frost_wolf', 'ice_golem', 'rime_bat', 'frost_wraith'], 'ice', ['yeti', 'vampiric'], { snowy: 1 }],
-  ['sunken', [-3, 1], 'temple', 'sunken', [13, 16], 'Drowned Cathedral', 'มหาวิหารจมน้ำ', ['sunken_knight', 'abyss_siren', 'coral_brute', 'drowned_sailor', 'tide_wisp'], 'water', ['sunken_knight', 'shielded']],
-  ['graveyard2', [-1, 3], 'graves', 'graveyard', [13, 16], 'Black Chapel Crypts', 'สุสานโบสถ์ดำ', ['crypt_priest', 'grave_ghoul', 'poltergeist', 'haunted_armor', 'rotting_zombie'], 'swamp', ['crypt_priest', 'vampiric'], { crypt: 1 }],
-  ['clock2', [1, 3], 'factory', 'clockwork', [13, 16], 'Gearworks Depths', 'ห้วงลึกโรงเฟือง', ['clockwork_soldier', 'gear_spider', 'steam_golem', 'tesla_drone', 'forge_automaton'], 'lava', ['steam_golem', 'explosive'], { deep: 1 }],
-  ['crystal', [1, -3], 'rooms', 'crystal', [14, 17], 'Prism Caverns', 'ถ้ำปริซึม', ['crystal_golem', 'prism_wraith', 'gem_weaver', 'crystal_archer', 'tesla_drone'], 'ice', ['crystal_golem', 'armored'], { cave: 1 }],
-  ['volcano', [3, 1], 'caldera', 'volcano', [14, 17], 'Emberfall Caldera', 'ปล่องไฟร่วงหล่น', ['flame_brute', 'ash_imp', 'magma_golem', 'salamander', 'lava_phantom', 'ember_archer'], 'lava', ['magma_golem', 'explosive']],
-  ['jungle2', [-4, 1], 'forest', 'jungle', [14, 17], 'Temple of Vines', 'วิหารเถาวัลย์', ['vine_serpent', 'jungle_panther', 'howler_ape', 'tribal_shaman', 'thorn_witch'], 'swamp', ['tribal_shaman', 'shielded'], { ruin: 1 }],
-  ['volcano2', [3, 2], 'lattice', 'volcano', [17, 20], 'Magma Heart', 'หัวใจแมกมา', ['magma_golem', 'salamander', 'lava_phantom', 'ember_archer', 'obsidian_knight'], 'lava', ['obsidian_knight', 'armored'], { deep: 1 }],
-  ['icecave2', [2, -3], 'cavern', 'icecave', [17, 20], 'Frozen Abyss', 'ห้วงน้ำแข็งเยือก', ['frost_revenant', 'ice_golem', 'rime_bat', 'gem_weaver', 'abyss_siren'], 'ice', ['frost_revenant', 'shielded'], { deep: 1 }],
-  ['canyon2', [4, 1], 'canyon', 'canyon', [19, 22], 'Dragonbone Gorge', 'หุบผากระดูกมังกร', ['canyon_raider', 'sand_scorpion', 'obsidian_knight', 'sky_harpy', 'salamander'], 'lava', ['obsidian_knight', 'vampiric'], { bone: 1 }],
-  ['sky', [3, -3], 'sky', 'sky', [20, 23], 'Cloudspire Terrace', 'ลานหอคอยเมฆา', ['sky_harpy', 'cloud_sentinel', 'storm_spirit', 'aether_archer', 'sky_colossus'], 'void', ['sky_colossus', 'armored']],
-  ['void2', [4, 2], 'rift', 'void', [21, 24], 'Shattered Rift', 'รอยแยกแตกสลาย', ['void_wraith', 'void_stalker', 'void_spawn', 'rift_knight', 'storm_spirit'], 'void', ['rift_knight', 'shielded']],
-  ['volcano3', [3, 3], 'islands', 'volcano', [22, 25], 'Hellmouth', 'ปากนรก', ['forge_automaton', 'obsidian_knight', 'magma_golem', 'lava_phantom', 'salamander'], 'lava', ['forge_automaton', 'explosive'], { deep: 1 }],
-  ['sky2', [4, -3], 'sky', 'sky', [23, 26], 'Aether Isles', 'เกาะอีเธอร์', ['sky_harpy', 'cloud_sentinel', 'storm_spirit', 'aether_archer', 'sky_colossus', 'void_wraith'], 'void', ['cloud_sentinel', 'vampiric']],
-  ['void3', [4, 3], 'maw', 'void', [26, 30], 'Abyssal Rift', 'รอยแยกห้วงลึก', ['void_wraith', 'void_stalker', 'rift_knight', 'abyss_prophet', 'void_spawn', 'chaos_colossus'], 'void', ['chaos_colossus', 'armored'], { deep: 1 }],
-  ['void', [4, -2], 'colonnade', 'void', [26, 29], 'Rift of Nothing', 'รอยแยกแห่งความว่างเปล่า', ['void_wraith', 'void_stalker', 'rift_knight', 'abyss_prophet', 'void_spawn'], 'void', ['abyss_prophet', 'vampiric']],
-  ['voidend', [4, -1], 'ledge', 'void', [28, 30], 'Edge of Oblivion', 'ขอบแห่งการลืมเลือน', ['void_wraith', 'void_stalker', 'rift_knight', 'abyss_prophet', 'chaos_colossus', 'void_spawn'], 'void', ['chaos_colossus', 'explosive'], { deep: 1 }]
+  ['meadow', [-1, 0], 'open', 'meadow', [1, 5], 'Greenfold Meadow', 'ทุ่งหญ้าเขียวขจี', ['meadow_boar', 'thorn_sprite', 'giant_hornet', 'scarecrow'], 'pond', ['meadow_boar', 'armored']],
+  ['plains', [1, 0], 'blobs', 'ash', [1, 7], 'Ashen Plains', 'ทุ่งเถ้าถ่าน', ['ash_imp', 'bone_archer', 'cinder_hound', 'mire_ogre'], 'lava', ['ash_imp', 'explosive']],
+  ['forest', [0, 1], 'forest', 'forest', [2, 9], 'Whisperwood', 'ป่ากระซิบ', ['forest_wolf', 'goblin_scout', 'bark_treant', 'giant_hornet', 'thorn_sprite'], 'pond', ['bark_treant', 'armored']],
+  ['coast', [-2, 0], 'river', 'coast', [3, 11], 'Saltwind Coast', 'ชายฝั่งลมเค็ม', ['rock_crab', 'drowned_sailor', 'gale_gull', 'tide_wisp'], 'water', ['rock_crab', 'armored']],
+  ['farm', [-1, 1], 'open', 'meadow', [4, 12], 'Harvest Fields', 'ทุ่งเก็บเกี่ยว', ['scarecrow', 'meadow_boar', 'goblin_scout', 'giant_hornet', 'forest_wolf'], 'pond', ['forest_wolf', 'swift'], { farm: 1 }],
+  ['graveyard', [1, 1], 'graves', 'graveyard', [5, 13], 'Gravewind Cemetery', 'สุสานลมหอน', ['grave_ghoul', 'rotting_zombie', 'grave_wisp', 'bone_archer'], 'swamp', ['rotting_zombie', 'vampiric']],
+  ['snowpass', [0, -1], 'ridge', 'snow', [5, 13], 'Frostfang Pass', 'ช่องเขาเขี้ยวน้ำแข็ง', ['frost_wolf', 'frost_imp', 'yeti', 'frost_wraith'], 'ice', ['yeti', 'shielded']],
+  ['swamp', [-3, 0], 'islands', 'swamp', [6, 15], 'Murkmire Bog', 'บึงมืดมัว', ['mud_toad', 'bog_hag', 'leech_bat', 'venom_spider', 'mire_ogre'], 'swamp', ['bog_hag', 'vampiric']],
+  ['mine', [0, 2], 'rooms', 'mine', [6, 15], 'Ironvein Mines', 'เหมืองเส้นเหล็ก', ['kobold_miner', 'rock_golem', 'ore_spider', 'goblin_bowman', 'leech_bat'], 'water', ['rock_golem', 'armored']],
+  ['elderwood', [-1, -1], 'forest', 'autumn', [6, 15], 'Elderwood', 'ป่าเอลเดอร์', ['forest_wolf', 'bark_treant', 'thorn_witch', 'goblin_bowman', 'venom_spider'], 'swamp', ['thorn_witch', 'shielded']],
+  ['ruins', [2, 0], 'blobs', 'ruin', [8, 18], 'Shattered Ruins', 'ซากปรักหักพัง', ['frost_wraith', 'bone_knight', 'spark_bat', 'dark_cultist', 'venom_spider'], 'swamp', ['bone_knight', 'armored'], { req: 5, ruin: 1 }],
+  ['icecave', [0, -2], 'cavern', 'icecave', [10, 26], 'Glacier Hollow', 'ถ้ำธารน้ำแข็ง', ['frost_imp', 'ice_golem', 'rime_bat', 'frost_wraith', 'yeti'], 'ice', ['ice_golem', 'shielded']],
+  ['marsh', [-2, 1], 'islands', 'bog', [10, 26], 'Blackwater Marsh', 'หนองน้ำดำ', ['mud_toad', 'bog_hag', 'leech_bat', 'mire_ogre', 'venom_spider'], 'swamp', ['mud_toad', 'explosive'], { dense: 1 }],
+  ['jungle', [-4, 0], 'forest', 'jungle', [12, 30], 'Vinecrown Jungle', 'ป่าดิบเถาวัลย์', ['vine_serpent', 'jungle_panther', 'howler_ape', 'tribal_shaman'], 'water', ['jungle_panther', 'swift'], { river: 1 }],
+  ['canyon', [2, 1], 'canyon', 'canyon', [12, 30], 'Redrock Canyon', 'หุบผาแดง', ['canyon_raider', 'dune_jackal', 'rock_golem', 'sand_scorpion', 'bone_archer'], 'lava', ['canyon_raider', 'explosive']],
+  ['mine2', [0, 3], 'rooms', 'mine', [14, 32], 'Deepdelve', 'เหมืองลึกล้ำ', ['rock_golem', 'kobold_miner', 'ore_spider', 'crimson_bat', 'dark_cultist'], 'lava', ['ore_spider', 'armored'], { deep: 1 }],
+  ['mansion', [-1, 2], 'mansion', 'mansion', [16, 36], 'Hollow Manor', 'คฤหาสน์กลวง', ['haunted_armor', 'poltergeist', 'crimson_bat', 'dark_cultist', 'rotting_zombie'], 'swamp', ['haunted_armor', 'vampiric']],
+  ['clockwork', [1, 2], 'factory', 'clockwork', [16, 36], 'Cogwork Foundry', 'โรงหล่อเฟืองกล', ['clockwork_soldier', 'gear_spider', 'tesla_drone', 'kobold_miner', 'spark_bat'], 'lava', ['clockwork_soldier', 'shielded']],
+  ['desert', [3, 0], 'dunes', 'desert', [18, 38], 'Scorched Dunes', 'ทะเลทรายแผดเผา', ['dune_jackal', 'sand_scorpion', 'cactus_golem', 'mummy_guard', 'dust_wisp'], 'sand', ['mummy_guard', 'armored']],
+  ['snow2', [0, -3], 'blobs', 'snow', [20, 40], 'Whiteveil Highlands', 'ที่ราบสูงม่านขาว', ['yeti', 'frost_wolf', 'ice_golem', 'rime_bat', 'frost_wraith'], 'ice', ['yeti', 'vampiric'], { snowy: 1 }],
+  ['sunken', [-3, 1], 'temple', 'sunken', [30, 56], 'Drowned Cathedral', 'มหาวิหารจมน้ำ', ['sunken_knight', 'abyss_siren', 'coral_brute', 'drowned_sailor', 'tide_wisp'], 'water', ['sunken_knight', 'shielded']],
+  ['graveyard2', [-1, 3], 'graves', 'graveyard', [32, 58], 'Black Chapel Crypts', 'สุสานโบสถ์ดำ', ['crypt_priest', 'grave_ghoul', 'poltergeist', 'haunted_armor', 'rotting_zombie'], 'swamp', ['crypt_priest', 'vampiric'], { crypt: 1 }],
+  ['clock2', [1, 3], 'factory', 'clockwork', [34, 60], 'Gearworks Depths', 'ห้วงลึกโรงเฟือง', ['clockwork_soldier', 'gear_spider', 'steam_golem', 'tesla_drone', 'forge_automaton'], 'lava', ['steam_golem', 'explosive'], { deep: 1 }],
+  ['crystal', [1, -3], 'rooms', 'crystal', [38, 66], 'Prism Caverns', 'ถ้ำปริซึม', ['crystal_golem', 'prism_wraith', 'gem_weaver', 'crystal_archer', 'tesla_drone'], 'ice', ['crystal_golem', 'armored'], { cave: 1 }],
+  ['volcano', [3, 1], 'caldera', 'volcano', [40, 70], 'Emberfall Caldera', 'ปล่องไฟร่วงหล่น', ['flame_brute', 'ash_imp', 'magma_golem', 'salamander', 'lava_phantom', 'ember_archer'], 'lava', ['magma_golem', 'explosive']],
+  ['jungle2', [-4, 1], 'forest', 'jungle', [44, 74], 'Temple of Vines', 'วิหารเถาวัลย์', ['vine_serpent', 'jungle_panther', 'howler_ape', 'tribal_shaman', 'thorn_witch'], 'swamp', ['tribal_shaman', 'shielded'], { ruin: 1 }],
+  ['volcano2', [3, 2], 'lattice', 'volcano', [60, 92], 'Magma Heart', 'หัวใจแมกมา', ['magma_golem', 'salamander', 'lava_phantom', 'ember_archer', 'obsidian_knight'], 'lava', ['obsidian_knight', 'armored'], { deep: 1 }],
+  ['icecave2', [2, -3], 'cavern', 'icecave', [66, 98], 'Frozen Abyss', 'ห้วงน้ำแข็งเยือก', ['frost_revenant', 'ice_golem', 'rime_bat', 'gem_weaver', 'abyss_siren'], 'ice', ['frost_revenant', 'shielded'], { deep: 1 }],
+  ['canyon2', [4, 1], 'canyon', 'canyon', [74, 108], 'Dragonbone Gorge', 'หุบผากระดูกมังกร', ['canyon_raider', 'sand_scorpion', 'obsidian_knight', 'sky_harpy', 'salamander'], 'lava', ['obsidian_knight', 'vampiric'], { bone: 1 }],
+  ['sky', [3, -3], 'sky', 'sky', [82, 116], 'Cloudspire Terrace', 'ลานหอคอยเมฆา', ['sky_harpy', 'cloud_sentinel', 'storm_spirit', 'aether_archer', 'sky_colossus'], 'void', ['sky_colossus', 'armored']],
+  ['void2', [4, 2], 'rift', 'void', [90, 126], 'Shattered Rift', 'รอยแยกแตกสลาย', ['void_wraith', 'void_stalker', 'void_spawn', 'rift_knight', 'storm_spirit'], 'void', ['rift_knight', 'shielded']],
+  ['volcano3', [3, 3], 'islands', 'volcano', [100, 138], 'Hellmouth', 'ปากนรก', ['forge_automaton', 'obsidian_knight', 'magma_golem', 'lava_phantom', 'salamander'], 'lava', ['forge_automaton', 'explosive'], { deep: 1 }],
+  ['sky2', [4, -3], 'sky', 'sky', [110, 150], 'Aether Isles', 'เกาะอีเธอร์', ['sky_harpy', 'cloud_sentinel', 'storm_spirit', 'aether_archer', 'sky_colossus', 'void_wraith'], 'void', ['cloud_sentinel', 'vampiric']],
+  ['void3', [4, 3], 'maw', 'void', [150, 205], 'Abyssal Rift', 'รอยแยกห้วงลึก', ['void_wraith', 'void_stalker', 'rift_knight', 'abyss_prophet', 'void_spawn', 'chaos_colossus'], 'void', ['chaos_colossus', 'armored'], { deep: 1 }],
+  ['void', [4, -2], 'colonnade', 'void', [165, 220], 'Rift of Nothing', 'รอยแยกแห่งความว่างเปล่า', ['void_wraith', 'void_stalker', 'rift_knight', 'abyss_prophet', 'void_spawn'], 'void', ['abyss_prophet', 'vampiric']],
+  ['voidend', [4, -1], 'ledge', 'void', [200, 250], 'Edge of Oblivion', 'ขอบแห่งการลืมเลือน', ['void_wraith', 'void_stalker', 'rift_knight', 'abyss_prophet', 'chaos_colossus', 'void_spawn'], 'void', ['chaos_colossus', 'explosive'], { deep: 1 }]
 ];
 D.ZONE_ORDER = [];
 for (const [id, grid, gen, theme, lv, en, th, mons, hazard, mini, x0] of F) {
@@ -162,7 +162,7 @@ for (const id in G) Z[id].inst = G[id];
 D.ZONE_ORDER = Object.keys(Z).filter(id => Z[id].kind === 'field').sort((a, b) => Z[a].lv[0] - Z[b].lv[0] || Z[a].lv[1] - Z[b].lv[1] || (a < b ? -1 : 1));
 D.ZONE_ORDER.unshift('town');
 /* instance maps know where they were entered from (set at runtime); give them a nominal level band for UIs */
-Z.dungeon.lv = Z.dungeon.lv || [10, 30]; Z.world.lv = Z.world.lv || [18, 30];
+Z.dungeon.lv = [14, 90]; Z.world.lv = [90, 250]; Z.world.req = 85; /* instance bands = their boss levels over the three difficulties (round 4b) */
 /* roomier boss arenas so 60-95px bosses with 24-36px telegraphs can be dodged */
 Z.world.w = 52; Z.world.h = 34; Z.arena.w = 36; Z.arena.h = 24;
 /* graceful fallback while a theme has no tileset: nearest of the original six */
@@ -187,7 +187,9 @@ Object.assign(D.THEME_INFO, {
 });
 /* extra quests for the new maps (old ids untouched) */
 const Q = D.QUESTS;
-const kq = (id, en, th, zone, n, gold, xp, extra) => { Q[id] = Object.assign({ name: L(en, th), desc: L('Hunt ' + n + ' monsters in ' + Z[zone].name.en + '.', 'ล่ามอนสเตอร์ ' + n + ' ตัวที่' + Z[zone].name.th), obj: { type: 'kill', zone, n }, rew: { gold, xp } }, extra || {}); };
+const OLDLO = { meadow: 1, forest: 2, coast: 3, snowpass: 5, swamp: 6, mine: 6, desert: 10, volcano: 14, sky: 20, void: 26 }; /* band minimums before round 4b: quest rewards scale with how far the band moved */
+const kq = (id, en, th, zone, n, gold, xp, extra) => { Q[id] = Object.assign({ name: L(en, th), desc: L('Hunt ' + n + ' monsters in ' + Z[zone].name.en + '.', 'ล่ามอนสเตอร์ ' + n + ' ตัวที่' + Z[zone].name.th), obj: { type: 'kill', zone, n }, rew: { gold, xp } }, extra || {});
+  const k = Z[zone].lv[0], o = OLDLO[zone] || k; if (k > o) { const r = Q[id].rew; r.xp = Math.round(r.xp * D.expNeed(k) / D.expNeed(o)); r.gold = Math.round(r.gold * (1 + 0.15 * (k - 1)) / (1 + 0.15 * (o - 1))); } };
 kq('k_meadow', 'Meadow Patrol', 'ลาดตระเวนทุ่งหญ้า', 'meadow', 12, 60, 50);
 kq('k_forest', 'Whisperwood Wolves', 'หมาป่าแห่งป่ากระซิบ', 'forest', 15, 90, 110);
 kq('k_coast', 'Salt and Scales', 'เกลือและเกล็ด', 'coast', 15, 120, 170, { rew: { gold: 120, xp: 170, cons: { hp_m: 2 } } });

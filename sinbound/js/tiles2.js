@@ -1478,3 +1478,133 @@ T.variant('graveyard_a', 'graveyard', { hue: -45, sat: 1.0, lum: .82, tint: [50,
 T.variant('jungle_a', 'jungle', { hue: 38, sat: .85, lum: 1.02, tint: [200, 170, 80, .1], hz: { hue: 30, sat: 1.0, lum: .95 } }); // Temple of Vines: overgrown gold
 T.variant('volcano_b', 'volcano', { hue: 0, sat: .75, lum: .9, tint: [70, 24, 40, .28], hot: { hue: -30, sat: 1.0, lum: .8 }, hz: { hue: -30, sat: .95, lum: .68 } }); // Hellmouth: blood rock + violet hellfire
 })();
+/* ===== tiles25: 2.5D (oblique) shading layer. Wraps T.wall / T.floorShade (post-process of whatever the theme painter returns) and adds
+   T.cap25 (lit wall-top lip drawn OVER the floor tile north of a wall, y-sorted with entities so actors behind a wall are occluded),
+   T.bank25 (depth/bank overlay for hazard tiles) and T.shadow25. Kill switch: SB.cfg25.on = false (then rebake). Never throws: on error the original tile is returned. */
+(function () {'use strict';
+const SB = window.SB = window.SB || {};
+const T = SB.Tiles = SB.Tiles || {};
+if (!T.wall || T.wall25) return;
+const cfg = SB.cfg25 = SB.cfg25 || { on: true };
+const CAPH = T.CAPH = 6; /* height (px) of the wall-top lip that spills onto the floor tile north of a wall */
+const W0 = T.wall, FS0 = T.floorShade;
+const memo = {}; let depth = 0;
+const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+const cl = v => v < 0 ? 0 : v > 255 ? 255 : v | 0;
+function stats(cv) { const g = cv.getContext('2d'), d = g.getImageData(0, 0, cv.width, cv.height).data; let r = 0, gg = 0, b = 0, n = 0; for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 100) { r += d[i]; gg += d[i + 1]; b += d[i + 2]; n++; } n = n || 1; r /= n; gg /= n; b /= n; return [r, gg, b, .299 * r + .587 * gg + .114 * b]; }
+function raw(th, mask, v) { depth++; try { return W0(th, mask, v); } finally { depth--; } }
+const TS_ = {}; /* per-theme top/face stats */
+function themeStats(th) {
+  if (TS_[th]) return TS_[th];
+  const f = raw(th, 4 | 1, 0), t = raw(th, 1, 0), fs = stats(f), ts = stats(t), fl = [0, 3, 6, 9].map(v => stats(T.floor(th, v))), fa = [0, 1, 2].map(i => (fl[0][i] + fl[1][i] + fl[2][i] + fl[3][i]) / 4);
+  const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]), ds = dist(ts, fa), MIN = 54, lumF = .299 * fa[0] + .587 * fa[1] + .114 * fa[2], darker = ts[3] < lumF;
+  /* the top face must stay clearly different from the floor (the maps' wall/floor contrast was tuned on purpose): themes that already contrast keep their
+     own colours (just sunlit); the others get their top lifted toward a lit version of the face colour, pushed away from the floor until it reads */
+  let mode = 'keep', tg = null;
+  if (ds < MIN) {
+    mode = 'lift'; tg = [0, 1, 2].map(i => ts[i] + (fs[i] * 1.1 + 8 - ts[i]) * .7);
+    let d = dist(tg, fa); if (d < 1) { tg = fa.map(v => v + 28); d = dist(tg, fa); }
+    if (d < MIN) tg = tg.map((v, i) => fa[i] + (v - fa[i]) * MIN / d);
+  }
+  return TS_[th] = { f: fs, t: ts, fa, mode, tg, darker };
+}
+/* kind: 'face' | 'top' | 'cap' ; returns a fresh canvas */
+function shade(src, th, mask, kind) {
+  const S = themeStats(th), w = src.width, h = src.height, c = mk(w, h), g = c.getContext('2d');
+  g.drawImage(src, 0, 0); const im = g.getImageData(0, 0, w, h), d = im.data;
+  const E = !!(mask & 2), Wf = !!(mask & 8), Nf = !!(mask & 1);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = (y * w + x) * 4; if (d[i + 3] === 0) continue;
+    let r = d[i], gg = d[i + 1], b = d[i + 2];
+    if (kind === 'top' || kind === 'cap') {
+      if (S.mode === 'lift') { const k = 1.25; r = S.tg[0] + (r - S.t[0]) * k; gg = S.tg[1] + (gg - S.t[1]) * k; b = S.tg[2] + (b - S.t[2]) * k; }
+      else if (S.darker) { r *= .97; gg *= .97; b *= .97; } /* already darker than the floor: never lighten it toward the floor colour */
+      else { r = r * 1.06 + 5; gg = gg * 1.06 + 5; b = b * 1.06 + 6; }
+      /* sunlit: slightly warm, gentle gradient (north/west brighter) */
+      const lt = 1 + .06 * (1 - x / 15) * .5 + .05 * (1 - y / 15) * (kind === 'top' ? .6 : .3); r *= lt; gg *= lt; b *= lt;
+      /* side faces: east edge in shadow, west edge lit */
+      if (E) { if (x === 15) { r *= .52; gg *= .52; b *= .55; } else if (x === 14) { r *= .8; gg *= .8; b *= .83; } }
+      if (Wf) { if (x === 0) { r = r * 1.3 + 14; gg = gg * 1.3 + 14; b = b * 1.25 + 12; } else if (x === 1) { r = r * 1.1 + 4; gg = gg * 1.1 + 4; b = b * 1.08 + 4; } }
+      if (kind === 'cap') { if (y === 0) { r *= .3; gg *= .3; b *= .34; } else if (y === 1) { r = r * 1.28 + 22; gg = gg * 1.28 + 22; b = b * 1.22 + 18; } else if (y === 2) { r *= 1.08; gg *= 1.08; b *= 1.06; } }
+    } else { /* front (south-facing) face: darker, light lip on top, base occlusion at the bottom */
+      let k = .8;
+      if (y === 0) { r = r * 1.3 + 26; gg = gg * 1.3 + 24; b = b * 1.25 + 20; k = 1; }
+      else if (y === 1) k = .52;
+      else if (y === 2) k = .66;
+      else if (y >= 12) k = .8 * (1 - .13 * (y - 11));
+      r *= k; gg *= k; b *= k;
+      /* sunlit tint lower, cooler in shade */
+      if (E) { if (x === 15) { r *= .5; gg *= .5; b *= .54; } else if (x === 14) { r *= .72; gg *= .72; b *= .76; } else if (x === 13) { r *= .88; gg *= .88; b *= .9; } }
+      if (Wf) { if (x === 0) { r = r * 1.45 + 18; gg = gg * 1.45 + 16; b = b * 1.4 + 14; } else if (x === 1) { r = r * 1.18 + 5; gg = gg * 1.18 + 5; b = b * 1.15 + 5; } }
+    }
+    d[i] = cl(r); d[i + 1] = cl(gg); d[i + 2] = cl(b);
+  }
+  g.putImageData(im, 0, 0); return c;
+}
+T.wall25 = function (theme, mask, variant) {
+  try {
+    if (!cfg.on || depth > 0) return W0(theme, mask, variant); const orig = raw(theme, mask, variant); if (!orig) return orig;
+    mask &= 15; const v = (variant | 0) % 3; const th = T.themes && T.themes.indexOf(theme) >= 0 ? theme : (T.ext && T.ext[theme] ? theme : theme);
+    const key = th + '|' + mask + '|' + v; if (memo[key]) return memo[key];
+    return memo[key] = shade(orig, th, mask, (mask & 4) ? 'face' : 'top');
+  } catch (e) { (T._errs = T._errs || {}).wall25 = String(e && e.stack || e); return W0(theme, mask, variant); }
+};
+T.wall = function (theme, mask, variant) { return depth > 0 || !cfg.on ? W0(theme, mask, variant) : T.wall25(theme, mask, variant); };
+/* the lit top-face lip over the floor tile north of a wall tile. mask: bits 2 (E) / 8 (W) = floor beside. returns a 16 x CAPH canvas */
+T.cap25 = function (theme, mask, variant) {
+  try {
+    if (!cfg.on) return null; const side = mask & 10, v = (variant | 0) % 3, key = 'c' + theme + '|' + side + '|' + v; if (memo[key]) return memo[key];
+    const topTile = raw(theme, 1 | side, v); if (!topTile) return null;
+    const strip = mk(16, CAPH); strip.getContext('2d').drawImage(topTile, 0, 0, 16, CAPH, 0, 0, 16, CAPH);
+    return memo[key] = shade(strip, theme, 1 | side, 'cap');
+  } catch (e) { (T._errs = T._errs || {}).cap25 = String(e && e.stack || e); return null; }
+};
+/* floor shading next to walls: stronger, directional (light from the north-west: shadows fall south and east of walls) */
+T.floorShade = function (theme, mask) {
+  const base = FS0 ? FS0(theme, mask) : null; if (!base || !cfg.on) return base;
+  try {
+    mask &= 15; const key = 'fs' + theme + '|' + mask; if (memo[key]) return memo[key];
+    const c = mk(16, 16), g = c.getContext('2d'); g.drawImage(base, 0, 0);
+    const col = '0,0,0'; /* extra cast shadow: south of a north wall (rows 4-8) and east of a west wall (cols 3-6) */
+    if (mask & 1) { [[4, .2], [5, .15], [6, .1], [7, .06], [8, .03]].forEach(([y, a]) => { g.fillStyle = 'rgba(' + col + ',' + a + ')'; g.fillRect(0, y, 16, 1); }); }
+    if (mask & 8) { [[3, .12], [4, .09], [5, .06], [6, .03]].forEach(([x, a]) => { g.fillStyle = 'rgba(' + col + ',' + a + ')'; g.fillRect(x, 0, 1, 16); }); }
+    if ((mask & 9) === 9) { g.fillStyle = 'rgba(0,0,0,.14)'; g.fillRect(1, 1, 5, 5); }
+    return memo[key] = c;
+  } catch (e) { return base; }
+};
+/* hazard depth: overlay for a hazard tile. mask bits N=1 E=2 S=4 W=8 = that neighbour is NOT hazard (a bank). Drawn after the animated hazard frame. */
+const HZC = {};
+const FLC = {}; function floorTint(th) { if (FLC[th]) return FLC[th]; let s; try { s = stats(T.floor(th, 0)); } catch (e) { s = [90, 80, 70, 80]; } return FLC[th] = s; }
+function hzTint(th) { if (HZC[th]) return HZC[th]; let s; try { s = stats(T.hazard(th, 0)); } catch (e) { s = [90, 110, 130, 100]; } return HZC[th] = s; }
+T.bank25 = function (theme, mask, lvl) {
+  try {
+    lvl = lvl | 0; if (!cfg.on) return null; mask &= 15; if (!mask && !lvl) return null; const key = 'b' + theme + '|' + mask + '|' + lvl; if (memo[key] !== undefined) return memo[key];
+    const c = mk(16, 16), g = c.getContext('2d'), S = hzTint(theme), rim = 'rgba(' + cl(S[0] * .5 + 150) + ',' + cl(S[1] * .5 + 150) + ',' + cl(S[2] * .5 + 150) + ',';
+    const px = (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(x, y, w, h); };
+    if (lvl) px(0, 0, 16, 16, 'rgba(6,4,10,' + (lvl * .04).toFixed(3) + ')'); /* depth: deeper (further from the bank) = darker; also breaks up the tile repetition */
+    if (mask & 1) { /* far bank: the earth/stone wall dropping into the pool (colour from the theme's floor), then the waterline */
+      const F = floorTint(theme), bc = (k, a) => 'rgba(' + cl(F[0] * k) + ',' + cl(F[1] * k) + ',' + cl(F[2] * k) + ',' + a + ')';
+      px(0, 0, 16, 1, bc(.8, 1)); px(0, 1, 16, 1, bc(.5, 1)); px(0, 2, 16, 2, bc(.36, 1)); px(0, 4, 16, 1, bc(.26, 1)); px(0, 5, 16, 1, 'rgba(6,4,8,.55)'); px(0, 6, 16, 1, 'rgba(6,4,8,.3)'); px(0, 7, 16, 1, 'rgba(6,4,8,.12)');
+      for (let x = (theme.length & 3); x < 16; x += 4) px(x, 2, 1, 2, bc(.5, 1)); /* a few cracks / roots so it is not a flat bar */
+    }
+    if (mask & 8) { px(0, 0, 1, 16, 'rgba(8,6,6,.75)'); px(1, 0, 1, 16, 'rgba(8,6,6,.5)'); px(2, 0, 1, 16, 'rgba(8,6,6,.28)'); px(3, 0, 1, 16, 'rgba(8,6,6,.1)'); }
+    if (mask & 2) { px(15, 0, 1, 16, 'rgba(8,6,6,.55)'); px(14, 0, 1, 16, 'rgba(8,6,6,.3)'); px(13, 0, 1, 16, 'rgba(8,6,6,.12)'); }
+    if (mask & 4) { px(0, 15, 16, 1, rim + '.5)'); px(0, 14, 16, 1, rim + '.18)'); } /* near rim catches the light */
+    if ((mask & 9) === 9) px(1, 1, 3, 3, 'rgba(8,6,6,.25)');
+    return memo[key] = c;
+  } catch (e) { return null; }
+};
+/* hazard frame + its bank/depth overlay pre-composited (one drawImage per tile per frame) */
+T.hzComp = function (theme, f, mask, lvl) {
+  const base = T.hazard(theme, f); if (!cfg.on) return base; const bk = T.bank25(theme, mask, lvl); if (!bk || !base) return base;
+  const key = 'hz' + theme + '|' + (f & 3) + '|' + mask + '|' + lvl; if (memo[key]) return memo[key];
+  const c = mk(16, 16), g = c.getContext('2d'); g.drawImage(base, 0, 0); g.drawImage(bk, 0, 0); return memo[key] = c;
+};
+/* soft ground shadow ellipse (cached) */
+T.shadow25 = function (rx, ry, a) {
+  const key = 'e' + rx + '|' + ry + '|' + a; if (memo[key]) return memo[key];
+  const w = Math.ceil(rx * 2 + 2), h = Math.ceil(ry * 2 + 2), c = mk(w, h), g = c.getContext('2d');
+  for (let k = 0; k < 3; k++) { const f = 1 - k * .22; g.fillStyle = 'rgba(0,0,0,' + (a / 3) + ')'; g.beginPath(); g.ellipse(w / 2, h / 2, Math.max(1, rx * f), Math.max(1, ry * f), 0, 0, 6.2832); g.fill(); }
+  return memo[key] = c;
+};
+})();

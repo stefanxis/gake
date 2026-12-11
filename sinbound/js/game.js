@@ -63,7 +63,7 @@ SB.STR.zoom = ['Zoom (+/- keys, mouse wheel)', 'ซูมภาพ (ปุ่ม
 function baseEnt(o) { return Object.assign({ x: 0, y: 0, vx: 0, vy: 0, kx: 0, ky: 0, r: 5, face: 0, hp: 1, maxHp: 1, team: 1, status: {}, flash: 0, stagger: 0, iframes: 0, dead: false, ph: Math.random() * 6, cd: {}, st: {}, act: null, stun: 0, broken: 0 }, o); }
 function makeEnemy(id, lv, x, y, o) {
   o = o || {}; const d = D.ENEMIES[id], diff = D.DIFFS[o.diff || 0], el = o.elite || null;
-  const hpM = 1 + 0.45 * (lv - 1), atM = 1 + 0.35 * (lv - 1), dfM = 1 + 0.22 * (lv - 1);
+  const em = D.enemyMul(lv), hpM = em.hp, atM = em.atk, dfM = em.def; /* identical to 1+0.45(lv-1)/0.35/0.22 up to Lv30; calibrated beyond (data.js) */
   const e = baseEnt({ kind: 'enemy', id0: id, def: d, lv, x, y, r: d.size * 0.8, team: 1, elite: el });
   e.maxHp = Math.round(d.hp * hpM * (el ? 3 : 1) * (o.hpMul || 1)); e.hp = e.maxHp;
   const st = { lv, P: d.atk * atM * diff.dmg * (el ? 1.3 : 1), def: d.def * dfM * (el && el.includes('armored') ? 1.6 : 1), crit: 3, critDmg: 150, allDmg: 0, maxHp: e.maxHp, leech: 0, fx: new Set() };
@@ -79,8 +79,8 @@ function makeBoss(bid, di, x, y) {
   const b = D.BOSSES[bid], lv = b.lv[di], diff = D.DIFFS[di];
   const def = { pal: b.pal, shape: 'boss', size: b.size, ele: b.ele, ar: 'boss', spawn: b.spawn, mats: {}, gold: [0, 0], name: b.name };
   const e = baseEnt({ kind: 'boss', bid, id0: bid, def, lv, x, y, r: b.size * 0.9, team: 1 });
-  e.maxHp = Math.round(b.hp * (1 + 0.3 * (lv - 1)) * b.hpMul[di]); e.hp = e.maxHp;
-  const st = { lv, P: b.atk * (1 + 0.35 * (lv - 1)) * diff.dmg, def: b.def * (1 + 0.22 * (lv - 1)), crit: 3, critDmg: 150, allDmg: 0, maxHp: e.maxHp, leech: 0, fx: new Set() };
+  const bm = D.bossMul(lv); e.maxHp = Math.round(b.hp * bm.hp * b.hpMul[di]); e.hp = e.maxHp;
+  const st = { lv, P: b.atk * bm.atk * diff.dmg, def: b.def * bm.def, crit: 3, critDmg: 150, allDmg: 0, maxHp: e.maxHp, leech: 0, fx: new Set() };
   st.M = st.P; st.mdef = st.def * 0.8; for (const k in b.res) st['res' + cap(k)] = b.res[k];
   e.st = st; e.weak = b.weak; e.spd = b.spd; e.poiseMax = b.poise * (1 + 0.05 * lv); e.poise = e.poiseMax; e.diff = di;
   e.ai = { state: 'idle', t: 1.5, phase: 0, atkN: 0 }; e.t0 = G.time; return e;
@@ -144,7 +144,7 @@ function updateDash(e, dt) {
 function foeTargets(e) { // for team 1 attackers: player + mercs
   const out = []; const p = G.p;
   if (p && !p.dead && !(SB.GM && SB.GM.cheat.invis) && !(p.sk && p.sk.stealth)) out.push(p); // GM hook: invisible
-  for (const m of G.ents) if (m.kind === 'merc' && !m.dead) out.push(m);
+  for (const m of G.ents) if ((m.kind === 'merc' || (m.kind === 'bot' && m.pb && m.team === 0)) && !m.dead) out.push(m); // allied simulated adventurers (bots.js) draw aggro too
   return out;
 }
 function pickTarget(e, range) {
@@ -461,10 +461,42 @@ function spawnField(Z, diff) {
   const m = G.map;
   m.spawns.forEach((s, i) => { const e = spawnAt(Z, s, i, diff); if (e) G.ents.push(e); });
 }
+/* ---- RADIAL LEVEL SPREAD (round 4b). Centre = the centroid of the walkable floor (some generators put the road hub far off-centre, e.g. sky/crystal/hellmouth,
+   so the walkable centroid is what actually reads as "the middle of the map"); level rises smoothly with distance from it: Z.lv[0] at the hub .. Z.lv[1] on the outer ring (the mini-boss sits just above).
+   R = 96th percentile of the walkable distances from the hub, so the outermost ~4% of tiles clamp to the maximum. ---- */
+function lvInfo(m) {
+  if (m.lvc) return m.lvc;
+  const w = m.w, h = m.h, ds = []; let sx = 0, sy = 0, n = 0;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = y * w + x; if (m.t[i] === 0 && (!m.dist || m.dist[i] !== 65535)) { sx += x; sy += y; n++; } }
+  const cx = n ? sx / n : w / 2, cy = n ? sy / n : h / 2;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = y * w + x; if (m.t[i] === 0 && (!m.dist || m.dist[i] !== 65535)) ds.push(Math.hypot(x - cx, y - cy)); }
+  ds.sort((a, b) => a - b); const R = ds.length ? ds[Math.min(ds.length - 1, Math.floor(ds.length * 0.96))] : Math.hypot(w, h) * 0.3;
+  return m.lvc = { cx, cy, R: Math.max(8, R) };
+}
+const RADIAL_K = 0.39; /* fallback radius for maps that are not loaded: R ~ RADIAL_K * hypot(w,h) tiles (measured, see report) */
+function levelT(zid, x, y) { // 0 at the hub .. 1 on the outer ring; x,y in world pixels
+  const Z = D.ZONES[zid]; if (!Z || !Z.lv) return 0;
+  let cx, cy, R;
+  if (G.map && G.map.id === zid && G.map.t && Z.kind === 'field') { const i = lvInfo(G.map); cx = i.cx; cy = i.cy; R = i.R; }
+  else { cx = (Z.w || 100) / 2; cy = (Z.h || 76) / 2; R = RADIAL_K * Math.hypot(Z.w || 100, Z.h || 76); }
+  return Math.max(0, Math.min(1, Math.hypot(x / TS - cx, y / TS - cy) / R));
+}
+Game.levelAt = function (zid, x, y) { // level of a normal monster at a world position (pixels) in a zone, without per-spawn jitter
+  const Z = D.ZONES[zid]; if (!Z || !Z.lv) return 1; if (Z.kind !== 'field') return Z.lv[0];
+  return Math.round(Z.lv[0] + (Z.lv[1] - Z.lv[0]) * levelT(zid, x, y));
+};
+Game.levelRingT = function (zid) { return levelT.bind(null, zid); };
+const jit = idx => { let h = (idx * 2654435761) >>> 0; h ^= h >>> 15; return ((h % 2001) / 1000) - 1; }; // deterministic -1..1 per spawn slot
 function spawnAt(Z, s, idx, diff) {
-  if (s.mini && Z.mini && D.ENEMIES[Z.mini.mon]) return makeEnemy(Z.mini.mon, Math.min(60, Z.lv[1] + 1), s.x, s.y, { diff, elite: Z.mini.mod && D.ELITE_MODS[Z.mini.mod] ? [Z.mini.mod] : [R.pick(Object.keys(D.ELITE_MODS))], spawnIdx: idx, hpMul: 1.2 });
-  const id = R.pick(Z.mons); const lv = Math.max(1, Math.round(Z.lv[0] + (Z.lv[1] - Z.lv[0]) * s.f));
-  const eliteP = D.DIFFS[diff].elite; let elite = null;
+  const zid = G.map.id, lo = Z.lv[0], hi = Z.lv[1], MAXL = D.MAX_LV;
+  if (s.mini && Z.mini && D.ENEMIES[Z.mini.mon]) return makeEnemy(Z.mini.mon, Math.min(MAXL, hi + 1), s.x, s.y, { diff, elite: Z.mini.mod && D.ELITE_MODS[Z.mini.mod] ? [Z.mini.mod] : [R.pick(Object.keys(D.ELITE_MODS))], spawnIdx: idx, hpMul: 1.2 });
+  const t = levelT(zid, s.x, s.y);
+  let lv = Math.round(lo + (hi - lo) * t + jit(idx) * (0.025 * (hi - lo) + 0.6)); lv = Math.max(lo, Math.min(hi, lv)); lv = Math.max(1, lv);
+  /* tougher monster types toward the outer rings, softer ones near the hub */
+  const pool = Z.mons, n = pool.length; let id;
+  if (n > 2) { const rk = pool.map((m, i) => [D.ENEMIES[m].hp * D.ENEMIES[m].atk, i]).sort((a, b) => a[0] - b[0]).map(x => x[1]); let tot = 0; const ws = rk.map((pi, r) => { const w = Math.max(0.25, 1 + 0.9 * (2 * t - 1) * (2 * r / (n - 1) - 1)); tot += w; return w; }); let x = R.f() * tot, k = 0; for (; k < n - 1; k++) { x -= ws[k]; if (x <= 0) break; } id = pool[rk[k]]; }
+  else id = R.pick(pool);
+  const eliteP = D.DIFFS[diff].elite * (hi > lo ? 0.5 + t : 1); let elite = null;
   if (Math.random() < eliteP) { const keys = Object.keys(D.ELITE_MODS); elite = [R.pick(keys)]; if (diff >= 2 && Math.random() < 0.5) elite.push(R.pick(keys.filter(k => k !== elite[0]))); }
   return makeEnemy(id, lv, s.x, s.y, { diff, elite, spawnIdx: idx });
 }
@@ -608,14 +640,14 @@ function update(dt) {
     if (e.flash > 0) e.flash -= dt; if (e.stagger > 0) e.stagger -= dt;
     const near = Math.hypot(e.x - p.x, e.y - p.y) < 340 || e.kind === 'boss';
     if (e.kind === 'enemy' || e.kind === 'boss') cleared = false;
-    if (e.kind === 'bot') cleared = false;
+    if (e.kind === 'bot' && (!e.pb || e.team === 1)) cleared = false;
     if (!near && e.kind === 'enemy' && e.ai.state === 'patrol') continue;
     if (SB.GM && SB.GM.cheat.freeze && (e.kind === 'enemy' || e.kind === 'boss' || e.kind === 'bot')) continue; // GM hook: freeze AI
     if (e.kind === 'dummy') { C.updateStatus(e, dt); e.hp = e.maxHp; const lim = G.time - 5; while (e.log.length && e.log[0].t < lim) e.log.shift(); continue; }
     C.updateStatus(e, dt);
     if (e.frzImm > 0) e.frzImm -= 0;
     updateKnock(e, dt); updateDash(e, dt);
-    if (e.kind === 'enemy') enemyAI(e, dt); else if (e.kind === 'boss') bossAI(e, dt); else if (e.kind === 'merc') mercAI(e, dt); else if (e.kind === 'bot') botAI(e, dt);
+    if (e.kind === 'enemy') enemyAI(e, dt); else if (e.kind === 'boss') bossAI(e, dt); else if (e.kind === 'merc') mercAI(e, dt); else if (e.kind === 'bot') { if (e.pb) { if (SB.Bots && SB.Bots.think) SB.Bots.think(e, dt); } else botAI(e, dt); }
     if (e.kind === 'enemy' && e.elite && e.elite.length && Math.random() < 0) e.flash = 0;
   }
   updateKnock(p, dt); updateDash(p, dt); if (p.flash > 0) p.flash -= dt;
@@ -744,7 +776,7 @@ function render() {
         if (e.kind === 'enemy' && (e.hp < e.maxHp || e.elite)) { const w = Math.max(14, e.r * 2.4), by = Math.round(e.y - e.r * 2.3 - 5); ctx.fillStyle = '#000'; ctx.fillRect(Math.round(e.x - w / 2) - 1, by, w + 2, 4); ctx.fillStyle = '#3a0c0c'; ctx.fillRect(Math.round(e.x - w / 2), by + 1, w, 2); ctx.fillStyle = e.elite ? '#ffb030' : '#d83a3a'; ctx.fillRect(Math.round(e.x - w / 2), by + 1, Math.round(w * Math.max(0, e.hp / e.maxHp)), 2); ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fillRect(Math.round(e.x - w / 2), by + 1, Math.round(w * Math.max(0, e.hp / e.maxHp)), 1); }
         if (e.broken > 0) { ctx.fillStyle = '#ffd23f'; ctx.fillRect(Math.round(e.x) - 6, Math.round(e.y - e.r * 2.3 - 10), 12, 2); }
       }
-      if (e.kind === 'merc' || e.kind === 'bot') { const w = 16, by = Math.round(e.y - 21); ctx.fillStyle = '#000'; ctx.fillRect(Math.round(e.x - w / 2) - 1, by, w + 2, 4); ctx.fillStyle = e.kind === 'bot' ? '#d83a3a' : '#4fbf5a'; ctx.fillRect(Math.round(e.x - w / 2), by + 1, Math.round(w * Math.max(0, e.hp / e.maxHp)), 2); }
+      if (e.kind === 'merc' || (e.kind === 'bot' && !e.pb)) { const w = 16, by = Math.round(e.y - 21); ctx.fillStyle = '#000'; ctx.fillRect(Math.round(e.x - w / 2) - 1, by, w + 2, 4); ctx.fillStyle = e.kind === 'bot' ? '#d83a3a' : '#4fbf5a'; ctx.fillRect(Math.round(e.x - w / 2), by + 1, Math.round(w * Math.max(0, e.hp / e.maxHp)), 2); }
     }
     ctx.globalAlpha = 1;
   }

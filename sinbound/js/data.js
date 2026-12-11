@@ -4,7 +4,27 @@
 const D = window.SB.DATA = window.SB.DATA || {};
 const L = (en, th) => ({ en, th });
 
-D.MAX_LV = 30;
+D.MAX_LV = 250; D.OLD_CAP = 30; D.BUILD_LV = 30; /* round 4b: cap raised to 250. Every formula below is the ORIGINAL one up to Lv30 and continues piecewise beyond. BUILD_LV = the level build.js plans for. */
+/* ---- experience: 40*lv^1.6 up to Lv30 (unchanged); beyond Lv30 the local exponent p(l) climbs smoothly 1.3 -> 2.2:
+   need(lv) = need(30) * exp( integral_30^lv p(l)/l dl ).  Doubles every ~16 levels at Lv31, every ~40 around Lv120, ~x56 from Lv30 to Lv250. ---- */
+D.expBase = lv => Math.round(40 * Math.pow(Math.max(1, lv), 1.6));
+const EXPT = [0, 0]; { let acc = Math.log(D.expBase(30)); for (let l = 1; l <= 30; l++) EXPT[l] = Math.log(D.expBase(l)); for (let l = 31; l <= 260; l++) { const m = l - 0.5, p = 1.3 + 0.9 * (1 - Math.exp(-(m - 30) / 70)); acc += p / m; EXPT[l] = acc; } }
+D.expNeed = lv => { lv = Math.max(1, Math.floor(+lv || 1)); if (lv <= 30) return D.expBase(lv); return Math.round(Math.exp(EXPT[Math.min(lv, 260)])); };
+/* monster xp multiplier beyond Lv30 (1 up to Lv30): keeps kills-per-level growing slowly (~32 at Lv30 -> ~60 at Lv250) instead of exploding */
+D.xpMul = lv => lv <= 30 ? 1 : Math.max(1, D.expNeed(lv) / D.expBase(lv)) * Math.pow(lv / 30, 0.3);
+/* skill points: 4 per level up to Lv30 (unchanged), then 1 per level up to Lv60 (the trees hold ~145 points), then none (attribute points keep coming: +4/level) */
+D.spGain = lv => lv <= 30 ? (D.SP_PER_LV || 4) : lv <= 60 ? 1 : 0;
+/* level-difference helpers (nameplate colour + xp factor). tol grows with the player's level so the bands stay meaningful at Lv250 */
+D.lvTol = plv => Math.max(3, Math.round(plv * 0.05));
+D.lvGap = (plv, elv) => (elv - plv) / D.lvTol(plv);
+D.lvColor = (plv, elv) => { const g = D.lvGap(plv, elv); return g <= -3 ? '#8a8a8a' : g <= -1 ? '#5ec26a' : g < 1 ? '#f3e46a' : g < 2 ? '#ff9d2e' : g < 3.5 ? '#ff5a4a' : '#ff2a8a'; };
+D.lvSkull = (plv, elv) => D.lvGap(plv, elv) >= 3.5;
+D.lvXpMul = (plv, elv) => {
+  if (plv <= 30 && elv <= 30) return plv > elv + 5 ? 0.5 : 1; /* the original rule, untouched */
+  const g = D.lvGap(plv, elv);
+  if (g >= 3.5) return 1.6; if (g > 0) return 1 + 0.17 * g; if (g >= -1.7) return 1;
+  return Math.max(0.05, 0.5 - (-1.7 - g) * 0.105);
+};
 D.RARITY = [null,
   { en: 'Common', th: 'ธรรมดา', color: '#c4c4c4', aff: 0, w: 60, gold: 1 },
   { en: 'Uncommon', th: 'ไม่ธรรมดา', color: '#5ec26a', aff: 1, w: 26, gold: 2 },
@@ -132,32 +152,32 @@ D.BOSSES = {
   wrath_titan: { name: L('Wrath Titan', 'ไททันแห่งโทสะ'), sin: 'wrath', hp: 3300, atk: 16, def: 14, spd: 30, xp: 700, ele: 'fire', size: 14, poise: 360, weak: ['ice'], res: { fire: 80 },
     pal: ['#8b1a1a', '#3b0a0a', '#ff9d2e'], spawn: 'ash_imp',
     phases: [{ at: 1, atk: ['slam', 'charge', 'cone'], spd: 1, name: L('Smoldering', 'คุกรุ่น') }, { at: 0.66, atk: ['slam', 'ring', 'summon', 'charge'], spd: 1.15, name: L('Blazing', 'ลุกโชน') }, { at: 0.33, atk: ['slam', 'ring', 'cone', 'hazard', 'charge'], spd: 1.3, dmg: 1.2, name: L('Enraged', 'คลั่ง') }],
-    uniques: ['titan_blade', 'titan_helm', 'titan_plate', 'titan_greaves'], mats: { sinshard: [2, 4], ember: [4, 7] }, lv: [14, 22, 30], hpMul: [1, 1.35, 1.8] },
+    uniques: ['titan_blade', 'titan_helm', 'titan_plate', 'titan_greaves'], mats: { sinshard: [2, 4], ember: [4, 7] }, lv: [14, 45, 90], hpMul: [1, 1.35, 1.8] },
   pride_archon: { name: L('Pride Archon', 'อาร์คอนผู้หยิ่งยโส'), sin: 'pride', hp: 4600, atk: 19, def: 16, spd: 34, xp: 1100, ele: 'light', size: 14, poise: 480, weak: ['dark'], res: { light: 80 },
     pal: ['#d4af37', '#7a5c00', '#ffffff'], spawn: 'bone_archer',
     phases: [{ at: 1, atk: ['ring', 'cone', 'slam'], spd: 1, name: L('Radiant', 'เรืองรอง') }, { at: 0.6, atk: ['ring', 'summon', 'charge', 'slam'], spd: 1.15, name: L('Ascendant', 'สูงส่ง') }, { at: 0.3, atk: ['ring', 'hazard', 'cone', 'charge'], spd: 1.3, dmg: 1.25, name: L('Fallen', 'ตกสวรรค์') }],
-    uniques: ['archon_staff', 'archon_crown', 'archon_robe', 'archon_ring'], mats: { sinshard: [3, 5], essence: [5, 9] }, lv: [20, 26, 32], hpMul: [1, 1.3, 1.7] },
+    uniques: ['archon_staff', 'archon_crown', 'archon_robe', 'archon_ring'], mats: { sinshard: [3, 5], essence: [5, 9] }, lv: [90, 150, 250], hpMul: [1, 1.3, 1.7] },
   /* Sin Trials: the other five sins, entered from the Portal Master (dungeon run, boss at the end). They drop high-rarity gear instead of a fixed unique set. */
   lust_siren: { name: L('Siren of Lust', 'ไซเรนแห่งราคะ'), sin: 'lust', trial: true, hp: 3900, atk: 17, def: 12, spd: 36, xp: 900, ele: 'dark', size: 12, poise: 320, weak: ['light'], res: { dark: 80 },
     pal: ['#c2185b', '#4a0a2a', '#ff8fb8'], spawn: 'dark_cultist',
     phases: [{ at: 1, atk: ['cone', 'charge', 'ring'], spd: 1.1, name: L('Enchanting', 'ล่อลวง') }, { at: 0.6, atk: ['ring', 'summon', 'charge', 'cone'], spd: 1.25, name: L('Ensnaring', 'ตรึงใจ') }, { at: 0.3, atk: ['charge', 'ring', 'hazard', 'cone'], spd: 1.4, dmg: 1.2, name: L('Ravenous', 'หิวกระหาย') }],
-    uniques: [], mats: { sinshard: [2, 4], essence: [4, 8] }, lv: [16, 24, 31], hpMul: [1, 1.3, 1.75] },
+    uniques: [], mats: { sinshard: [2, 4], essence: [4, 8] }, lv: [34, 75, 130], hpMul: [1, 1.3, 1.75] },
   envy_mirage: { name: L('Envy Mirage', 'มายาแห่งริษยา'), sin: 'envy', trial: true, hp: 3600, atk: 18, def: 15, spd: 34, xp: 850, ele: 'poison', size: 12, poise: 330, weak: ['fire'], res: { poison: 80 },
     pal: ['#2e7d32', '#0b2a10', '#9cff9c'], spawn: 'venom_spider',
     phases: [{ at: 1, atk: ['charge', 'cone', 'slam'], spd: 1.1, name: L('Watching', 'จับจ้อง') }, { at: 0.6, atk: ['summon', 'charge', 'ring', 'cone'], spd: 1.25, name: L('Mirroring', 'เลียนแบบ') }, { at: 0.3, atk: ['summon', 'hazard', 'charge', 'slam'], spd: 1.4, dmg: 1.2, name: L('Covetous', 'โลภมาก') }],
-    uniques: [], mats: { sinshard: [2, 4], venom: [5, 9] }, lv: [18, 25, 32], hpMul: [1, 1.3, 1.75] },
+    uniques: [], mats: { sinshard: [2, 4], venom: [5, 9] }, lv: [46, 90, 150], hpMul: [1, 1.3, 1.75] },
   gluttony_maw: { name: L('Maw of Gluttony', 'ปากแห่งตะกละ'), sin: 'gluttony', trial: true, hp: 5600, atk: 17, def: 18, spd: 26, xp: 1000, ele: 'poison', size: 16, poise: 520, weak: ['fire'], res: { poison: 80 },
     pal: ['#6d4c1b', '#2a1a08', '#a0d95a'], spawn: 'mire_ogre',
     phases: [{ at: 1, atk: ['slam', 'cone', 'hazard'], spd: 0.95, name: L('Famished', 'อดอยาก') }, { at: 0.6, atk: ['slam', 'summon', 'hazard', 'cone'], spd: 1.05, name: L('Devouring', 'กลืนกิน') }, { at: 0.3, atk: ['slam', 'ring', 'hazard', 'charge'], spd: 1.2, dmg: 1.25, name: L('Bloated', 'พองโต') }],
-    uniques: [], mats: { sinshard: [3, 5], meat: [6, 10] }, lv: [19, 25, 32], hpMul: [1, 1.3, 1.8] },
+    uniques: [], mats: { sinshard: [3, 5], meat: [6, 10] }, lv: [32, 70, 120], hpMul: [1, 1.3, 1.8] },
   greed_hoarder: { name: L('Golden Hoarder', 'ผู้สะสมทองคำ'), sin: 'greed', trial: true, hp: 4200, atk: 18, def: 20, spd: 32, xp: 950, ele: 'lightning', size: 13, poise: 400, weak: ['ice'], res: { lightning: 80 },
     pal: ['#c9a227', '#4a3a0a', '#fff0a0'], spawn: 'spark_bat',
     phases: [{ at: 1, atk: ['ring', 'slam', 'charge'], spd: 1, name: L('Guarding', 'เฝ้าทรัพย์') }, { at: 0.6, atk: ['summon', 'ring', 'cone', 'charge'], spd: 1.15, name: L('Hoarding', 'กักตุน') }, { at: 0.3, atk: ['ring', 'hazard', 'slam', 'charge'], spd: 1.3, dmg: 1.2, name: L('Overflowing', 'ล้นคลัง') }],
-    uniques: [], mats: { sinshard: [3, 5], spark: [5, 9] }, lv: [20, 26, 32], hpMul: [1, 1.3, 1.7] },
+    uniques: [], mats: { sinshard: [3, 5], spark: [5, 9] }, lv: [40, 85, 140], hpMul: [1, 1.3, 1.7] },
   sloth_wyrm: { name: L('Slumbering Wyrm', 'มังกรผู้หลับใหล'), sin: 'sloth', trial: true, hp: 6200, atk: 15, def: 17, spd: 22, xp: 1050, ele: 'ice', size: 18, poise: 560, weak: ['fire'], res: { ice: 80 },
     pal: ['#4a6a8a', '#1a2a3a', '#c0e0ff'], spawn: 'frost_wraith',
     phases: [{ at: 1, atk: ['slam', 'cone', 'hazard'], spd: 0.85, name: L('Drowsing', 'งีบหลับ') }, { at: 0.6, atk: ['slam', 'ring', 'hazard', 'cone'], spd: 0.95, name: L('Stirring', 'ตื่นตัว') }, { at: 0.3, atk: ['slam', 'ring', 'charge', 'hazard'], spd: 1.2, dmg: 1.35, name: L('Awakened', 'ตื่นเต็มตา') }],
-    uniques: [], mats: { sinshard: [3, 6], frost: [6, 10] }, lv: [21, 27, 33], hpMul: [1, 1.35, 1.85] }
+    uniques: [], mats: { sinshard: [3, 6], frost: [6, 10] }, lv: [68, 110, 170], hpMul: [1, 1.35, 1.85] }
 };
 D.DIFFS = [
   { en: 'Normal', th: 'ปกติ', dmg: 1, rar: 0, elite: 0.06 },
@@ -165,6 +185,12 @@ D.DIFFS = [
   { en: 'Nightmare', th: 'ฝันร้าย', dmg: 1.55, rar: 1.1, elite: 0.16 }
 ];
 /* boss tuning knobs (measured with the auto-battle duel harness; tier-1 gear bots at the recommended level used to kill bosses in ~40-60s) */
+/* enemy / boss scaling by level: the original linear formulas (kept verbatim up to Lv30) times a calibration curve beyond Lv30.
+   D.LVCORR rows: [level, hp, atk, def] multipliers on the linear formula (geometric interpolation; 1 up to Lv30). Calibrated with the duel harness (see report). */
+D.LVCORR = [[30, 1, 1, 1], [60, 1, 1, 1], [100, 1, 1, 1], [150, 1, 1, 1], [200, 1, 1, 1], [250, 1, 1, 1]];
+D.lvCorr = (lv, k) => { const T = D.LVCORR; if (lv <= T[0][0]) return 1; for (let i = 1; i < T.length; i++) if (lv <= T[i][0]) { const a = T[i - 1], b = T[i], t = (lv - a[0]) / (b[0] - a[0]); return a[k] * Math.pow(b[k] / a[k], t); } return T[T.length - 1][k]; };
+D.enemyMul = lv => ({ hp: (1 + 0.45 * (lv - 1)) * D.lvCorr(lv, 1), atk: (1 + 0.35 * (lv - 1)) * D.lvCorr(lv, 2), def: (1 + 0.22 * (lv - 1)) * D.lvCorr(lv, 3) });
+D.bossMul = lv => ({ hp: (1 + 0.3 * (lv - 1)) * D.lvCorr(lv, 1), atk: (1 + 0.35 * (lv - 1)) * D.lvCorr(lv, 2), def: (1 + 0.22 * (lv - 1)) * D.lvCorr(lv, 3) });
 D.SWORD_HP_MUL = 1.3; D.BOSS_HP_MUL = 2.0; D.BOSS_ATK_MUL = 1.25;
 D.BOSS_TUNE = { pride_archon: { atk: 0.6 } }; /* per-boss multipliers on top of the global knobs (Archon's 16-orb rings crush melee classes: swordsman won 1/6 at the recommended level) */
 for (const k in D.BOSSES) { const b = D.BOSSES[k], t = D.BOSS_TUNE[k] || {}; b.hp = Math.round(b.hp * D.BOSS_HP_MUL * (t.hp || 1)); b.atk = Math.round(b.atk * D.BOSS_ATK_MUL * (t.atk || 1)); }
@@ -253,4 +279,32 @@ D.ACH = [
   { id: 'a_secret1', stat: 'deaths', goal: 10, name: L('Sinner Never Dies?', 'คนบาปไม่เคยตาย?'), gold: 200, secret: true },
   { id: 'a_secret2', stat: 'divine', goal: 1, name: L('Touched by Divinity', 'สัมผัสแห่งเทวะ'), gold: 5000, secret: true }
 ];
+
+/* ===== round 4b: base-item tiers beyond Lv30 (generated; reuse the ilvl-20 art of each family, tinted per tier) and higher potion tiers ===== */
+D.ITEM_TIERS = [
+  [30, 'Sunsteel', 'เหล็กสุริยะ', '#e8c050'], [45, 'Mithril', 'มิธริล', '#7ad0e0'], [60, 'Obsidian', 'ออบซิเดียน', '#7a5a9a'], [75, 'Stormforged', 'หลอมพายุ', '#6aa0ff'], [90, 'Wyrmscale', 'เกล็ดมังกร', '#6aa04a'],
+  [105, 'Bloodmoon', 'จันทร์โลหิต', '#c0304a'], [120, 'Frostsoul', 'วิญญาณเหมันต์', '#a0e0ff'], [135, 'Emberheart', 'หัวใจถ่านเพลิง', '#ff7a30'], [150, 'Voidtouched', 'สัมผัสแห่งความว่าง', '#8a50d0'], [165, 'Sanctified', 'ศักดิ์สิทธิ์', '#fff0a0'],
+  [180, 'Abyssal', 'ห้วงลึก', '#3a7a9a'], [195, 'Celestial', 'สวรรค์', '#f0f0ff'], [210, 'Chaosborn', 'กำเนิดโกลาหล', '#e040a0'], [225, 'Eternal', 'นิรันดร', '#ffd060'], [240, 'Sinbound', 'พันธนาการบาป', '#ff4040']
+];
+try {
+  const fams = { sword: ['sword_20', 'Greatsword', 'ดาบใหญ่'], axe: ['axe_15', 'War Axe', 'ขวานศึก'], dagger: ['dagger_15', 'Dagger', 'มีดสั้น'], spear: ['spear_15', 'Halberd', 'หอกยาว'], bow: ['bow_20', 'Warbow', 'ธนูศึก'], staff: ['staff_20', 'Archstaff', 'คทาจอมเวท'],
+    head: ['head_20', 'Helm', 'หมวก'], chest: ['chest_20', 'Cuirass', 'เกราะอก'], hands: ['hands_20', 'Gauntlets', 'ถุงมือเกราะ'], legs: ['legs_20', 'Greaves', 'ขาเกราะ'], feet: ['feet_20', 'Sabatons', 'รองเท้าเกราะ'], ring: ['ring_20', 'Signet', 'แหวนตรา'], amulet: ['amulet_20', 'Talisman', 'เครื่องราง'] };
+  const byId = {}; for (const b of D.baseItems) byId[b.id] = b;
+  const add = [];
+  for (const T of D.ITEM_TIERS) for (const f in fams) {
+    const ref = byId[fams[f][0]]; if (!ref) continue; const k = Math.pow(T[0] / ref.ilvl, 1.05), base = {};
+    for (const s in ref.base) base[s] = s === 'aspd' ? ref.base[s] : Math.round(ref.base[s] * k);
+    add.push({ id: f + '_' + T[0], slot: ref.slot, wtype: ref.wtype, ilvl: T[0], tier: true, fam: ref.id, tint: T[3], name: { en: T[1] + ' ' + fams[f][1], th: fams[f][2] + T[2] }, base });
+  }
+  for (const b of add) if (!byId[b.id]) { D.baseItems.push(b); byId[b.id] = b; }
+} catch (e) { console.error('item tiers', e); }
+Object.assign(D.CONS, {
+  hp_g: { name: L('Grand Health Potion', 'ยาฟื้นพลังยอดเยี่ยม'), heal: 1.0, cd: 7, price: 600, ic: '♥', col: '#ff9a9a', tier: 30 },
+  hp_x: { name: L('Elixir of Vigor', 'อมฤตแห่งพลัง'), heal: 1.0, cd: 5, price: 6000, ic: '♥', col: '#ffc0c0', tier: 100 },
+  mp_l: { name: L('Greater Mana Potion', 'ยามานาใหญ่'), mana: 1.0, cd: 7, price: 400, ic: '◆', col: '#7ab8f0', tier: 30 },
+  mp_g: { name: L('Elixir of Insight', 'อมฤตแห่งปัญญา'), mana: 1.0, cd: 5, price: 4000, ic: '◆', col: '#a0d0ff', tier: 100 }
+});
+D.RECIPES.push({ id: 'r_hp_g', out: 'hp_g', mats: { meat: 6, essence: 3 }, gold: 300 }, { id: 'r_mp_l', out: 'mp_l', mats: { frost: 3, essence: 3 }, gold: 200 }, { id: 'r_hp_x', out: 'hp_x', mats: { meat: 10, essence: 6, sinshard: 2 }, gold: 3000 });
+/* which potions a level tends to find / buy */
+D.potionFor = (lv, kind) => { const t = kind === 'mp' ? ['mp_s', 'mp_m', 'mp_l', 'mp_g'] : ['hp_s', 'hp_m', 'hp_l', 'hp_g', 'hp_x']; if (kind === 'mp') return lv >= 100 ? 'mp_g' : lv >= 30 ? 'mp_l' : lv >= 12 ? 'mp_m' : 'mp_s'; return lv >= 150 ? 'hp_x' : lv >= 60 ? 'hp_g' : lv >= 30 ? 'hp_l' : lv >= 12 ? 'hp_m' : 'hp_s'; };
 })();

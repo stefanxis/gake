@@ -8,10 +8,12 @@ let uidc = 1;
 SB.uid = () => 'i' + Date.now().toString(36) + (uidc++).toString(36) + Math.floor(Math.random() * 1e4).toString(36);
 
 /* ---- item generation ---- */
+const FLAT_STATS = { atk: 1, matk: 1, def: 1, mdef: 1, maxHp: 1, maxMp: 1, str: 1, dex: 1, int: 1, vit: 1, wis: 1, luk: 1 };
 function affixValue(a, ilvl) {
   const t = U.clamp((ilvl - 1) / 29, 0, 1);
   const lo = U.lerp(a.lo1, a.lo30, t), hi = U.lerp(a.hi1, a.hi30, t);
-  const v = lo + (hi - lo) * R.f();
+  let v = lo + (hi - lo) * R.f();
+  if (ilvl > 30) v *= FLAT_STATS[a.stat] ? ilvl / 30 : 1 + 0.5 * (ilvl - 30) / 220; /* Lv30+: flat stats grow linearly with ilvl, percentage stats only up to x1.5 at ilvl 250 (caps are in calcStats) */
   return (a.stat === 'leech') ? Math.round(v * 10) / 10 : Math.round(v);
 }
 SB.rollAffix = function (slot, ilvl, exclude, type) {
@@ -26,7 +28,7 @@ SB.genRarity = function (opts) {
   const luck = 1 + (opts.drop || 0) / 100;
   let tot = 0; const ws = [];
   for (let r = 1; r <= 7; r++) {
-    let w = D.RARITY[r].w; if (r >= 3) w *= luck * (1 + bonus * (r - 2) * 0.55); if (r < min) w = 0; ws.push(w); tot += w;
+    let w = D.RARITY[r].w; if (r >= 3) w *= luck * (1 + bonus * (r - 2) * 0.55); if (r >= 5 && opts.il > 30) w *= 1 + (opts.il - 30) / 55; if (r < min) w = 0; ws.push(w); tot += w;
   }
   let x = R.f() * tot;
   for (let r = 1; r <= 7; r++) { x -= ws[r - 1]; if (x <= 0) return r; }
@@ -35,7 +37,7 @@ SB.genRarity = function (opts) {
 SB.genItem = function (ilvl, opts) {
   opts = opts || {};
   ilvl = Math.max(1, Math.round(ilvl));
-  const rar = opts.rar || SB.genRarity(opts);
+  const rar = opts.rar || SB.genRarity(ilvl > 30 ? Object.assign({}, opts, { il: ilvl }) : opts);
   let pool = D.baseItems.filter(b => b.ilvl <= ilvl + 2 && b.ilvl >= ilvl - 12);
   if (opts.slot) pool = pool.filter(b => b.slot === opts.slot);
   if (opts.wtype) pool = pool.filter(b => b.wtype === opts.wtype);
@@ -116,7 +118,7 @@ SB.mat = (id, qty) => ({ kind: 'mat', id, qty: qty || 1 });
 SB.cons = (id, qty) => ({ kind: 'cons', id, qty: qty || 1 });
 
 /* ---- progression ---- */
-SB.expNeed = lv => Math.round(40 * Math.pow(lv, 1.6));
+SB.expNeed = lv => D.expNeed(lv);
 SB.paraNeed = lv => Math.round(SB.expNeed(D.MAX_LV) * 0.35 * (1 + lv * 0.05));
 
 SB.newChar = function (name, cls, sin) {
@@ -147,7 +149,7 @@ SB.addXp = function (c, amount) { // returns number of level-ups
   }
   c.xp += amount;
   while (c.lv < D.MAX_LV && c.xp >= SB.expNeed(c.lv)) {
-    c.xp -= SB.expNeed(c.lv); c.lv++; c.ap += 4; c.sp += (D.SP_PER_LV || 1); ups++;
+    c.xp -= SB.expNeed(c.lv); c.lv++; c.ap += 4; c.sp += D.spGain(c.lv); ups++;
     const g = D.CLASSES[c.cls].grow; for (const k in g) c.attr[k] += g[k]; // auto growth
     for (const k in c.attr) c.attr[k] = Math.round(c.attr[k] * 10) / 10;
     c.stats.maxLv = Math.max(c.stats.maxLv || 1, c.lv);
@@ -190,12 +192,13 @@ SB.calcStats = function (c, extra) {
   o.def = (S.def || 0) + vit * 0.6; o.mdef = (S.mdef || 0) + wis * 0.6 + int * 0.2;
   if (sin === 'sloth') { o.def *= 1; o.def += 0; }
   o.crit = U.clamp(5 + luk * 0.3 + dex * 0.1 + (S.crit || 0), 0, 80);
-  o.critDmg = 150 + luk * 0.5 + (S.critDmg || 0);
-  o.aspd = aspdW * (1 + (dex * 0.4 + (S.aspd || 0)) / 100);
+  o.critDmg = 150 + luk * 0.5 + (S.critDmg || 0); if (o.critDmg > 400) o.critDmg = 400 + (o.critDmg - 400) * 0.25; /* soft cap (never reached by Lv<=30 builds) */
+  let asp = dex * 0.4 + (S.aspd || 0); if (asp > 150) asp = 150 + (asp - 150) * 0.3; /* soft cap beyond +150% */
+  o.aspd = aspdW * (1 + asp / 100);
   o.cdr = U.clamp((S.cdr || 0) + wis * 0.15, 0, 50);
-  o.move = 1 + (S.move || 0) / 100;
+  o.move = 1 + Math.min(100, S.move || 0) / 100;
   o.dodge = U.clamp((S.dodge || 0) + dex * 0.12, 0, 40);
-  o.leech = S.leech || 0;
+  o.leech = Math.min(20, S.leech || 0);
   o.allDmg = S.allDmg || 0;
   for (const e of ['Fire', 'Ice', 'Lightning', 'Dark', 'Light']) { o['dmg' + e] = S['dmg' + e] || 0; o['res' + e] = U.clamp(S['res' + e] || 0, -100, 75); }
   o.gold = S.gold || 0; o.drop = (S.drop || 0) + luk * 0.4; o.xp = S.xp || 0;
@@ -212,7 +215,7 @@ SB.botChar = function (lv, cls, tier) {
   const free = (lv - 1) * 4; const main = D.CLASSES[cls].grow; const keys = Object.keys(main);
   for (let i = 0; i < free; i++) c.attr[i % 3 === 2 ? 'vit' : keys[i % keys.length]] += 1;
   const wt = D.baseItems.find(b => b.id === D.STARTER[cls]).wtype;
-  const rar = 1 + tier; lv = Math.max(1, lv - 2);
+  const rar = Math.min(7, 1 + tier + (lv > 60 ? 1 : 0) + (lv > 150 ? 1 : 0)); lv = Math.max(1, lv - 2); /* arena opponents of Lv60+/150+ wear better rarities */
   c.equip = {}; c.equip.weapon = SB.genItem(lv, { rar, slot: 'weapon', wtype: wt });
   for (const s of ARMOR) c.equip[s] = SB.genItem(lv, { rar: Math.max(1, rar - 1), slot: s });
   c.skillLv = {}; c.hotbar = [];

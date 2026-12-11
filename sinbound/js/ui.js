@@ -152,7 +152,7 @@ panels.char = function () {
   const row = (k, lab) => `<div class="arow"><span>${lab || k.toUpperCase()}</span><b>${Math.round((A[k] + ((st[k] || 0) - A[k])) * 10) / 10}</b>${c.ap > 0 ? btn('ap', '+', `data-k="${k}"`, 'sm') : ''}</div>`;
   const stats = [['maxHp', Math.round(p.hp) + '/' + p.maxHp], ['maxMp', Math.round(p.mp) + '/' + st.maxMp], ['atk', Math.round(st.P)], ['matk', Math.round(st.M)], ['def', Math.round(st.def)], ['mdef', Math.round(st.mdef)], ['crit', st.crit.toFixed(1)], ['critDmg', Math.round(st.critDmg)], ['aspd', st.aspd.toFixed(2)], ['cdr', st.cdr.toFixed(1)], ['move', Math.round(st.move * 100)], ['dodge', st.dodge.toFixed(1)], ['leech', st.leech], ['allDmg', Math.round(st.allDmg)], ['dmgFire', st.dmgFire], ['dmgIce', st.dmgIce], ['dmgLightning', st.dmgLightning], ['dmgDark', st.dmgDark], ['dmgLight', st.dmgLight], ['resFire', st.resFire], ['resIce', st.resIce], ['resLightning', st.resLightning], ['resDark', st.resDark], ['resLight', st.resLight], ['drop', Math.round(st.drop)], ['gold', Math.round(st.gold)]];
   let para = '';
-  if (c.lv >= D.MAX_LV) para = `<h4>${T('paragon')} ${c.para.lv}/50 · ${T('free_pts')}: ${c.para.pts.free || 0}</h4><div class="btns">${Object.keys(D.PARA).map(k => btn('para', N(D.PARA[k].name) + ' ' + (c.para.pts[k] || 0), `data-k="${k}"`, 'sm')).join('')}</div>`;
+  if (c.lv >= D.MAX_LV || (c.para && (c.para.lv > 0 || c.para.pts.free))) para = `<h4>${T('paragon')} ${c.para.lv}/50 · ${T('free_pts')}: ${c.para.pts.free || 0}</h4><div class="btns">${Object.keys(D.PARA).map(k => btn('para', N(D.PARA[k].name) + ' ' + (c.para.pts[k] || 0), `data-k="${k}"`, 'sm')).join('')}</div>`;
   const mastery = Object.keys(c.mastery).filter(k => k !== 'undefined').map(k => `${N(D.WTYPE[k].name)} Lv${c.mastery[k]}`).join(' · ') || '-';
   const sets = Object.keys(st.sets).map(s => `${N(D.SETS[s].name)} (${st.sets[s]})`).join(', ');
   const pres = [0, 1, 2].map(i => `<div class="preset">#${i + 1} ${btn('psave', T('save'), `data-i="${i}"`, 'sm')} ${c.presets[i] ? btn('pload', T('load'), `data-i="${i}"`, 'sm') : ''}</div>`).join('');
@@ -224,7 +224,7 @@ panels.npc_vendor = function () {
   const c = C0(); regenShop(); const tab = UI.tab.shop || 'buy';
   let h = `<div class="bar"><button class="b sm ${tab === 'buy' ? 'act' : ''}" data-a="shopt" data-t="buy">${T('buy')}</button><button class="b sm ${tab === 'sell' ? 'act' : ''}" data-a="shopt" data-t="sell">${T('sell')}</button></div>`;
   if (tab === 'buy') {
-    h += `<h4>${T('supplies')}</h4><div class="shoprow">`; for (const id of ['hp_s', 'hp_m', 'hp_l', 'mp_s', 'mp_m', 'scroll']) { const d = D.CONS[id]; h += `<div class="shopitem"><span style="color:${d.col}">${IC('con:' + id, 'm')}</span> ${N(d.name)} <b>${d.price}g</b> ${btn('buyc', T('buy'), `data-id="${id}"`, 'sm')}</div>`; } h += '</div>';
+    h += `<h4>${T('supplies')}</h4><div class="shoprow">`; for (const id of ['hp_s', 'hp_m', 'hp_l'].concat(c.lv >= 30 ? ['hp_g'] : [], c.lv >= 100 ? ['hp_x'] : [], ['mp_s', 'mp_m'], c.lv >= 30 ? ['mp_l'] : [], c.lv >= 100 ? ['mp_g'] : [], ['scroll'])) { const d = D.CONS[id]; h += `<div class="shopitem"><span style="color:${d.col}">${IC('con:' + id, 'm')}</span> ${N(d.name)} <b>${d.price}g</b> ${btn('buyc', T('buy'), `data-id="${id}"`, 'sm')}</div>`; } h += '</div>';
     h += `<h4>${T('gear_stock')}</h4><div class="shoprow">`; UI.shopStock.forEach((it, i) => { if (it.sold) return; h += `<div class="shopitem">${slotHtml(it)}<span style="color:${D.RARITY[it.rar].color}">${E(SB.itemName(it))}</span> <b>${SB.itemValue(it) * 3}g</b> ${btn('buyg', T('buy'), `data-i="${i}"`, 'sm')}</div>`; }); h += '</div>';
   } else {
     h += `<div class="btns">${btn('sellall', T('sell_low'), '', 'sm')}</div><div class="grid">` + c.inv.map((it, i) => slotHtml(it, `data-a="sellone" data-i="${i}"`)).join('') + `</div><div class="dim">${T('click_sell')}</div>`;
@@ -256,8 +256,10 @@ panels.npc_smith = function () {
   return { title: T('npc_smith'), html: h };
 };
 acts.smt = d => { UI.tab.sm = d.t; UI.render(); }; acts.smsel = d => { UI.st.smSel = d.u; UI.render(); };
+UI.upgInfo = it => ({ ch: D.UPG_CHANCE[it.up], cost: Math.round((50 + it.ilvl * 8) * Math.pow(it.up + 1, 1.5)), es: 1 + it.up });
+UI.findItem = uid => findItem(uid);
 acts.doup = () => {
-  const c = C0(), it = findItem(UI.st.smSel); if (!it || it.up >= 10) return; const cost = Math.round((50 + it.ilvl * 8) * Math.pow(it.up + 1, 1.5)), es = 1 + it.up;
+  const c = C0(), it = findItem(UI.st.smSel); if (!it || it.up >= 10) return; const { cost, es } = UI.upgInfo(it);
   if (c.gold < cost || SB.countOf(c, 'mat', 'essence') < es) { UI.toast(T('no_mats'), '#f88'); return; }
   c.gold -= cost; SB.takeOf(c, 'mat', 'essence', es);
   if (Math.random() < D.UPG_CHANCE[it.up]) { it.up++; UI.toast(T('upg_ok') + ' +' + it.up, '#7f7'); SB.stat('upgrades'); SB.Q.check(); } else { if (it.up >= 7) { it.up--; UI.toast(T('upg_fail_down'), '#f88'); } else UI.toast(T('upg_fail'), '#f88'); }
@@ -395,7 +397,7 @@ panels.npc_rewards = function () {
   h += row('d', T('rew_daily'), r.dailyKey !== today, '50+ gold, potions');
   h += row('w', T('rew_weekly'), r.weeklyKey !== U.weekKey(), 'gold, ✨');
   h += row('m', T('rew_monthly'), r.monthKey !== U.monthKey(), T('epic_item'));
-  [5, 10, 15, 20, 25, 30].forEach(l => { h += row('l' + l, T('rew_mile') + ' Lv' + l, c.lv >= l && !(r.mile && r.mile[l]), T('rare_item')); });
+  [5, 10, 15, 20, 25, 30, 50, 75, 100, 150, 200, 250].forEach(l => { h += row('l' + l, T('rew_mile') + ' Lv' + l, c.lv >= l && !(r.mile && r.mile[l]), T('rare_item')); });
   return { title: T('npc_rewards'), html: h };
 };
 acts.rclaim = d => {
@@ -409,7 +411,7 @@ acts.rclaim = d => {
 panels.npc_awaken = function () {
   const c = C0(); let h = `<div class="dim">${T('awaken_desc')}</div>`;
   if (c.awaken) h += `<div class="good">${N(D.AWAKENINGS[c.awaken].name)}</div>`;
-  else if (c.lv >= D.MAX_LV && c.codex.boss.wrath_titan) h += Object.keys(D.AWAKENINGS).map(k => `<div class="shopitem"><b>${N(D.AWAKENINGS[k].name)}</b> <span class="dim">${Object.keys(D.AWAKENINGS[k].stats).map(s => stLabel(s) + ' ' + fmtv(s, D.AWAKENINGS[k].stats[s])).join(', ')}</span> ${btn('awk', T('awaken'), `data-k="${k}"`, 'sm')}</div>`).join('');
+  else if (c.lv >= D.OLD_CAP && c.codex.boss.wrath_titan) h += Object.keys(D.AWAKENINGS).map(k => `<div class="shopitem"><b>${N(D.AWAKENINGS[k].name)}</b> <span class="dim">${Object.keys(D.AWAKENINGS[k].stats).map(s => stLabel(s) + ' ' + fmtv(s, D.AWAKENINGS[k].stats[s])).join(', ')}</span> ${btn('awk', T('awaken'), `data-k="${k}"`, 'sm')}</div>`).join('');
   else h += `<div class="bad">${T('awaken_req')}</div>`;
   return { title: T('npc_awaken'), html: h };
 };
@@ -536,7 +538,14 @@ UI.labels = function () {
   const add = (x, y, text, col) => { const px = (x - ccx) * sx, py = (y - ccy) * sy; if (px < -50 || py < -20 || px > innerWidth + 50 || py > innerHeight + 20) return; out.push(`<span style="left:${Math.round(x * sx)}px;top:${Math.round(y * sy)}px;color:${col || '#fff'}">${text}</span>`); };
   for (const n of G.map.npcs) if (!n.dummy) add((n.x + 0.5) * TS, (n.y + 0.5) * TS - 20, T('npc_' + n.id), '#ffe9a8');
   for (const e of G.ents) if (e.kind === 'dummy') add(e.x, e.y - 18, T('dummy') + ' ' + U.fmt(e.log.reduce((a, b) => a + b.d, 0) / 5) + ' DPS', '#ddd');
-  for (const e of G.ents) if (e.kind === 'enemy' && e.elite && !e.dead) add(e.x, e.y - e.r - 14, e.elite.map(m => N(D.ELITE_MODS[m].name)).join('+') + ' ' + N(e.def.name), D.ELITE_MODS[e.elite[0]].color);
+  { /* monster level nameplates (round 4b): colour = level relative to the player (grey trivial .. red much higher .. magenta skull); normal monsters only when near / hurt */
+    const pl = G.c.lv, px = G.p.x, py = G.p.y; let nl = 0;
+    for (const e of G.ents) if (e.kind === 'enemy' && !e.dead && e.lv) {
+      const col = D.lvColor(pl, e.lv), tag = (D.lvSkull(pl, e.lv) ? '\u2620 ' : '') + 'Lv ' + e.lv;
+      if (e.elite) add(e.x, e.y - e.r - 14, tag + ' ' + e.elite.map(m => N(D.ELITE_MODS[m].name)).join('+') + ' ' + N(e.def.name), D.ELITE_MODS[e.elite[0]].color);
+      else if (nl < 12 && ((e.x - px) * (e.x - px) + (e.y - py) * (e.y - py) < 150 * 150 || e.hp < e.maxHp)) { nl++; add(Math.round(e.x / 2) * 2, Math.round((e.y - e.r - 10) / 2) * 2, tag, col + ';font-weight:700;font-size:.8em'); }
+    }
+  }
   for (const l of G.map.labels || []) add((l.x + 0.5) * TS, (l.y - 0.4) * TS, N(l.text), '#e8d7a8');
   for (const pt of G.map.portals) if (!pt.hidden) { if (pt.kind === 'edge') { const Zt = D.ZONES[pt.to], lk = Zt && Zt.req && G.c.lv < Zt.req; add(pt.x, pt.y - (pt.castle ? 26 : 20), N(pt.name) + (Zt && Zt.lv ? ' \u00b7 Lv ' + Zt.lv[0] + '-' + Zt.lv[1] : '') + (lk ? ' \u00b7 ' + T('unlock_lv', { n: Zt.req }) : ''), lk ? '#ff9a9a' : '#d9f0ff'); } else if (pt.kind === 'inst') add(pt.x, pt.y - 28, N(pt.name), '#ffbf6a'); else add(pt.x, pt.y - 12, T('exit'), '#d9c8ff'); }
   const it = SB.Game.nearestInteract(); let prompt = '';
@@ -574,7 +583,7 @@ UI.drawMini = function () {
   const dot = (wx, wy, col, s) => { const dx = (wx / TS - sx) * k, dy = (wy / TS - sy) * k; if (dx < 0 || dy < 0 || dx > cv.width || dy > cv.height) return; x.fillStyle = col; x.fillRect(Math.round(dx - s / 2), Math.round(dy - s / 2), s, s); };
   for (const n of m.npcs) if (!n.dummy) dot((n.x + 0.5) * TS, (n.y + 0.5) * TS, '#fd5', 3);
   for (const pt of m.portals) if (!pt.hidden) dot(pt.x, pt.y, pt.kind === 'inst' ? '#ff9d2e' : pt.kind === 'edge' ? '#6cf' : '#a6f', 5);
-  for (const e of G.ents) { if (e.dead) continue; if (e.kind === 'enemy') dot(e.x, e.y, e.elite ? '#f80' : '#f44', e.elite ? 4 : 2); else if (e.kind === 'boss') dot(e.x, e.y, '#f80', 6); else if (e.kind === 'merc') dot(e.x, e.y, '#5f5', 2); else if (e.kind === 'bot') dot(e.x, e.y, '#f44', 3); }
+  for (const e of G.ents) { if (e.dead) continue; if (e.kind === 'enemy') dot(e.x, e.y, e.elite ? '#f80' : '#f44', e.elite ? 4 : 2); else if (e.kind === 'boss') dot(e.x, e.y, '#f80', 6); else if (e.kind === 'merc') dot(e.x, e.y, '#5f5', 2); else if (e.kind === 'bot') dot(e.x, e.y, e.pb && e.team === 0 ? '#7cf' : '#f44', 3); }
   dot(p.x, p.y, '#000', 5); dot(p.x, p.y, '#fff', 3);
 };
 UI.checkAch = function () {

@@ -189,8 +189,9 @@ C.killEnemy = function (e, att, o) {
   const id = boss ? e.bid : e.id0;
   c.codex.mon[id] = (c.codex.mon[id] || 0) + 1;
   const wt = p.st.wprof; if (wt) { c.stats['wk_' + wt] = (c.stats['wk_' + wt] || 0) + 1; c.mastery[wt] = Math.min(10, Math.floor(Math.sqrt((c.stats['wk_' + wt]) / 8))); }
-  let xp = (d.xp || 0) * (1 + 0.3 * (e.lv - 1)) * (e.elite ? 4 : 1);
-  if (p.st.lv > e.lv + 5) xp *= 0.5; if (G.c.lv >= D.MAX_LV) xp *= 0.6;
+  let xp = (d.xp || 0) * (1 + 0.3 * (e.lv - 1)) * (e.elite ? 4 : 1) * D.xpMul(e.lv); /* xpMul = 1 up to Lv30 */
+  xp *= D.lvXpMul(p.st.lv, e.lv); /* level-difference bonus / penalty (original 0.5x rule kept verbatim when both levels <= 30) */
+  if (G.c.lv >= D.MAX_LV) xp *= 0.6;
   C.xp(xp);
   SB.FX.onKill(e, boss);
   // sin / item effects
@@ -221,7 +222,7 @@ C.dropItem = (x, y, it) => groundItem(x, y, it);
 C.dropLoot = function (e, boss, diff) {
   const p = G.p, st = p.st, c = G.c;
   const dropB = 1 + (st.drop || 0) / 100;
-  const ilvl = e.lv + (boss ? 2 : 0);
+  const ilvl = Math.max(1, e.lv + (boss ? 2 : 0) + (e.lv > 30 ? R.i(-2, 1) : 0)); /* drop level window: monster level +-2 beyond Lv30 */
   const rb = { bonus: diff.rar + (e.elite ? 0.6 : 0) + (boss ? 1 : 0), min: boss ? 4 : e.elite ? 2 : 1, drop: st.drop };
   let n = 0;
   if (boss) n = 3; else if (e.elite) n = R.i(1, 2) + (R.chance(0.5) ? 1 : 0); else if (R.chance(0.2 * dropB)) n = 1;
@@ -230,7 +231,7 @@ C.dropLoot = function (e, boss, diff) {
     if (it.rar < SB.settings.lootMin) { C.gold(SB.itemValue(it) * 0.5); continue; }
     groundItem(e.x, e.y, it);
   }
-  if (R.chance(0.045 * dropB)) groundItem(e.x, e.y, SB.cons(R.pick(['hp_s', 'hp_s', 'mp_s', 'hp_m']), 1));
+  if (R.chance(0.045 * dropB)) groundItem(e.x, e.y, SB.cons(e.lv > 30 ? R.pick([D.potionFor(e.lv, 'hp'), D.potionFor(e.lv, 'hp'), D.potionFor(e.lv, 'mp'), D.potionFor(Math.max(1, e.lv - 40), 'hp')]) : R.pick(['hp_s', 'hp_s', 'mp_s', 'hp_m']), 1));
   if (!boss && R.chance(0.004 * dropB)) groundItem(e.x, e.y, SB.cons('scroll', 1));
   const mats = e.def.mats || {};
   for (const m in mats) if (R.chance(mats[m] * dropB * (e.elite ? 2 : 1))) groundItem(e.x, e.y, SB.mat(m, 1 + (e.elite ? 1 : 0)));

@@ -546,7 +546,7 @@ function bakeArt(m, T) {
   const GS = MN ? okK(m.opt.garden || ['town_tree_cypress', 'graveyard_deadtree', 'forest_thicket', 'town_tree_cypress', 'bog_deadtree']) : [], GSM = MN ? okK(m.opt.gardenSmall || ['town_flowerbed_red', 'town_flowerbed_blue', 'forest_clover', 'grass_tuft_b', 'town_flowerbed_yellow', 'graveyard_bones']) : [];
   const gtc = {}, gtile = (nm, v) => { const key = nm + v; if (gtc[key]) return gtc[key]; let g0 = null; try { g0 = T.ground(nm, v); } catch (e) { } if (g0 && T.recolor && m.opt.gardenTint) g0 = T.recolor(g0, m.opt.gardenTint); return gtc[key] = g0; };
   const medK = m.opt.medK == null ? 1 : m.opt.medK, smallK = m.opt.smallK == null ? 1 : m.opt.smallK;
-  const decor = m.decor = [], flat = m.flatAnim = [], hz = m.hz = [];
+  const decor = m.decor = [], flat = m.flatAnim = [], hz = m.hz = [], caps = [], glows = [], c25 = !!(SB.cfg25 && SB.cfg25.on && T.cap25);
   const H1 = (x, y, k) => hash(x * 31 + (k || 0) * 17, y * 57 + (k || 0) * 5);
   const S = decoOpt(T, decoSet(T, m.theme, tset), m.opt), roadCol = (m.opt && m.opt.road) || ROADC[m.theme] || '#6a6050', brg = (m.opt && m.opt.bridge) || ['#6a4a28', '#8a6a3c'];
   const pts = []; if (m.spawn) pts.push([m.spawn.x, m.spawn.y]); for (const p of m.portals) pts.push([p.x, p.y]); for (const n of m.npcs) pts.push([(n.x + 0.5) * TS, (n.y + 0.5) * TS]); for (const ch of m.chests) pts.push([ch.x, ch.y]); for (const sp of m.spawns) pts.push([sp.x, sp.y]); if (m.bossSpawn) pts.push([m.bossSpawn.x, m.bossSpawn.y]);
@@ -589,13 +589,14 @@ function bakeArt(m, T) {
       const mask = (flr(x, y - 1) ? 1 : 0) | (flr(x + 1, y) ? 2 : 0) | (flr(x, y + 1) ? 4 : 0) | (flr(x - 1, y) ? 8 : 0);
       c.drawImage(T.wall(th, mask, vr), x * TS, y * TS);
       if (v === 3 && T.door) c.drawImage(T.door(th, false), x * TS, y * TS);
-      if ((mask & 4) && !town && H1(x, y, 9) < 0.07 && S.wall.length && mode === 'wall') { const key = S.wall[Math.floor(H1(x, y, 10) * S.wall.length)]; if (T.obj(key)) flat.push({ key, x: x * TS + 8, y: y * TS + 15 }); }
+      if (c25 && v === 1 && (mask & 1) && y > 0 && !inBld(x, y - 1)) caps.push({ x, y, side: mask & 10, v: vr % 3 });
+      if ((mask & 4) && !town && H1(x, y, 9) < 0.07 && S.wall.length && mode === 'wall') { const key = S.wall[Math.floor(H1(x, y, 10) * S.wall.length)]; if (T.obj(key)) { flat.push({ key, x: x * TS + 8, y: y * TS + 15 }); if (c25 && /torch|brazier|lantern|lamp|candle|fire|flame/.test(key)) glows.push([x * TS + 8, y * TS + 25]); } }
       continue;
     }
     const isG = v === 0 && MN && T.ground && gar(x, y) && !border(x, y);
     if (isG) { const gi = gtile(road && road[i] ? 'road' : 'grass', vr % 12); c.drawImage(gi || T.floor(th, vr), x * TS, y * TS); }
     else if (hasGround && !border(x, y)) groundTile(x, y, r); else c.drawImage(T.floor(th, vr), x * TS, y * TS);
-    if (v === 2) { c.drawImage(T.hazard(th, 0), x * TS, y * TS); hz.push({ x: x * TS, y: y * TS }); continue; }
+    if (v === 2) { c.drawImage(T.hazard(th, 0), x * TS, y * TS); hz.push({ x: x * TS, y: y * TS, tx: x, ty: y, th, mk: (vAt(x, y - 1) !== 2 ? 1 : 0) | (vAt(x + 1, y) !== 2 ? 2 : 0) | (vAt(x, y + 1) !== 2 ? 4 : 0) | (vAt(x - 1, y) !== 2 ? 8 : 0), lv: 0, cf: null }); continue; }
     if (road && road[i] && !hasGround && !isG) {
       if (road[i] === 2) { c.fillStyle = brg[0]; c.fillRect(x * TS, y * TS, TS, TS); c.fillStyle = brg[1]; for (let q = 0; q < 4; q++) c.fillRect(x * TS, y * TS + q * 4, TS, 3); c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(x * TS, y * TS + 3, TS, 1); c.fillRect(x * TS, y * TS + 7, TS, 1); c.fillRect(x * TS, y * TS + 11, TS, 1); c.fillRect(x * TS, y * TS + 15, TS, 1); }
       else { c.globalAlpha = road[i] === 3 ? 0.55 : 0.5; c.fillStyle = roadCol; c.fillRect(x * TS, y * TS, TS, TS); c.globalAlpha = 1; if (r > 0.55) { c.fillStyle = 'rgba(255,255,255,.10)'; c.fillRect(x * TS + (vr % 11), y * TS + ((vr * 7) % 12), 2, 1); } if (r < 0.25) { c.fillStyle = 'rgba(0,0,0,.14)'; c.fillRect(x * TS + ((vr * 5) % 12), y * TS + ((vr * 3) % 13), 3, 1); } }
@@ -655,15 +656,56 @@ function bakeArt(m, T) {
   }
   if (m.id === 'world' && m.bossSpawn && T.obj('throne')) decor.push({ key: 'throne', x: Math.min(W * TS - 40, m.bossSpawn.x + 56), y: m.bossSpawn.y + 14, ph: 0 });
   if (m.pier) P('dock', m.pier.x, m.pier.y);
+  if (c25) { try { post25(m, T, c, decor, flat, caps, glows, inBld, near); } catch (e) { m.err25 = String(e && e.stack || e); } }
   decor.sort((a, b) => a.y - b.y);
   m.cache = cv;
+}
+/* 2.5D pass: glows, building/prop cast shadows (baked into the floor layer) and wall-top lips (y-sorted decor strips so actors north of a wall are occluded) */
+function post25(m, T, c, decor, flat, caps, glows, inBld, near) {
+  const W = m.w, H = m.h;
+  /* hazard depth: distance from the nearest bank (BFS) -> darker towards the middle + banks on the edges (animated tile is drawn first, then this overlay) */
+  if (m.hz.length && T.bank25) {
+    const di = new Int8Array(W * H).fill(-1), q = []; for (const h of m.hz) if (h.mk) { di[h.ty * W + h.tx] = 0; q.push(h); }
+    for (let qi = 0; qi < q.length; qi++) { const h = q[qi], d = di[h.ty * W + h.tx]; if (d >= 4) continue; for (const [ox, oy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = h.tx + ox, Y = h.ty + oy; if (X < 0 || Y < 0 || X >= W || Y >= H || m.t[Y * W + X] !== 2 || di[Y * W + X] >= 0) continue; di[Y * W + X] = d + 1; q.push({ tx: X, ty: Y, mk: 0 }); } }
+    const lava = /lava|volc|ash|keep|magma/.test(m.theme), mx = 9;
+    for (const h of m.hz) { const d = di[h.ty * W + h.tx] < 0 ? 4 : di[h.ty * W + h.tx], nz = vn(h.tx * .3, h.ty * .3, 5), lv = Math.max(0, Math.min(mx, Math.round(lava ? ([0, 1.5, 2.5, 3, 3.5][d]) + (nz - .5) * 9 + (vn(h.tx * .9, h.ty * .9, 9) - .5) * 3 : ([0, 2.5, 4.5, 6, 7.5][d]) + (nz - .5) * 4))); h.lv = lv; h.cf = null; }
+  }
+  /* torch / brazier glow pools on the floor below wall-mounted lights */
+  for (const q of glows) { const g = c.createRadialGradient(q[0], q[1], 1, q[0], q[1], 22); g.addColorStop(0, 'rgba(255,170,70,.20)'); g.addColorStop(1, 'rgba(255,140,40,0)'); c.save(); c.globalCompositeOperation = 'lighter'; c.fillStyle = g; c.fillRect(q[0] - 22, q[1] - 22, 44, 44); c.restore(); }
+  /* building cast shadows (light from the north-west: shadow falls to the east and a thin band south) */
+  for (const b of m.blds) {
+    const x0 = b.x0 * TS, x1 = (b.x1 + 1) * TS, y0 = b.y0 * TS, yb = (b.y1 + 1) * TS - (b.castle ? 32 : 0), w = x1 - x0;
+    c.fillStyle = 'rgba(0,0,0,.26)'; c.fillRect(x1, y0 + 20, 5, yb - y0 - 18); c.fillRect(x0 + 5, yb - 1, w, 3);
+    c.fillStyle = 'rgba(0,0,0,.15)'; c.fillRect(x1 + 5, y0 + 30, 4, yb - y0 - 28); c.fillRect(x0 + 9, yb + 2, w, 2);
+  }
+  /* elongated cast shadows for tall props (decor is drawn y-sorted at runtime, its soft contact shadow is part of the sprite) */
+  for (const d of decor) { if (d.cv) continue; const o = T.obj(d.key); if (!o || o.h < 34 || o.frames > 1) continue; const sh = T.shadow25(Math.min(14, Math.round(o.w * .3)), 3, .3); c.drawImage(sh, Math.round(d.x + o.h * .16 - sh.width / 2), Math.round(d.y - 1 - sh.height / 2)); }
+  /* wall-top lips */
+  if (!caps.length) return;
+  const skip = new Set(); for (const d of decor) { if (d.cv) continue; skip.add(Math.floor(d.x / TS) + ',' + (Math.floor((d.y - 1) / TS) + 1)); } for (const f of flat) skip.add(Math.floor(f.x / TS) + ',' + (Math.floor((f.y - 1) / TS) + 1));
+  const rows = {}; for (const q of caps) { if (near(q.x, q.y - 1, 26) || skip.has(q.x + ',' + q.y)) continue; (rows[q.y] = rows[q.y] || []).push(q); }
+  const CH = T.CAPH || 6;
+  for (const yy in rows) {
+    const r = rows[yy].sort((a, b) => a.x - b.x); let i = 0;
+    while (i < r.length) {
+      let j = i; while (j + 1 < r.length && r[j + 1].x === r[j].x + 1 && j - i < 23) j++;
+      const n = j - i + 1, cvs = document.createElement('canvas'); cvs.width = n * TS; cvs.height = CH; const g = cvs.getContext('2d'); g.imageSmoothingEnabled = false;
+      let any = false; for (let k = i; k <= j; k++) { const cp = T.cap25(m.opt && m.opt.tset && T.ext && T.ext[m.opt.tset] ? m.opt.tset : (T.themes.includes(m.theme) ? m.theme : ((D.THEME_FALLBACK && D.THEME_FALLBACK[m.theme]) || 'ash')), r[k].side, r[k].v); if (cp) { g.drawImage(cp, (k - i) * TS, 0); any = true; } }
+      if (any) decor.push({ cv: cvs, dx: r[i].x * TS, dy: (+yy) * TS - CH, x: (r[i].x + n / 2) * TS, y: (+yy) * TS, ph: 0 });
+      i = j + 1;
+    }
+  }
 }
 /* animated floor pieces (hazards, pads) + gate glows: drawn right after the baked map, camera-culled */
 const GATEC = { edge: ['#9fd8ff', '#e8f6ff'], exit: ['#c8a8ff', '#fff'], dungeon: ['#ff6a3a', '#ffd0a0'], world: ['#ffe066', '#fff8d0'], arena: ['#ff5a8a', '#ffd0e0'], trial: ['#b06cff', '#f0d8ff'] };
 SB.gateColor = p => (p.kind === 'inst' ? GATEC[p.inst && p.inst.k] || GATEC.trial : GATEC[p.kind] || GATEC.edge);
 SB.drawMapAnim = function (ctx, m, cx, cy, vw, vh, t) {
   const T = SB.Tiles; if (!T || !T.hazard) return; const th = m.opt && m.opt.tset && T.ext && T.ext[m.opt.tset] ? m.opt.tset : T.themes.includes(m.theme) ? m.theme : ((D.THEME_FALLBACK && D.THEME_FALLBACK[m.theme]) || 'ash');
-  if (m.hz && m.hz.length) { const fr = Math.floor(t * 5) % 4, tile = T.hazard(th, fr); for (const h of m.hz) if (h.x > cx - TS && h.x < cx + vw && h.y > cy - TS && h.y < cy + vh) ctx.drawImage(tile, h.x, h.y); }
+  if (m.hz && m.hz.length) {
+    const fr = Math.floor(t * 5) % 4, tile = T.hazard(th, fr), hz = m.hz, c25 = T.hzComp && SB.cfg25 && SB.cfg25.on;
+    let lo = 0, hi = hz.length; const y0 = cy - TS; while (lo < hi) { const md = (lo + hi) >> 1; if (hz[md].y <= y0) lo = md + 1; else hi = md; } /* hz is in y-major order: skip straight to the first visible row */
+    for (let i = lo; i < hz.length; i++) { const h = hz[i]; if (h.y >= cy + vh) break; if (h.x > cx - TS && h.x < cx + vw) { if (c25 && (h.mk || h.lv)) { const a = h.cf || (h.cf = []); ctx.drawImage(a[fr] || (a[fr] = T.hzComp(h.th || th, fr, h.mk, h.lv)), h.x, h.y); } else ctx.drawImage(tile, h.x, h.y); } }
+  }
   if (m.flatAnim) for (const f of m.flatAnim) if (!(f.portal && f.portal.hidden) && f.x > cx - 32 && f.x < cx + vw + 32 && f.y > cy - 32 && f.y < cy + vh + 48) T.drawObj(ctx, f.key, f.x, f.y, t);
   for (const p of m.portals) {
     if (p.hidden || p.kind === 'exit' || p.x < cx - 40 || p.x > cx + vw + 40 || p.y < cy - 40 || p.y > cy + vh + 40) continue;

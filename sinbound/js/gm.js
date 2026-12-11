@@ -175,7 +175,7 @@ GM.findItemEntry = function (q) {
   q = String(q || '').toLowerCase(); const all = GM.entries(); return all.find(x => x.id.toLowerCase() === q) || all.find(x => x.id.toLowerCase().startsWith(q)) || all.find(x => x.nameEn.toLowerCase().includes(q) || x.nameTh.includes(q)) || null;
 };
 const CMDS = {
-  help() { return ['/tp <zone>  /item <id> [n]  /spawn <enemy> [n] [lv]  /lv <n>  /gold <n>', '/heal  /god  /ohk  /noclip  /kill  /time <scale>  /clear'].join('\n'); },
+  help() { return ['/tp <zone>  /item <id> [n]  /spawn <enemy> [n] [lv]  /lv <n>  /gold <n>', '/heal  /god  /ohk  /noclip  /kill  /time <scale>  /clear  /lvhere'].join('\n'); },
   tp(a) { const id = findZone(a[0]); if (!id) return { err: 'No zone: ' + (a[0] || '?') + '  (' + Object.keys(D.ZONES).slice(0, 12).join(', ') + '…)' }; return GM.teleport(id) ? 'Teleported: ' + id : { err: 'Teleport failed: ' + id }; },
   item(a) { const e = GM.findItemEntry(a[0]); if (!e) return { err: 'No item: ' + (a[0] || '?') }; const n = Math.max(1, Math.min(999, parseInt(a[1]) || 1)); GM.give(e, n, {}); return 'Added ' + n + 'x ' + e.nameEn; },
   spawn(a) {
@@ -183,6 +183,7 @@ const CMDS = {
     const n = Math.max(1, Math.min(60, parseInt(a[1]) || 1)), lv = parseInt(a[2]) || 0; const p = P(); if (!p) return { err: 'no player' };
     if (bid) { GM.spawnBoss(bid, 0, p.x + 50, p.y); return 'Boss spawned: ' + bid; } GM.spawnEnemy(eid, n, lv, { x: p.x, y: p.y }); return 'Spawned ' + n + 'x ' + eid;
   },
+  lvhere() { const p = P(), Z = D.ZONES[G.zone]; if (!Z || !Z.lv) return 'no level band here'; const f = SB.Game.levelAt; return Z.name.en + ' band Lv ' + Z.lv.join('-') + ' | here Lv ' + (f ? f(G.zone, p.x, p.y) : '?') + ' | player Lv ' + Cc().lv + ' | xp x' + D.lvXpMul(Cc().lv, f ? f(G.zone, p.x, p.y) : 1).toFixed(2); },
   lv(a) { const n = parseInt(a[0]); if (!(n >= 1 && n <= (D.MAX_LV || 30))) return { err: 'Usage: /lv 1-' + D.MAX_LV }; GM.setLevel(n); return 'Level ' + n; },
   gold(a) { const n = parseInt(a[0]); if (!isFinite(n)) return { err: 'Usage: /gold <n>' }; Cc().gold = Math.max(0, n); mark(); if (SB.UI) SB.UI.dirty = true; return 'Gold = ' + n; },
   heal() { GM.heal(); return 'Healed'; },
@@ -274,8 +275,8 @@ GM.clearEnemies = function () { const k = G.ents.length; G.ents = G.ents.filter(
 GM.clearLoot = function () { const n = G.loot.length; G.loot.length = 0; ok(T('gm_loot_cleared', { n })); };
 GM.setLevel = function (n) {
   const c = Cc(); if (!c) return; n = U.clamp(Math.round(n), 1, D.MAX_LV); const g = D.CLASSES[c.cls].grow;
-  while (c.lv < n) { c.lv++; c.ap += 4; c.sp += 1; for (const k in g) c.attr[k] += g[k]; }
-  while (c.lv > n) { c.lv--; c.ap = Math.max(0, c.ap - 4); c.sp = Math.max(0, c.sp - 1); for (const k in g) c.attr[k] -= g[k]; }
+  while (c.lv < n) { c.lv++; c.ap += 4; c.sp += D.spGain ? D.spGain(c.lv) : 1; for (const k in g) c.attr[k] += g[k]; }
+  while (c.lv > n) { c.sp = Math.max(0, c.sp - (D.spGain ? D.spGain(c.lv) : 1)); c.lv--; c.ap = Math.max(0, c.ap - 4); for (const k in g) c.attr[k] -= g[k]; }
   for (const k in c.attr) c.attr[k] = Math.round(c.attr[k] * 10) / 10; c.xp = 0; c.stats.maxLv = Math.max(c.stats.maxLv || 1, c.lv);
   mark(); SB.Game.recalc(); const p = P(); p.hp = p.maxHp; p.mp = p.st.maxMp; ok(T('gm_lv_set', { n })); if (SB.UI) SB.UI.dirty = true;
 };
@@ -854,5 +855,5 @@ TAB.save = function () {
   <div id="gmerrs" style="max-height:14em;overflow:auto">${GM.errs.slice().reverse().map(x => `<div class="gmerr e">${new Date(x.t).toLocaleTimeString()} [${x.kind}] ${E(x.msg)} ${E(x.src)}</div>`).join('') || `<div class="dim sm">${T('gm_no_errors')}</div>`}</div></div>`;
 };
 setInterval(() => { if (GM.errDirty) { GM.errDirty = false; if (GM.open && menu) { renderTabs(); if (GM.tab === 'save') GM.refreshTab(); } } }, 500);
-GM.S = S; GM.TAB = TAB;
+GM.S = S; GM.TAB = TAB; GM.TABS = TABS;
 })();

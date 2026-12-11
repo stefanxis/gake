@@ -82,13 +82,13 @@ function makePlan(cls, st, goalList, attr, hot, sin, maxLv, id) {
   return { cls, style: id, sin, goals, core, steps, levels, final: { skillLv: c.skillLv, passives: c.passives }, leftover: c.sp, attr, hotbar: B.hotbarOf(cls, { hot }, goals) };
 }
 B.plan = function (cls, styleId, sin, maxLv) {
-  maxLv = maxLv || D.MAX_LV; const key = cls + '|' + styleId + '|' + sin + '|' + maxLv; if (planCache[key]) return planCache[key];
+  maxLv = maxLv || D.BUILD_LV; const key = cls + '|' + styleId + '|' + sin + '|' + maxLv; if (planCache[key]) return planCache[key];
   const st = B.styles[styleId] && B.variant(styleId, cls); if (!st) return null;
   return (planCache[key] = makePlan(cls, st, st.goals, st.attr, st.hot, sin, maxLv, styleId));
 };
 B.customPlan = function (c, cb) { // cb = {name, base, goals:'id:rank ...', attr:{}, hot:[]}
   const st = B.variant(cb.base, c.cls) || B.variant(B.listFor(c.cls)[0], c.cls);
-  return makePlan(c.cls, st, parseGoals(cb.goals || ''), cb.attr || st.attr, cb.hot && cb.hot.length ? cb.hot : st.hot, c.sin, D.MAX_LV, 'custom');
+  return makePlan(c.cls, st, parseGoals(cb.goals || ''), cb.attr || st.attr, cb.hot && cb.hot.length ? cb.hot : st.hot, c.sin, D.BUILD_LV, 'custom');
 };
 B.clearCache = () => { for (const k in planCache) delete planCache[k]; };
 /* hotbar layout (slots 1-8): style hint list first, then remaining goal actives, sin skill last */
@@ -136,7 +136,7 @@ B.apply = function (c, styleId, opts) {
 };
 B.planFor = function (c, styleId) { // honours custom builds (id 'custom:N')
   if (styleId && styleId.indexOf('custom:') === 0) { const cb = (c.build && c.build.custom || [])[+styleId.slice(7)]; if (!cb) return null; return B.customPlan(c, cb); }
-  return B.plan(c.cls, styleId, c.sin, D.MAX_LV);
+  return B.plan(c.cls, styleId, c.sin, D.BUILD_LV);
 };
 /* follow: spend the current SP/AP along the plan order (state-based, so it works from any state) */
 B.follow = function (c, quiet) {
@@ -469,7 +469,7 @@ B.recommend = function (c) { // -> [{id, score(0-100), reasons:[{en,th}], bench,
   const gvals = ids.map(id => gfit[id] * 100), gmaxSpread = Math.max(...gvals) - Math.min(...gvals);
   const out = [];
   for (const id of ids) {
-    const st = B.variant(id, c.cls), plan = B.plan(c.cls, id, c.sin, D.MAX_LV); const own = ownFit(c, plan), rdy = readyFit(c, plan);
+    const st = B.variant(id, c.cls), plan = B.plan(c.cls, id, c.sin, D.BUILD_LV); const own = ownFit(c, plan), rdy = readyFit(c, plan);
     let bench = null, benchTxt = null;
     if (bs && bs[id]) { const s = bs[id]; const parts = [], w = []; if (s.boss != null) { parts.push(s.boss); w.push(wb); } if (s.farm != null) { parts.push(s.farm); w.push(wf); } let sw = w.reduce((a, x) => a + x, 0); bench = sw ? parts.reduce((a, x, i) => a + x * w[i], 0) / sw : null; benchTxt = B.benchText(c.cls, id, c.lv); }
     const sinF = st.sin[0] === c.sin ? 100 : 35, gearF = 100 * gfit[id];
@@ -590,7 +590,7 @@ function finalHtml(c, plan) {
   return h + '</div>';
 }
 function attrHtml(c, plan) {
-  const al = attrAlloc(c.cls, plan.attr, D.MAX_LV), tg = attrTarget(c.cls, al, D.MAX_LV), tgNow = attrTarget(c.cls, attrAlloc(c.cls, plan.attr, c.lv), c.lv); const mx = Math.max(...ATTRS.map(k => tg[k]));
+  const al = attrAlloc(c.cls, plan.attr, D.BUILD_LV), tg = attrTarget(c.cls, al, D.BUILD_LV), tgNow = attrTarget(c.cls, attrAlloc(c.cls, plan.attr, c.lv), c.lv); const mx = Math.max(...ATTRS.map(k => tg[k]));
   return ATTRS.map(k => `<div class="bdab"><span style="color:${ATC[k]}">${ATL[k]}</span><div class="bdtr"><i style="width:${Math.round(tg[k] / mx * 100)}%;background:${ATC[k]}"></i></div><em>${tgNow[k]} / ${tg[k]}</em></div>`).join('') + `<div class="bdnote">${X('now at Lv ' + c.lv + ' / at Lv30 (class growth included)', 'ตอนนี้เลเวล ' + c.lv + ' / ที่เลเวล 30 (รวมการเติบโตของอาชีพ)')}</div>`;
 }
 function hotbarHtml(c, plan) { return '<div class="bdhb">' + B.resolveHotbar(plan).map((id, i) => `<div data-bdtip="sk:${id}"><i>${i + 1}</i>${IC('skill:' + id)}</div>`).join('') + '</div>'; }

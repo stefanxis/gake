@@ -480,6 +480,8 @@ function potion(b, o) {
 def('con:hp_s', b => potion(b, { r: 3, nh: 1, liq: '#d63c33' }));
 def('con:hp_m', b => potion(b, { r: 4, nh: 2, liq: '#e0342f' }));
 def('con:hp_l', b => { potion(b, { r: 5, nh: 2, liq: '#ee3a3a', band: true }); b.spark(13, 3, '#ffffff', '#ff9a9a'); });
+def('con:hp_g', b => { potion(b, { r: 5, nh: 2, liq: '#ff5a5a', band: true }); b.spark(13, 3, '#ffffff', '#ff9a9a'); b.spark(3, 5, '#ffe0e0', '#ff9a9a'); });
+def('con:hp_x', b => { potion(b, { r: 5, nh: 3, liq: '#ff8a8a', band: true }); b.spark(13, 3, '#ffffff', '#ffd27a'); b.spark(3, 5, '#fff2c0', '#ffd27a'); b.spark(12, 10, '#ffffff', '#ffd27a'); });
 function flask(b, o) {   // triangular flask / kite vial
   const L = R(o.liq), top = o.top, h = o.h;
   for (let i = 0; i < h; i++) {
@@ -500,6 +502,16 @@ def('con:mp_s', b => {
 def('con:mp_m', b => {
   b.rect(6, 1, 4, 2, '#8c5b2d'); b.set(6, 1, '#c08a52'); b.set(9, 2, '#5a3a1c'); b.rect(6, 3, 4, 1, '#e6b73a');
   flask(b, { liq: '#4a95ff', top: 4, h: 10, hw: 6, sl: 0.9, lv: 3 });
+def('con:mp_l', b => {
+  b.rect(6, 1, 4, 2, '#8c5b2d'); b.set(6, 1, '#c08a52'); b.set(9, 2, '#5a3a1c'); b.rect(6, 3, 4, 1, '#e6b73a');
+  flask(b, { liq: '#5aa8ff', top: 4, h: 10, hw: 6, sl: 0.9, lv: 2 });
+  b.set(6, 9, '#ffffff'); b.set(5, 10, '#d8ecff'); b.set(9, 11, '#ffffff'); b.outline(); b.spark(13, 4, '#ffffff', '#8ec2ff'); b.spark(3, 6, '#ffffff', '#8ec2ff');
+});
+def('con:mp_g', b => {
+  b.rect(6, 1, 4, 2, '#8c5b2d'); b.set(6, 1, '#c08a52'); b.set(9, 2, '#5a3a1c'); b.rect(6, 3, 4, 1, '#ffe27a');
+  flask(b, { liq: '#7ac0ff', top: 4, h: 10, hw: 6, sl: 0.9, lv: 1 });
+  b.set(6, 9, '#ffffff'); b.set(5, 10, '#d8ecff'); b.set(9, 11, '#ffffff'); b.outline(); b.spark(13, 4, '#ffffff', '#ffe27a'); b.spark(3, 6, '#ffffff', '#8ec2ff'); b.spark(12, 11, '#ffffff', '#8ec2ff');
+});
   b.set(6, 9, '#ffffff'); b.set(5, 10, '#d8ecff'); b.set(9, 11, '#ffffff'); b.outline(); b.spark(13, 4, '#ffffff', '#8ec2ff');
 });
 G('con:scroll', ['#e8d9a8', '#b0894a', '#c0392b'], [
@@ -1013,6 +1025,8 @@ function bake(key) {
   try { fn(b); } catch (e) { warns.push(key + ': EXC ' + (e && e.message)); return fallback(); }
   return b.canvas();
 }
+/* round 4b: base items of tier 30+ reuse the Lv20 art of their family, tinted toward the tier colour */
+try { for (const it of (D().baseItems || [])) if (it.tier && !defs['item:' + it.id] && defs['item:' + it.fam]) { const src = defs['item:' + it.fam], tint = it.tint; def('item:' + it.id, b => { src(b); for (let i = 0; i < b.p.length; i++) { const c = b.p[i]; if (c) b.p[i] = mix(c, tint, 0.4); } }); } } catch (e) { warns.push('tiers: ' + e.message); }
 const I = SB.Icons = SB.Icons || {};
 I.get = function (key) { try { return cache[key] || (cache[key] = bake(key)); } catch (e) { return fallback(); } };
 I.has = key => !!defs[key];
