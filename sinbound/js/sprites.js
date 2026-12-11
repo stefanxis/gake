@@ -17,14 +17,16 @@ function pk(r, g, b) { return (0xff000000 | (b & 255) << 16 | (g & 255) << 8 | (
 function mixc(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }
 const _rc = {};
 /* shade ramp: [deep, shade, base, light, highlight] (packed ABGR). dk darkens the whole ramp (far limbs). */
+let RMAP = null; // colour remap active while a recoloured enemy variant is baked (hardcoded rig colours follow the variant palette)
 function RP(h, dk) {
   if (typeof h !== 'string') return h;
+  if (RMAP) h = RMAP(h);
   const key = h + (dk || ''); if (_rc[key]) return _rc[key];
   let c = rgb(h); if (dk) c = mixc(c, [10, 6, 22], dk);
   const lum = (c[0] * .3 + c[1] * .55 + c[2] * .15) / 255, up = (v, m) => [v[0] * m, v[1] * m, v[2] * m];
   return _rc[key] = [mixc(c, [10, 5, 26], .7), mixc(c, [34, 16, 62], .4), c, mixc(up(c, 1.15), [255, 232, 190], .08 + .22 * lum), mixc(up(c, 1.35), [255, 248, 228], .12 + .5 * lum)].map(v => pk(min(255, v[0]) | 0, min(255, v[1]) | 0, min(255, v[2]) | 0));
 }
-function C1(h) { if (typeof h !== 'string') return h; const c = rgb(h); return pk(c[0], c[1], c[2]); }
+function C1(h) { if (typeof h !== 'string') return h; if (RMAP) h = RMAP(h); const c = rgb(h); return pk(c[0], c[1], c[2]); }
 const lit = (nx, ny, nz) => -.52 * nx - .62 * ny + .3 * nz;
 const tone = l => l > .62 ? 4 : l > .22 ? 3 : l > -.18 ? 2 : l > -.55 ? 1 : 0;
 
