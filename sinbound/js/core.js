@@ -186,7 +186,7 @@ SB.initInput = function (canvas) {
 };
 
 /* ---------- gamepad + touch (both feed I.pad / I.padP, so the game logic is unchanged) ---------- */
-const PADMAP = { attack: [0, 7], dodge: [1, 5], interact: [2], h0: [3], h1: [4], h2: [6], h3: [12], h4: [13], h5: [14], h6: [15], menu: [9], inv: [8] };
+const PADMAP = SB.PADMAP = { attack: [0, 7], dodge: [1], interact: [2], inv: [3], h0: [4], h1: [5], h2: [14], h3: [15], h4: [10], h5: [11], h8: [12], h9: [13], menu: [9], map: [8] }; // layout documented in kbnav.js (LT held: LB/RB = slots 7/8)
 SB.padAim = null; SB.padConnected = false;
 SB.pollPad = function () {
   let g = null; try { const gp = navigator.getGamepads ? navigator.getGamepads() : []; for (const x of gp) if (x && x.connected) { g = x; break; } } catch (e) { }

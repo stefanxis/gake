@@ -226,7 +226,8 @@ function finishField(k) {
   }
   // 3. instance gates (stone gatehouses) off the main road
   const pois = gates.map(g => [g.tx, g.ty]).concat([[hub.x, hub.y]]);
-  const spot = (minH, maxH, sep) => { for (let t = 0; t < 400; t++) { const x = rr(14, w - 15), y = rr(12, h - 8), dh = Math.hypot(x - hub.x, y - hub.y); if (dh < minH || dh > maxH) continue; if (pois.some(p => Math.hypot(p[0] - x, p[1] - y) < sep)) continue; return [x, y]; } return null; };
+  const onRoad = (x, y) => { for (let yy = y - 6; yy <= y + 3; yy++) for (let xx = x - 4; xx <= x + 3; xx++) if (xx >= 0 && yy >= 0 && xx < w && yy < h && m.road[yy * w + xx]) return true; return false; };
+  const spot = (minH, maxH, sep) => { for (let t = 0; t < 400; t++) { const x = rr(14, w - 15), y = rr(12, h - 8), dh = Math.hypot(x - hub.x, y - hub.y); if (dh < minH || dh > maxH) continue; if (pois.some(p => Math.hypot(p[0] - x, p[1] - y) < sep)) continue; if (onRoad(x, y)) continue; return [x, y]; } return null; };
   const branch = (x, y) => { let best = null, bd = 1e9; for (let yy = 2; yy < h - 2; yy += 2) for (let xx = 2; xx < w - 2; xx += 2) if (m.road[yy * w + xx] && Math.hypot(xx - x, yy - y) < bd) { bd = Math.hypot(xx - x, yy - y); best = [xx, yy]; } if (best) k.path(x, y, best[0], best[1], 3, { mark: 1, amp: 3 }); };
   m.gates = [];
   for (const ig of (Z.inst || [])) {
@@ -237,11 +238,13 @@ function finishField(k) {
   }
   // 4. cleanup: floor that cannot be reached on foot becomes wall; flood distances from the entry gate
   const seen = floodFrom(m, hub.x, hub.y, false);
+  let preFloor = 0; for (let i = 0; i < m.t.length; i++) if (m.t[i] === 0) preFloor++;
   for (let i = 0; i < m.t.length; i++) if (m.t[i] === 0 && seen[i] === 65535) m.t[i] = 1;
   const entry = gates.slice().sort((a, b) => D.ZONES[a.to].lv[0] - D.ZONES[b.to].lv[0] || (a.to < b.to ? -1 : 1))[0] || { ax: hub.x, ay: hub.y };
   m.entry = entry; let dist = floodFrom(m, entry.ax, entry.ay, true);
   { const cov = new Uint8Array(w * h); for (let i = 0; i < dist.length; i++) if (dist[i] !== 65535) { cov[i] = 1; cov[i + 1] = 1; cov[i + w] = 1; cov[i + w + 1] = 1; } for (let i = 0; i < m.t.length; i++) if (m.t[i] === 0 && !cov[i]) m.t[i] = 1; dist = floodFrom(m, entry.ax, entry.ay, true); }
   m.dist = dist;
+  { let post = 0; for (let i = 0; i < m.t.length; i++) if (m.t[i] === 0) post++; m.qaFill = post / Math.max(1, preFloor); }
   let maxd = 1; for (let i = 0; i < dist.length; i++) if (dist[i] !== 65535 && dist[i] > maxd) maxd = dist[i];
   const wideAt = (x, y) => x >= 0 && y >= 0 && x < w && y < h && dist[y * w + x] !== 65535;
   const clear3 = (x, y) => { for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const v = k.get(x + dx, y + dy); if (!WALK(v)) return false; } return true; };
@@ -370,11 +373,21 @@ function buildInstance(zone, Z, o) {
   return m;
 }
 
+function mapOk(m) {
+  if (m.qaFill != null && m.qaFill < 0.5) return false;
+  const w = m.w, d = m.dist; if (!d) return true;
+  for (const p of m.portals) { if (p.kind === 'exit') continue; const tx = Math.floor(p.ax / TS), ty = Math.floor(p.ay / TS); if (d[ty * w + tx] === 65535) return false; }
+  return true;
+}
 SB.makeMap = function (zone, o) {
   o = o || {}; let Z = D.ZONES[zone]; if (!Z) { zone = 'town'; Z = D.ZONES.town; }
   let m;
   if (zone === 'town') m = buildTown(Z, o);
-  else if (Z.kind === 'field') { const k = kit(zone, Z, o); (GEN[Z.gen] || GEN.open)(k); m = finishField(k); }
+  else if (Z.kind === 'field') {
+    /* a gate house or hazard can occasionally sever the walkable map (everything unreachable turns to wall): validate, reseed and retry */
+    const seed0 = o.seed || 12345;
+    for (let tr = 0; tr < 6; tr++) { const k = kit(zone, Z, tr ? Object.assign({}, o, { seed: (seed0 + tr * 7919) >>> 0 }) : o); (GEN[Z.gen] || GEN.open)(k); m = finishField(k); if (mapOk(m)) break; }
+  }
   else m = buildInstance(zone, Z, o);
   if (!o.noBake) SB.bakeMap(m);
   return m;
@@ -452,6 +465,11 @@ function bakeArt(m, T) {
   const pts = []; if (m.spawn) pts.push([m.spawn.x, m.spawn.y]); for (const p of m.portals) pts.push([p.x, p.y]); for (const n of m.npcs) pts.push([(n.x + 0.5) * TS, (n.y + 0.5) * TS]); for (const ch of m.chests) pts.push([ch.x, ch.y]); for (const sp of m.spawns) pts.push([sp.x, sp.y]); if (m.bossSpawn) pts.push([m.bossSpawn.x, m.bossSpawn.y]);
   const near = (x, y, r) => pts.some(q => Math.abs(q[0] - (x * TS + 8)) < r && Math.abs(q[1] - (y * TS + 8)) < r);
   const road = m.road, hasGround = T.ground && m.ground;
+  /* portal pads are drawn under all decor: no tall prop may stand over a gate (swap for a low one) */
+  const pads = m.portals.filter(p => p.kind !== 'exit').map(p => [p.x - 15, p.y - 8, p.x + 15, p.y + 17]);
+  const padHit = (key, px, py) => { if (!pads.length) return false; const o = T.obj(key); if (!o) return false; const x0 = px - o.w / 2, x1 = px + o.w / 2, y0 = py - o.h; for (const q of pads) if (x1 > q[0] && x0 < q[2] && py > q[1] && y0 < q[3]) return true; return false; };
+  const lowSet = [].concat(S.med, S.open).filter((k, i, a) => { const o = T.obj(k); return o && o.h <= 28 && o.w <= 24 && o.frames <= 1 && a.indexOf(k) === i; });
+  const lowProp = (x, y) => { if (!lowSet.length) return null; const k = lowSet[Math.floor(H1(x, y, 21) * lowSet.length)]; return padHit(k, x * TS + 8, y * TS + 15) ? null : k; };
   const putObj = (key, px, py, ph) => { const o = T.obj(key); if (!o) return false; if (o.frames > 1) flat.push({ key, x: px, y: py }); else decor.push({ key, x: px, y: py, ph: ph || 0 }); return true; };
   const wallAt = (x, y) => vAt(x, y) === 1 || vAt(x, y) === 3;
   const deepWall = (x, y) => { for (let dy = -2; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (!wallAt(x + dx, y + dy)) return false; return true; };
@@ -469,7 +487,8 @@ function bakeArt(m, T) {
         if (hasGround && m.ground[i] !== 0 && m.ground[i] !== 5) groundTile(x, y, r); else c.drawImage(hasGround ? (T.ground('grass', vr % 12) || T.floor(th, vr)) : T.floor(th, vr), x * TS, y * TS);
         if (m.noDecor && m.noDecor.has(i)) continue;
         const sl = S.solid; if (!sl.length) continue;
-        const key = sl[Math.floor(H1(x, y, 5) * sl.length)];
+        let key = sl[Math.floor(H1(x, y, 5) * sl.length)];
+        if (padHit(key, x * TS + 8, y * TS + 15)) { key = lowProp(x, y); if (!key) continue; }
         if (deepWall(x, y)) T.drawObj(c, key, x * TS + 8, y * TS + 15, 0); else decor.push({ key, x: x * TS + 8, y: y * TS + 15, ph: r * 9 });
         continue;
       }
@@ -508,12 +527,12 @@ function bakeArt(m, T) {
   }
   // town props, fences
   const KM = { fountain: 'town_fountain_big', weapon_rack: 'town_dummy_rack', arena_post: 'town_dummy_post', banner_red: 'town_banner_pole', banner_blue: 'town_banner_pole', market_stall_red: 'town_stall_cloth', market_stall_blue: 'town_stall_potion', market_stall_green: 'town_stall_fruit', lantern_post: 'town_lamp', statue_knight: 'town_statue_hero', well: 'town_well', cart: 'town_cart', water_trough: 'town_trough', signpost: 'town_signpost' };
-  const P = (key, tx, ty, ox, oy) => putObj(T.obj(KM[key]) ? KM[key] : key, tx * TS + 8 + (ox || 0), ty * TS + 15 + (oy || 0), tx);
+  const P = (key, tx, ty, ox, oy) => { const kk = T.obj(KM[key]) ? KM[key] : key; if (!town && padHit(kk, tx * TS + 8 + (ox || 0), ty * TS + 15 + (oy || 0))) return false; return putObj(kk, tx * TS + 8 + (ox || 0), ty * TS + 15 + (oy || 0), tx); };
   for (const p of m.props) { if (p.k === 'grave') { const gk = ['tombstone_a', 'tombstone_b', 'tombstone_cross', 'grave_mound']; const key = (S.med.find(q => /grave|tomb/.test(q)) ? S.med.filter(q => /grave|tomb/.test(q)) : gk); P(key[Math.floor(H1(p.x, p.y, 3) * key.length)], p.x, p.y); } else P(p.k, p.x, p.y, p.ox, p.oy); }
   if (m.fences) for (const f of m.fences) P(f.d === 'h' ? 'fence_h' : 'fence_v', f.x, f.y);
   // gates: arch + animated pad
   for (const p of m.portals) {
-    if (p.kind === 'edge' && !p.castle) { P('gate_arch', Math.floor(p.x / TS), Math.floor(p.y / TS), 0, 0); }
+    if (p.kind === 'edge' && !p.castle) { putObj(T.obj(KM.gate_arch) ? KM.gate_arch : 'gate_arch', Math.floor(p.x / TS) * TS + 8, Math.floor(p.y / TS) * TS + 15, Math.floor(p.x / TS)); }
     if (p.kind !== 'exit' && T.obj('portal_pad')) flat.push({ key: 'portal_pad', x: p.x, y: p.y + 10, portal: p });
   }
   if (m.id === 'world' && m.bossSpawn && T.obj('throne')) decor.push({ key: 'throne', x: Math.min(W * TS - 40, m.bossSpawn.x + 56), y: m.bossSpawn.y + 14, ph: 0 });

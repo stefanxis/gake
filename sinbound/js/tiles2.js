@@ -369,7 +369,7 @@ F.sunken = (P, rp, s, v) => {
   for (let x = 0; x < 16; x++) if (H(x, v, s + 3) < .3) { const l = 3 + floor(H(x, 2, s) * 4); for (let j = 0; j < l; j++) wp(P, x, 1 + j, j === l - 1 ? '#6ad8a0' : '#2a8a60'); }
   foot(P, rp, 2);
 };
-TP.sunken = (P, rp, s, v) => { clump(P, RP('#2e6a68'), s, 4, { gap: 1 }); for (let i = 0; i < 3; i++) { const x = floor(H(i, 1, s) * 16), y = floor(H(i, 2, s) * 16); wp(P, x, y, i === 0 ? '#f08aa0' : '#7ae8c8'); } };
+TP.sunken = (P, rp, s, v) => { clump(P, rp, s, 4, { gap: 1 }); for (let i = 0; i < 3; i++) { const x = floor(H(i, 1, s) * 16), y = floor(H(i, 2, s) * 16); wp(P, x, y, i === 0 ? '#f08aa0' : '#7ae8c8'); } };
 /* ---------------- void: obsidian panels with glowing seams ---------------- */
 F.void = (P, rp, s, v) => {
   for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const n = wn(x, y, s, 4); let c = mix(rp[2], n < .5 ? rp[1] : rp[3], abs(n - .5) * .8); const u = x % 8, w = y % 8; if (u === 0 || w === 0 || (u === 7 && w > 0)) c = rp[0]; else if (u === 1 || w === 1) c = mix(c, rp[3], .25); P.px(x, y, c); }
@@ -379,7 +379,7 @@ F.void = (P, rp, s, v) => {
   wp(P, 7, 8, '#fff');
   foot(P, rp, 1);
 };
-TP.void = (P, rp, s, v) => { for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const n = wn(x, y, s, 8) * .6 + wn(x, y, s + 2, 4) * .4; P.px(x, y, mix(rp[1], n > .55 ? '#3a2468' : rp[0], abs(n - .5) * .8)); } for (let i = 0; i < 5; i++) { const x = floor(H(i, 1, s) * 16), y = floor(H(i, 2, s) * 16); wp(P, x, y, i % 2 ? '#fff' : '#b090ff'); } };
+TP.void = (P, rp, s, v) => { for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const n = wn(x, y, s, 8) * .6 + wn(x, y, s + 2, 4) * .4; P.px(x, y, mix(rp[1], n > .55 ? '#1a1038' : rp[0], abs(n - .5) * .8)); } for (let i = 0; i < 3; i++) { const x = floor(H(i, 1, s) * 16), y = floor(H(i, 2, s) * 16); wp(P, x, y, i % 2 ? '#fff' : '#b090ff'); } };
 /* ---------------- sky: marble cloud blocks, gold trim ---------------- */
 F.sky = (P, rp, s, v) => {
   K.cob(P, rp, s, [8, 8], 6, 4, false, mix(rp[0], rp[1], .2), .35);
@@ -387,7 +387,7 @@ F.sky = (P, rp, s, v) => {
   P.hl(0, 1, 16, '#f0d878'); P.hl(0, 2, 16, '#b89838'); P.hl(0, 8, 16, '#d8c070');
   const cl = RP('#ffffff'); for (let x = 0; x < 16; x++) { const h = 1 + floor(H(x >> 1, v, s + 6) * 3); for (let j = 0; j < h; j++) P.px(x, 15 - j, j === h - 1 ? '#ffffff' : '#dfe8f8'); }
 };
-TP.sky = (P, rp, s, v) => { clump(P, RP('#f0f6ff'), s, 3, { gap: .6, nz: .15 }); };
+TP.sky = (P, rp, s, v) => { clump(P, rp, s, 3, { gap: .6, nz: .15 }); for (let i = 0; i < 2; i++) { const x = 1 + floor(H(i, 1, s) * 11), y = 2 + floor(H(i, 2, s) * 11); for (let j = 0; j < 4; j++) wp(P, x + j, y + (j === 1 || j === 2 ? -1 : 0), j % 3 ? '#e8f0ff' : '#b8cdf0'); wp(P, x + 1, y, '#ffffff'); wp(P, x + 2, y, '#ffffff'); } };
 /* ---------------- clockwork: brass plating with gears ---------------- */
 F.clockwork = (P, rp, s, v) => {
   for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const n = wn(x, y, s, 4); let c = mix(rp[2], n < .5 ? rp[1] : rp[3], abs(n - .5) * .55); if (y % 8 === 7) c = rp[0]; else if (y % 8 === 0) c = mix(c, rp[4], .35); if (x === 0) c = mix(c, rp[4], .3); P.px(x, y, c); }
@@ -1400,12 +1400,12 @@ const { Pn, RP, C, pk, mix, lite, dark, H, wn, sd, md, bay, lit, tone, cv, blit,
 const floor = Math.floor, round = Math.round, abs = Math.abs, sin = Math.sin, cos = Math.cos, PI = Math.PI, max = Math.max, min = Math.min, sqrt = Math.sqrt, ceil = Math.ceil;
 const { PT, clump, TH, NEWTHEMES, registerTheme, DL, vor, bGrass, bSnow, bDune, bVor, bStrata, bPlank, bBrass, bLeafLitter, wp, gp, mixp, lp } = T._t2;
 const COL = {
-  forest: { f: '#37542c', w: '#5a4430', wt: '#2a5424' }, snow: { f: '#d8e6f2', w: '#7e9cc0', wt: '#d0e2f0' }, desert: { f: '#d4b474', w: '#b88848', wt: '#e0c488' },
+  forest: { f: '#37542c', w: '#5a4430', wt: '#2a5424' }, snow: { f: '#d8e6f2', w: '#7e9cc0', wt: '#6a82ac' }, desert: { f: '#d4b474', w: '#b88848', wt: '#e0c488' },
   swamp: { f: '#3c4c2a', w: '#3a3626', wt: '#26401a' }, coast: { f: '#e0cc98', w: '#8a8478', wt: '#a89c88' }, volcano: { f: '#40302e', w: '#2e2228', wt: '#3c2a2c' },
   crystal: { f: '#3a2e5a', w: '#4c3c78', wt: '#6a58a0' }, graveyard: { f: '#3e4a42', w: '#4e4a56', wt: '#5a5a64' }, meadow: { f: '#5a9a40', w: '#2e6a30', wt: '#3e8a3c' },
-  canyon: { f: '#b86a40', w: '#9a4e32', wt: '#c07850' }, jungle: { f: '#2a5a2c', w: '#4a5a40', wt: '#1e4a28' }, icecave: { f: '#8ec0e0', w: '#5a88b8', wt: '#a8d4f0' },
-  mine: { f: '#5a4a3a', w: '#44382e', wt: '#2e2822' }, mansion: { f: '#6a3a2a', w: '#6a2036', wt: '#2e1a16' }, sunken: { f: '#3a6a78', w: '#3a6270', wt: '#2e6a68' },
-  void: { f: '#1c1432', w: '#2a2048', wt: '#120a28' }, sky: { f: '#e0eaf8', w: '#c0d0ec', wt: '#f0f6ff' }, clockwork: { f: '#6a5030', w: '#8a6a30', wt: '#5a5a64' },
+  canyon: { f: '#b86a40', w: '#9a4e32', wt: '#7a3a28' }, jungle: { f: '#2a5a2c', w: '#4a5a40', wt: '#1e4a28' }, icecave: { f: '#8ec0e0', w: '#5a88b8', wt: '#3c68a4' },
+  mine: { f: '#5a4a3a', w: '#44382e', wt: '#2e2822' }, mansion: { f: '#6a3a2a', w: '#6a2036', wt: '#2e1a16' }, sunken: { f: '#46808a', w: '#3a6270', wt: '#0c2c36' },
+  void: { f: '#30245a', w: '#2a2048', wt: '#07040f' }, sky: { f: '#e0eaf8', w: '#c0d0ec', wt: '#4468b0' }, clockwork: { f: '#6a5030', w: '#8a6a30', wt: '#5a5a64' },
   mushroom: { f: '#4a3a5a', w: '#5a3a6a', wt: '#8a4a98' }, autumn: { f: '#8a5a2a', w: '#6a5a4c', wt: '#c8581c' }, sandruin: { f: '#c8a868', w: '#b08c50', wt: '#d8bc7c' }, bog: { f: '#3a3426', w: '#3a3022', wt: '#2a3418' }
 };
 for (const id in COL) {

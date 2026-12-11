@@ -311,7 +311,7 @@ GM.entries = function () {
   for (const b of D.baseItems || []) out.push({ key: 'item:' + b.id, t: 'base', id: b.id, slot: b.slot, wtype: b.wtype, ilvl: b.ilvl, rar: 0, ik: 'item:' + b.id, nameEn: nm(b.name).en, nameTh: nm(b.name).th, name: b.name });
   for (const id in D.UNIQUES || {}) { const u = D.UNIQUES[id]; out.push({ key: 'unique:' + id, t: 'unique', id, slot: u.slot, wtype: u.wtype, ilvl: 1, rar: u.rar, set: u.set, ik: 'unique:' + id, nameEn: nm(u.name).en, nameTh: nm(u.name).th, name: u.name }); }
   for (const id in D.CONS || {}) { const u = D.CONS[id]; out.push({ key: 'con:' + id, t: 'cons', id, slot: '', rar: 0, ik: 'con:' + id, nameEn: nm(u.name).en, nameTh: nm(u.name).th, name: u.name, food: !!u.food }); }
-  for (const id in D.MATS || {}) { const u = D.MATS[id]; out.push({ key: 'mat:' + id, t: 'mat', id, slot: '', rar: 0, ik: 'mat:' + id, nameEn: nm(u).en, nameTh: nm(u).th, name: u }); }
+  for (const id in D.MATS || {}) { const u = D.MATS[id]; out.push({ key: 'mat:' + id, t: 'mat', gem: id.indexOf('gem_') === 0, id, slot: '', rar: 0, ik: 'mat:' + id, nameEn: nm(u).en, nameTh: nm(u).th, name: u }); }
   return out;
 };
 GM.mkItem = function (e, o) {
@@ -627,7 +627,7 @@ const A = {
   clrcd() { const p = P(); for (const k in p.cd) p.cd[k] = 0; p.dodgeCd = 0; p.gcd = 0; p.potCd = 0; mark(); ok(T('gm_cd_cleared')); },
   lootr() { GM.dropLoot(+S.lootr, +S.lootn || 1); }, respawn() { GM.respawnField(); },
   givemat() { const e = GM.entries().find(x => x.key === 'mat:' + S.mat); if (e) GM.give(e, +S.matn || 1, {}); },
-  allmats() { for (const e of GM.entries()) if (e.t === 'mat') GM.give(e, 99, {}); },
+  allmats() { for (const e of GM.entries()) if (e.t === 'mat' && !e.gem) GM.give(e, 99, {}); },
   bosshp() { const b = G.boss; if (!b || b.dead) { bad(T('gm_no_boss')); return; } b.hp = Math.max(1, b.maxHp * (+S.bosshp) / 100); mark(); ok('Boss HP ' + S.bosshp + '%'); },
   killboss() { const b = G.boss; if (!b || b.dead) { bad(T('gm_no_boss')); return; } C.die(b, G.p, {}); mark(); },
   qcomplete() { const c = Cc(); let n = 0; for (const qid in c.q.active) { const q = D.QUESTS[qid]; if (!q) continue; const o = q.obj, a = c.q.active[qid]; if (o.type === 'have') SB.addItem(c, SB.mat(o.mat, o.n)); else if (o.type === 'stat') { if (o.rel) a.base = (c.stats[o.stat] || 0) - o.n; else c.stats[o.stat] = Math.max(c.stats[o.stat] || 0, o.n); } else a.n = o.n; n++; } SB.Q.check(); mark(); ok(T('gm_quests_done', { n })); },
@@ -719,7 +719,7 @@ const TAB = {}, POST = {};
 const SLOTS = ['weapon', 'head', 'chest', 'hands', 'legs', 'feet', 'accessory'];
 TAB.items = function () {
   const s = S.items;
-  return `<div class="gmrow">${inp('items.q', 'itemsFill', T('gm_search'), 'text', 'class="wide"')}${sel('items.type', [['all', T('gm_all')], ['base', T('gm_base')], ['unique', T('gm_unique')], ['cons', T('gm_cons')], ['mat', T('gm_mat')]], 'itemsFill')}${sel('items.slot', [['all', T('gm_slot') + ': ' + T('gm_all')]].concat(SLOTS.map(x => [x, T('slot_' + x)])), 'itemsFill')}${sel('items.rar', [['all', T('gm_rarity') + ': ' + T('gm_all')]].concat([1, 2, 3, 4, 5, 6, 7].map(i => [i, N(D.RARITY[i])])), 'itemsFill')}</div>
+  return `<div class="gmrow">${inp('items.q', 'itemsFill', T('gm_search'), 'text', 'class="wide"')}${sel('items.type', [['all', T('gm_all')], ['base', T('gm_base')], ['unique', T('gm_unique')], ['cons', T('gm_cons')], ['mat', T('gm_mat')], ['gem', T('gm_gem')]], 'itemsFill')}${sel('items.slot', [['all', T('gm_slot') + ': ' + T('gm_all')]].concat(SLOTS.map(x => [x, T('slot_' + x)])), 'itemsFill')}${sel('items.rar', [['all', T('gm_rarity') + ': ' + T('gm_all')]].concat([1, 2, 3, 4, 5, 6, 7].map(i => [i, N(D.RARITY[i])])), 'itemsFill')}</div>
   <div class="gmrow"><label>${T('gm_rarity')} ${sel('items.genRar', [[0, T('gm_random')]].concat([1, 2, 3, 4, 5, 6, 7].map(i => [i, N(D.RARITY[i])])))}</label><label>iLv ${inp('items.ilvl', '', String(Cc().lv), 'number', 'min="1" max="60"')}</label><label>${T('gm_qty')} ${inp('items.qty', '', '1', 'number', 'min="1" max="999"')}</label><label>+${inp('items.up', '', '0', 'number', 'min="0" max="10"')}</label>${chk('items.drop', T('gm_drop_feet'))}<span class="dim sm" id="gmcount"></span></div>
   <div class="gminfo">${E(T('gm_items_help'))}</div><div class="gmscroll" style="margin-top:.3em"><div class="gmgrid" id="gmgrid"></div></div>`;
 };
@@ -728,7 +728,7 @@ F.itemsFill = function () {
   const s = S.items, g = $('gmgrid'); if (!g) return; const q = String(s.q || '').toLowerCase(); const all = GM.entries(); GM._entMap = {}; let n = 0, html = '';
   for (const e of all) {
     GM._entMap[e.key] = e;
-    if (s.type !== 'all' && e.t !== s.type) continue; if (s.slot !== 'all' && e.slot !== s.slot) continue; if (s.rar !== 'all' && (e.t === 'unique' ? e.rar !== +s.rar : (e.t !== 'base' ? false : false))) continue;
+    if (s.type !== 'all' && (s.type === 'gem' ? !e.gem : (e.t !== s.type || (s.type === 'mat' && e.gem)))) continue; if (s.slot !== 'all' && e.slot !== s.slot) continue; if (s.rar !== 'all' && (e.t === 'unique' ? e.rar !== +s.rar : (e.t !== 'base' ? false : false))) continue;
     if (q && !(e.id.toLowerCase().includes(q) || e.nameEn.toLowerCase().includes(q) || e.nameTh.includes(q))) continue;
     const col = e.t === 'unique' ? rarCol(e.rar) : e.t === 'base' ? '#4a3a28' : '#3a2d20'; n++;
     html += `<div class="gmc" data-g="give" data-key="${E(e.key)}" data-tip="item" style="border-color:${col}"><canvas width="32" height="32" data-ik="${E(e.ik)}"></canvas>${e.t === 'unique' && e.set ? '<span class="q" style="color:#6fe3b0">&#9672;</span>' : ''}</div>`;
@@ -822,7 +822,7 @@ F.skFill = F.skFill;
 A.skhb = A.skhb;
 
 TAB.world = function () {
-  const ch = GM.cheat, mats = Object.keys(D.MATS || {}); const b = G.boss;
+  const ch = GM.cheat, mats = Object.keys(D.MATS || {}).filter(k => k.indexOf('gem_') !== 0); const b = G.boss;
   const mulB = (a, cur) => [1, 5, 20].map(v => btnG(a, 'x' + v, `data-v="${v}"`, cur === v ? 'act' : '')).join('');
   return `<div class="gmscroll"><h4>${T('gm_time')}</h4><div class="gmrow">${[0.1, 0.25, 0.5, 1, 2, 3, 5].map(v => btnG('timesc', 'x' + v, `data-v="${v}"`, GM.timeScale === v ? 'act' : '')).join('')}${tog('worldPause', T('gm_halt'), GM.worldPause, T('gm_halt_tip'))}${tog('hud', T('gm_hide_hud'), $('hud') && $('hud').style.visibility === 'hidden')}</div>
   <h4>${T('gm_rates')}</h4><div class="gmrow"><span class="dim sm">${T('gm_drop_rate')}:</span>${mulB('dropm', ch.drop)}<span class="dim sm">${T('gm_xp_rate')}:</span>${mulB('xpm', ch.xp)}</div>

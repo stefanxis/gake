@@ -555,6 +555,7 @@ ROW('merc_healer', { draw: (f, P) => rig(f, P, styleMerc('healer')) });
 
 /* held items (for NPCs / enemies): kind at hand (x,y), angle in radians */
 function held(f, x, y, ang, kind, k, col) {
+  if (RMAP) { const pr = RMAP; RMAP = null; try { return held(f, x, y, ang, kind, k, col); } finally { RMAP = pr; } }
   const c = cos(ang), s = sin(ang), at = (d, o) => [x + c * d * k - s * (o || 0) * k, y + s * d * k + c * (o || 0) * k], B = (a, b, r, rp, ol) => f.bone(a[0], a[1], b[0], b[1], r * k, rp, ol === undefined ? true : ol);
   const wd = '#7a5230', st = col || '#b4bccb';
   if (kind === 'hammer') { B(at(-2), at(11), .85, wd); B(at(9, -3.4), at(9, 3.4), 2.1, '#6e7686'); f.px(at(10, -1)[0], at(10, -1)[1], RP('#6e7686')[4]); }
@@ -964,7 +965,6 @@ function drawWyrm(f, P) {
   if (cast || at > 0) for (let i = 0; i < 12; i++) { const r = hash(i, P.i, 3); f.px(hx + 20 + i * 2.4, hy + 5 + (r - .5) * i * 1.8, i % 2 ? C : '#ffffff'); if (i % 3 === 0) f.rect(round(hx + 20 + i * 2.4), round(hy + 4 + (r - .5) * i * 1.8), 2, 2, RP(C)[3]); }
   for (let i = 0; i < 3; i++) f.px(hx + 6 - i * 3, hy - 14 - (P.i + i) % 4 * 3, '#c0e0ff');
 }
-const pow = Math.pow;
 def('lust_siren', [96, 96], { H: 70, death: 'crumble', sh: [20, 4.5], shy: 2, fly: 4, lift: P => 4 + (P.s === 'idle' || P.s === 'walk' ? sin(P.u * TAU) * 2 : 0), fps: { idle: 3, walk: 6 }, alias: { dodge: 'idle' }, draw: (f, P) => rig(f, P, styleSiren()) });
 def('envy_mirage', [96, 96], { H: 70, death: 'fade', rise: 24, fly: 8, sh: [18, 4], shy: 3, fps: { idle: 4, walk: 6 }, alias: { dodge: 'idle' }, draw: drawMirage });
 def('gluttony_maw', [96, 96], { H: 60, death: 'crumble', sh: [34, 6], fps: { idle: 3, walk: 6 }, alias: { dodge: 'idle' }, draw: drawMaw });
@@ -1084,12 +1084,32 @@ function drawWyrmFB(f, P) {
   for (let i = 0; i < 3; i++) f.px(-6 + i * 6, hy - 14 - (P.i + i) % 4 * 3, '#c0e0ff');
 }
 for (const [k, fn] of [['cinder_hound', drawHoundFB], ['frost_wraith', drawWraithFB], ['spark_bat', drawBatFB], ['venom_spider', drawSpiderFB], ['envy_mirage', drawMirageFB], ['gluttony_maw', drawMawFB], ['greed_hoarder', drawHoarderFB], ['sloth_wyrm', drawWyrmFB]]) DEFS[k].drawD = DEFS[k].drawU = fn;
-/* enemy variants (data_enemies2: `base` + own `pal`): same animated rig, recoloured */
+/* enemy variants (data_enemies2: `base` + own `pal`): same animated rig, recoloured.
+   mkRemap: colour transfer for the rig's hardcoded hexes: each is matched to the nearest base palette key (A/B/C) and moved the same way that key moves
+   (hue/sat/lightness), so skin/robe/armour tones follow the variant. Greys (steel, bone) are tinted toward the variant body colour. */
+function hsl(c) { const r = c[0] / 255, g = c[1] / 255, b = c[2] / 255, mx = max(r, g, b), mn = min(r, g, b), l = (mx + mn) / 2, d = mx - mn; let h = 0, s = 0; if (d > 1e-6) { s = d / (1 - abs(2 * l - 1)); h = mx === r ? ((g - b) / d + 6) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h *= 60; } return [h, s, l]; }
+function unhsl(h, s, l) { h = ((h % 360) + 360) % 360; s = max(0, min(1, s)); l = max(0, min(1, l)); const c = (1 - abs(2 * l - 1)) * s, x = c * (1 - abs((h / 60) % 2 - 1)), m = l - c / 2; const [r, g, b] = h < 60 ? [c, x, 0] : h < 120 ? [x, c, 0] : h < 180 ? [0, c, x] : h < 240 ? [0, x, c] : h < 300 ? [x, 0, c] : [c, 0, x]; return '#' + [r + m, g + m, b + m].map(v => ('0' + round(max(0, min(1, v)) * 255).toString(16)).slice(-2)).join(''); }
+const MAPD = .3;
+function mkRemap(bp, np) {
+  const K = bp.map(h => hsl(rgb(h))), N = np.map(h => hsl(rgb(h))), keep = new Set(np.map(h => h.toLowerCase())), memo = {}, bset = bp.map(h => h.toLowerCase());
+  return h => {
+    const hl = h.toLowerCase(); if (memo[hl] !== undefined) return memo[hl]; if (keep.has(hl)) return memo[hl] = h;
+    const bi = bset.indexOf(hl); if (bi >= 0) return memo[hl] = np[bi];
+    const c = hsl(rgb(h)); let bj = -1, bd = 1e9;
+    for (let j = 0; j < 3; j++) { const k = K[j]; let dh = abs(c[0] - k[0]); dh = min(dh, 360 - dh); const w = min(c[1], k[1]); const d = dh / 180 * w * 2 + abs(c[1] - k[1]) * .8 + abs(c[2] - k[2]) * .9; if (d < bd) { bd = d; bj = j; } }
+    let out = h;
+    if (c[1] < .16) { if (c[2] > .06 && c[2] < .94) { const t = unhsl(N[0][0], N[0][1] * .55 + .1, c[2]); out = t; } }       // neutral greys / steel: tint to the body hue, keep lightness
+    else if (bd < MAPD) { const k = K[bj], n = N[bj]; let dh = c[0] - k[0]; if (dh > 180) dh -= 360; if (dh < -180) dh += 360; out = unhsl(n[0] + dh * .4, c[1] * (n[1] / max(.08, k[1])) * .9 + (n[1] < .15 ? 0 : .05), c[2] * Math.pow(max(.05, n[2]) / max(.05, k[2]), .85)); }
+    else if (c[2] < .5 && c[1] >= .16) { const n = N[0], k = K[0]; let dh = c[0] - k[0]; if (dh > 180) dh -= 360; if (dh < -180) dh += 360; out = unhsl(n[0] + dh * .25, c[1] * min(1.2, n[1] / max(.1, k[1])), c[2] * (.55 + .45 * n[2] / max(.1, k[2]) > 1.3 ? 1.3 : .55 + .45 * n[2] / max(.1, k[2]))); } // dark body materials (fur, leather, hide) follow the body colour
+    return memo[hl] = out;
+  };
+}
 (function () {
   const E = DATA().ENEMIES; if (!E) return;
   for (const id in E) {
     const e = E[id], B = e.base && DEFS[e.base]; if (!B || DEFS[id]) continue;
-    const wrap = fn => fn && ((f, P) => { const prev = PALOV; PALOV = [e.base, e.pal]; try { return fn(f, P); } finally { PALOV = prev; } });
+    const rm = mkRemap(DATA().ENEMIES[e.base].pal, e.pal);
+    const wrap = fn => fn && ((f, P) => { const prev = PALOV, pr = RMAP; PALOV = [e.base, e.pal]; RMAP = rm; try { return fn(f, P); } finally { PALOV = prev; RMAP = pr; } });
     const o = {}; for (const k of ['cell', 'anchor', 'fps', 'sh', 'shy', 'death', 'fly', 'H', 'dodge', 'alias', 'deathPose', 'lift', 'rise']) if (B[k] !== undefined) o[k] = B[k];
     o.draw = wrap(B.draw); if (B.drawD) o.drawD = wrap(B.drawD); if (B.drawU) o.drawU = wrap(B.drawU);
     def(id, o.cell, o);
