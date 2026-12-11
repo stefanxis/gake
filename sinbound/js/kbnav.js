@@ -28,13 +28,14 @@ svg .kbf,g.kbf{outline:none!important;box-shadow:none!important;animation:none;f
 [data-kbx]:focus{outline:none}
 #kbhint{position:fixed;left:50%;top:.5em;transform:translateX(-50%);z-index:60;display:none;background:#120d09ec;border:1px solid #7a6446;box-shadow:0 0 0 1px #0a0705;padding:.15em .8em;border-radius:3px;font-size:.78em;color:#cdb98e;pointer-events:none;white-space:nowrap;max-width:96vw;overflow:hidden;text-overflow:ellipsis}
 #kbhint.on{display:block}
+.body .kbhelp{margin:.8em 0 0;max-width:none;text-align:left}
 .kbhelp{margin:.6em auto 0;max-width:46em;font-size:.78em;color:#9c8f7a;line-height:1.5}
 `;
   doc.head.appendChild(st);
 }
 
 /* ---------------------------------------------------------------- helpers */
-const CAND = 'button,input,select,textarea,a[href],[data-a],[data-c],[data-m],[data-g],[data-open],.opt,.sic,.slot,.stn,[data-kbn]';
+const CAND = 'button,input,select,textarea,a[href],[data-a],[data-c],[data-m],[data-g],[data-open],.opt,.sic,.slot,.stn,.sthb,[data-kbn]';
 const isShown = el => { if (!el.isConnected) return false; const r = el.getBoundingClientRect(); if (r.width < 2 || r.height < 2) return false; const cs = getComputedStyle(el); return cs.visibility !== 'hidden' && cs.display !== 'none' && cs.pointerEvents !== 'none'; };
 const isText = el => { const t = el.tagName; if (t === 'TEXTAREA') return true; if (t !== 'INPUT') return false; return !['checkbox', 'radio', 'range', 'button', 'submit', 'color', 'file', 'reset'].includes(el.type); };
 const isRange = el => el.tagName === 'INPUT' && el.type === 'range';
@@ -112,6 +113,7 @@ function firstOf(root) {
   if (root.id === 'title') { const nm = root.querySelector('#cname'); if (nm && KB.mode !== 'pad') return nm; const o = root.querySelector('.opt'); if (o && nm) return o; }
   const body = root.querySelector && root.querySelector('.body'); const inB = body ? KB.cands(body).filter(e => !e.matches('[data-a="close"]')) : [];
   let list = inB.length ? inB : KB.cands(root); if (!list.length) return null;
+  const safe = list.filter(e => !e.classList.contains('bad') && !/(reset|respec|strst|wipe|del|quit|sell|drop|import|export|clear|rst|salvage|dismantle)/i.test((e.dataset.a || '') + (e.dataset.m || '') + (e.dataset.g || ''))); if (safe.length) list = safe;
   const pref = list.find(e => e.matches('[data-kbfirst],[data-m=play],[data-m=new]')) || null;
   return pref || readingOrder(list)[0];
 }
@@ -123,7 +125,7 @@ function ensureFocus(force) {
   const key = root.id + ':' + (SB.UI && SB.UI.modal) + ':' + (root.id === 'title' ? (root.querySelector('#cname') ? 'create' : root.querySelector('[data-m=back]') ? 'sub' : 'sel') : '');
   prepare(root);
   const a = doc.activeElement, inside = a && a !== doc.body && root.contains(a) && isShown(a);
-  if (key !== lastScope) { lastScope = key; memo = null; const f = firstOf(root); if (f && !(a && root.contains(a) && isText(a))) focusEl(f); hint(); return; }
+  if (key !== lastScope) { lastScope = key; memo = null; const f = firstOf(root); if (f && !(a && root.contains(a) && isText(a))) focusEl(f, { quiet: KB.mode === 'mouse' }); hint(); return; }
   if (inside) return;
   const t = restore(root) || firstOf(root); if (t) focusEl(t, { quiet: true });
 }
@@ -150,8 +152,12 @@ function press(el, secondary) {
   if (secondary) { el.dispatchEvent(new MouseEvent('contextmenu', o)); return; }
   if (isSelect(el)) return;
   try { el.dispatchEvent(new MouseEvent('mousedown', o)); el.dispatchEvent(new MouseEvent('mouseup', o)); } catch (e) { }
-  el.dispatchEvent(new MouseEvent('click', Object.assign({ detail: 1 }, o)));
+  let det = 1; const sg = sigOf(el), nowT = performance.now();
+  if (el.dataset && el.dataset.dbl !== undefined && lastPress.sig === sg && nowT - lastPress.t < 2500) det = 2; // second confirm on an already-selected item = double-click (equip / use)
+  lastPress = { sig: sg, t: nowT };
+  el.dispatchEvent(new MouseEvent('click', Object.assign({ detail: det }, o)));
 }
+let lastPress = { sig: '', t: 0 };
 KB.press = press;
 function back() {
   const U = SB.UI;
@@ -171,7 +177,9 @@ function cycleTab(dir) { // LB/RB: switch between tab-like sibling buttons (the 
 }
 function scrollNear(el, dy) {
   let p = el && el.parentElement; while (p && p !== doc.body) { const cs = getComputedStyle(p); if (/(auto|scroll)/.test(cs.overflowY) && p.scrollHeight > p.clientHeight + 2) { const b = p.scrollTop; p.scrollTop += dy; if (p.scrollTop !== b) return true; } p = p.parentElement; }
-  const root = KB.scopeEl(); const body = root && (root.querySelector('.body') || root); if (body && body.scrollHeight > body.clientHeight + 2) { const b = body.scrollTop; body.scrollTop += dy; return body.scrollTop !== b; }
+  const root = KB.scopeEl(); if (!root) return false;
+  const sc = [root, ...root.querySelectorAll('.body,.list,[class*=scroll]')].filter(x => x.scrollHeight > x.clientHeight + 2 && /(auto|scroll)/.test(getComputedStyle(x).overflowY) && x.getClientRects().length).sort((a, b) => b.clientHeight - a.clientHeight);
+  for (const x of sc) { const b = x.scrollTop; x.scrollTop += dy; if (x.scrollTop !== b) return true; }
   return false;
 }
 KB.move = function (dir) {
@@ -215,12 +223,14 @@ window.addEventListener('keydown', e => {
   if (isRange(a) && (e.code === 'ArrowLeft' || e.code === 'ArrowRight')) return;
   if (isSelect(a) && (e.code === 'Enter' || e.code === 'Space' || e.code === 'NumpadEnter')) return;
   setMode('kb');
-  e.preventDefault(); e.stopImmediatePropagation();
+  e.preventDefault(); e.stopImmediatePropagation(); if (isAct) swallowUp[e.code] = 1;
   if (isNav) { if (!e.repeat || true) KB.move(NAVKEY[e.code]); }
   else if (isTab) KB.next(e.shiftKey);
   else if (isCtx) { if (inside) press(a, true); }
   else if (isAct) { if (!inside) { const f = restore(root) || firstOf(root); if (f) focusEl(f); } else if (!e.repeat) press(a, e.shiftKey); }
 }, true);
+let swallowUp = {};
+window.addEventListener('keyup', e => { if (swallowUp[e.code]) { delete swallowUp[e.code]; e.preventDefault(); e.stopImmediatePropagation(); } }, true);
 // real mouse movement = back to pointer mode (ring hidden); a click keeps focus where it landed
 let lastMX = -1, lastMY = -1;
 window.addEventListener('mousemove', e => { if (e.isTrusted === false) return; if (Math.abs(e.clientX - lastMX) + Math.abs(e.clientY - lastMY) > 3) { if (lastMX >= 0) setMode('mouse'); } lastMX = e.clientX; lastMY = e.clientY; }, true);

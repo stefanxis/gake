@@ -10,7 +10,7 @@ const Z = D.ZONES;
 /* existing ids stay as they are; give them the new fields */
 Object.assign(Z.town, { w: 104, h: 84, gen: 'town', grid: [0, 0], lv: [1, 30], desc: L('A fortress town: castle to the north, plaza in the middle, roads out to every corner of the world.', 'เมืองปราการ: ปราสาทอยู่ทางเหนือ ลานกลางเมือง และถนนสู่ทุกมุมของโลก') });
 
-const SIZE = { open: [112, 80], blobs: [100, 76], forest: [104, 84], river: [112, 76], islands: [104, 80], rooms: [96, 72], cavern: [96, 76], canyon: [120, 72], dunes: [112, 80], graves: [100, 76], mansion: [96, 80], factory: [100, 76], lava: [108, 80], sky: [104, 80], temple: [96, 76], ridge: [112, 90] };
+const SIZE = { open: [112, 80], blobs: [100, 76], forest: [104, 84], river: [112, 76], islands: [104, 80], rooms: [96, 72], cavern: [96, 76], canyon: [120, 72], dunes: [112, 80], graves: [100, 76], mansion: [96, 80], factory: [100, 76], lava: [108, 80], sky: [104, 80], temple: [96, 76], ridge: [112, 90], rift: [100, 78], maw: [100, 80], colonnade: [104, 76], ledge: [100, 78], caldera: [108, 80], lattice: [108, 80] };
 /* id, grid, gen, theme, lv, en, th, mons, hazard, mini [mon,mod], extra */
 const F = [
   ['meadow', [-1, 0], 'open', 'meadow', [1, 3], 'Greenfold Meadow', 'ทุ่งหญ้าเขียวขจี', ['meadow_boar', 'thorn_sprite', 'giant_hornet', 'scarecrow'], 'pond', ['meadow_boar', 'armored']],
@@ -37,18 +37,18 @@ const F = [
   ['graveyard2', [-1, 3], 'graves', 'graveyard', [13, 16], 'Black Chapel Crypts', 'สุสานโบสถ์ดำ', ['crypt_priest', 'grave_ghoul', 'poltergeist', 'haunted_armor', 'rotting_zombie'], 'swamp', ['crypt_priest', 'vampiric'], { crypt: 1 }],
   ['clock2', [1, 3], 'factory', 'clockwork', [13, 16], 'Gearworks Depths', 'ห้วงลึกโรงเฟือง', ['clockwork_soldier', 'gear_spider', 'steam_golem', 'tesla_drone', 'forge_automaton'], 'lava', ['steam_golem', 'explosive'], { deep: 1 }],
   ['crystal', [1, -3], 'rooms', 'crystal', [14, 17], 'Prism Caverns', 'ถ้ำปริซึม', ['crystal_golem', 'prism_wraith', 'gem_weaver', 'crystal_archer', 'tesla_drone'], 'ice', ['crystal_golem', 'armored'], { cave: 1 }],
-  ['volcano', [3, 1], 'lava', 'volcano', [14, 17], 'Emberfall Caldera', 'ปล่องไฟร่วงหล่น', ['flame_brute', 'ash_imp', 'magma_golem', 'salamander', 'lava_phantom', 'ember_archer'], 'lava', ['magma_golem', 'explosive']],
+  ['volcano', [3, 1], 'caldera', 'volcano', [14, 17], 'Emberfall Caldera', 'ปล่องไฟร่วงหล่น', ['flame_brute', 'ash_imp', 'magma_golem', 'salamander', 'lava_phantom', 'ember_archer'], 'lava', ['magma_golem', 'explosive']],
   ['jungle2', [-4, 1], 'forest', 'jungle', [14, 17], 'Temple of Vines', 'วิหารเถาวัลย์', ['vine_serpent', 'jungle_panther', 'howler_ape', 'tribal_shaman', 'thorn_witch'], 'swamp', ['tribal_shaman', 'shielded'], { ruin: 1 }],
-  ['volcano2', [3, 2], 'lava', 'volcano', [17, 20], 'Magma Heart', 'หัวใจแมกมา', ['magma_golem', 'salamander', 'lava_phantom', 'ember_archer', 'obsidian_knight'], 'lava', ['obsidian_knight', 'armored'], { deep: 1 }],
+  ['volcano2', [3, 2], 'lattice', 'volcano', [17, 20], 'Magma Heart', 'หัวใจแมกมา', ['magma_golem', 'salamander', 'lava_phantom', 'ember_archer', 'obsidian_knight'], 'lava', ['obsidian_knight', 'armored'], { deep: 1 }],
   ['icecave2', [2, -3], 'cavern', 'icecave', [17, 20], 'Frozen Abyss', 'ห้วงน้ำแข็งเยือก', ['frost_revenant', 'ice_golem', 'rime_bat', 'gem_weaver', 'abyss_siren'], 'ice', ['frost_revenant', 'shielded'], { deep: 1 }],
   ['canyon2', [4, 1], 'canyon', 'canyon', [19, 22], 'Dragonbone Gorge', 'หุบผากระดูกมังกร', ['canyon_raider', 'sand_scorpion', 'obsidian_knight', 'sky_harpy', 'salamander'], 'lava', ['obsidian_knight', 'vampiric'], { bone: 1 }],
   ['sky', [3, -3], 'sky', 'sky', [20, 23], 'Cloudspire Terrace', 'ลานหอคอยเมฆา', ['sky_harpy', 'cloud_sentinel', 'storm_spirit', 'aether_archer', 'sky_colossus'], 'void', ['sky_colossus', 'armored']],
-  ['void2', [4, 2], 'cavern', 'void', [21, 24], 'Shattered Rift', 'รอยแยกแตกสลาย', ['void_wraith', 'void_stalker', 'void_spawn', 'rift_knight', 'storm_spirit'], 'void', ['rift_knight', 'shielded']],
-  ['volcano3', [3, 3], 'lava', 'volcano', [22, 25], 'Hellmouth', 'ปากนรก', ['forge_automaton', 'obsidian_knight', 'magma_golem', 'lava_phantom', 'salamander'], 'lava', ['forge_automaton', 'explosive'], { deep: 1 }],
+  ['void2', [4, 2], 'rift', 'void', [21, 24], 'Shattered Rift', 'รอยแยกแตกสลาย', ['void_wraith', 'void_stalker', 'void_spawn', 'rift_knight', 'storm_spirit'], 'void', ['rift_knight', 'shielded']],
+  ['volcano3', [3, 3], 'islands', 'volcano', [22, 25], 'Hellmouth', 'ปากนรก', ['forge_automaton', 'obsidian_knight', 'magma_golem', 'lava_phantom', 'salamander'], 'lava', ['forge_automaton', 'explosive'], { deep: 1 }],
   ['sky2', [4, -3], 'sky', 'sky', [23, 26], 'Aether Isles', 'เกาะอีเธอร์', ['sky_harpy', 'cloud_sentinel', 'storm_spirit', 'aether_archer', 'sky_colossus', 'void_wraith'], 'void', ['cloud_sentinel', 'vampiric']],
-  ['void3', [4, 3], 'cavern', 'void', [26, 30], 'Abyssal Rift', 'รอยแยกห้วงลึก', ['void_wraith', 'void_stalker', 'rift_knight', 'abyss_prophet', 'void_spawn', 'chaos_colossus'], 'void', ['chaos_colossus', 'armored'], { deep: 1 }],
-  ['void', [4, -2], 'cavern', 'void', [26, 29], 'Rift of Nothing', 'รอยแยกแห่งความว่างเปล่า', ['void_wraith', 'void_stalker', 'rift_knight', 'abyss_prophet', 'void_spawn'], 'void', ['abyss_prophet', 'vampiric']],
-  ['voidend', [4, -1], 'cavern', 'void', [28, 30], 'Edge of Oblivion', 'ขอบแห่งการลืมเลือน', ['void_wraith', 'void_stalker', 'rift_knight', 'abyss_prophet', 'chaos_colossus', 'void_spawn'], 'void', ['chaos_colossus', 'explosive'], { deep: 1 }]
+  ['void3', [4, 3], 'maw', 'void', [26, 30], 'Abyssal Rift', 'รอยแยกห้วงลึก', ['void_wraith', 'void_stalker', 'rift_knight', 'abyss_prophet', 'void_spawn', 'chaos_colossus'], 'void', ['chaos_colossus', 'armored'], { deep: 1 }],
+  ['void', [4, -2], 'colonnade', 'void', [26, 29], 'Rift of Nothing', 'รอยแยกแห่งความว่างเปล่า', ['void_wraith', 'void_stalker', 'rift_knight', 'abyss_prophet', 'void_spawn'], 'void', ['abyss_prophet', 'vampiric']],
+  ['voidend', [4, -1], 'ledge', 'void', [28, 30], 'Edge of Oblivion', 'ขอบแห่งการลืมเลือน', ['void_wraith', 'void_stalker', 'rift_knight', 'abyss_prophet', 'chaos_colossus', 'void_spawn'], 'void', ['chaos_colossus', 'explosive'], { deep: 1 }]
 ];
 D.ZONE_ORDER = [];
 for (const [id, grid, gen, theme, lv, en, th, mons, hazard, mini, x0] of F) {
@@ -56,6 +56,82 @@ for (const [id, grid, gen, theme, lv, en, th, mons, hazard, mini, x0] of F) {
   const old = Z[id] || {};
   Z[id] = Object.assign(old, { name: L(en, th), kind: 'field', gen, grid, w: sz[0], h: sz[1], theme, lv, mons, count: Math.round(sz[0] * sz[1] / 190), hazard, mini: { mon: mini[0], mod: mini[1] }, req: x.req != null ? x.req : (lv[0] >= 8 ? lv[0] - 3 : lv[0] >= 5 ? lv[0] - 3 : 1), opt: x });
 }
+/* MAPQA: per-map look. tset = recoloured tileset id (tiles2.js T.variant); pal/deco/lm are read by world.js */
+D.ZONE_LOOK = {
+  void2: { tset: 'void_a', road: '#4a6ab0', bridge: ['#14264e', '#4a80d0'] }, void3: { tset: 'void_b', road: '#8a3458', bridge: ['#3a0c20', '#b03a5c'] },
+  void: { tset: 'void_c', road: '#9a9aaa', bridge: ['#26262e', '#a8a8b8'] }, voidend: { tset: 'void_d', road: '#3a9078', bridge: ['#0a2a22', '#3aa888'] },
+  mansion: { gardenTint: { sat: 0.5, lum: 0.62, tint: [28, 40, 52, 0.22] }, medK: 0.45, smallK: 0.5, rich: 1.2, decoSet: { small: ['mansion_book_stack'] } },
+  sky2: { tset: 'sky_a', road: '#e0b878', bridge: ['#5a3a28', '#c8a068'] }, mine2: { tset: 'mine_a' }, icecave2: { tset: 'icecave_a' }, clock2: { tset: 'clockwork_a' }, canyon2: { tset: 'canyon_a' }, graveyard2: { tset: 'graveyard_a' }, jungle2: { tset: 'jungle_a' },
+  volcano: {}, volcano2: { tset: 'volcano_a', road: '#4e526c', bridge: ['#22243a', '#70749a'] }, volcano3: { tset: 'volcano_b', dense: 1, road: '#7a3238', bridge: ['#5a5240', '#cfc6a6'] }
+};
+for (const id in D.ZONE_LOOK) Object.assign(Z[id].opt, D.ZONE_LOOK[id]);
+/* landmarks: [key, dx, dy, bw, bh] (tile offsets from the vignette centre; bw>0 = blocking footprint bw x bh tiles) -- world.js stamps them off the roads */
+const dp = (k, x, y) => [k, x, y], bp = (k, x, y, w, h) => [k, x, y, w || 1, h || 1];
+const ring = (k, n, r, a0, ry) => { const o = []; for (let i = 0; i < n; i++) { const t = (a0 || 0) + i * Math.PI * 2 / n; o.push(bp(k, Math.round(Math.cos(t) * r), Math.round(Math.sin(t) * (ry || r)))); } return o; };
+const LM = {
+  camp: (fire, tent, extra) => ({ r: 3, props: [bp(fire, 0, 0), bp(tent || 'tent', -3, -1, 2), dp('log_fallen', -2, 2), dp('log_fallen', 2, 1), bp('crate_stack', 2, -2), dp('sack_pile', 3, 1), dp('bones_pile', 0, 2)].concat(extra || []) }),
+  ruin: (pil, mid, extra) => ({ r: 4, props: ring(pil, 4, 3, 0.785).concat([bp(mid || 'altar', 0, 0, 2), dp('rubble', -2, 2), dp('rubble', 2, -2), dp('bones_pile', 1, 3)], extra || []) }),
+  stones: (st, mid) => ({ r: 4, props: ring(st, 7, 3.4, 0.3).concat([dp(mid || 'rune_circle', 0, 1), bp('obelisk', 0, -1)]) }),
+  wreck: (hull, extra) => ({ r: 3, props: [bp(hull, -2, 0, 3), dp('bones_pile', 1, 2), bp('barrel_pair', 2, -1, 2), dp('rubble', -3, 2), bp('crate_stack', 3, 1)].concat(extra || []) })
+};
+const LOOK2 = {
+  plains: { rich: 1.3, lm: [LM.camp('campfire', 'tent', [dp('scorch_decal', 3, -2)]), LM.ruin('pillar_broken', 'altar'), LM.stones('boulder'), { r: 3, props: [bp('canyon_wagon_broken', -1, 0, 3), dp('ribcage', 2, 2), dp('skull_pile', -3, 2), dp('scorch_decal', 0, 2), dp('bush_dry', 3, -1)] }] },
+  meadow: { rich: 1.1, lm: [
+    { r: 4, props: [bp('meadow_windmill', 0, 0, 3), bp('meadow_haystack', -4, 1, 2), bp('meadow_haystack', 4, 2, 2), dp('meadow_fence_wood', -2, 3), dp('meadow_fence_wood', 0, 3), dp('meadow_fence_wood', 2, 3), bp('town_well', -3, -2, 2), dp('meadow_flowerbed', 3, -2)] },
+    { r: 3, props: ring('meadow_apple_tree', 5, 3, 0.2).concat([dp('meadow_flowerbed', 0, 0), bp('town_bench', 0, 1, 2), dp('meadow_beehive', 2, -1)]) },
+    { r: 3, props: [bp('meadow_scarecrow', 0, 0), dp('meadow_wheat', -2, 1), dp('meadow_wheat', -1, 2), dp('meadow_wheat', 1, 2), dp('meadow_wheat', 2, 1), dp('meadow_sunflower', -3, 0), dp('meadow_sunflower', 3, 0), bp('meadow_haystack', 3, -2, 2)] }] },
+  farm: { rich: 1.0, lm: [
+    { r: 4, props: [bp('meadow_windmill', 0, 0, 3), bp('meadow_haystack', 4, 1, 2), bp('meadow_haystack', -4, 1, 2), bp('town_well', -3, 3, 2), bp('meadow_scarecrow', 3, 3), dp('meadow_fence_wood', -2, 3), dp('meadow_fence_wood', 0, 4)] },
+    { r: 3, props: [bp('meadow_scarecrow', 0, 0), bp('meadow_scarecrow', 3, 1), dp('meadow_wheat', -2, 2), dp('meadow_wheat', 0, 2), dp('meadow_wheat', 2, 3), bp('wheelbarrow', -3, 0, 2), bp('hay_bale', -2, -2, 2)] }] },
+  coast: { rich: 1.6, lm: [
+    { r: 3, props: [bp('coast_lighthouse', 0, 0, 2), bp('coast_rock_sea', -3, 1, 2), bp('coast_rock_sea', 3, 1, 2), dp('coast_anchor', -2, 3), dp('coast_shell', 2, 3), dp('coast_starfish', 0, 3)] },
+    LM.wreck('coast_boat', [bp('campfire', 0, 3), dp('coast_net_hang', 4, -1)]),
+    { r: 3, props: ring('coast_palm', 5, 3, 0.4).concat([dp('coast_shell', 0, 0), dp('coast_starfish', 1, 1), bp('coast_crab_pot', 0, -1)]) },
+    { r: 3, props: [bp('coast_boat', -2, 0, 3), bp('coast_crab_pot', 2, -1), bp('coast_crab_pot', 3, 1), dp('coast_crate_net', 0, 2), dp('coast_anchor', -3, 2)] }] },
+  snowpass: { rich: 1.7, lm: [LM.camp('snow_campfire_snow', 'tent', [bp('snow_sled', 3, 3, 2)]), { r: 3, props: ring('snow_icespire', 5, 3, 0.3).concat([bp('snow_snowman', 0, 0), dp('snow_footprints', 1, 2), dp('snow_frostbush', -1, 2)]) }, { r: 3, props: [bp('snow_pine_big', -2, 0), bp('snow_pine_big', 2, 0), bp('snow_pine', 0, -2), dp('snow_drift', 0, 2), dp('snow_frostbush', -3, 2), dp('snow_boulder', 3, 2)] }] },
+  snow2: { rich: 1.0, lm: [LM.camp('snow_campfire_snow', 'tent'), { r: 3, props: ring('snow_icespire', 5, 3, 0.1).concat([bp('snow_snowman', 0, 0), bp('snow_snowman', 1, 1)]) }] },
+  desert: { rich: 1.3, lm: [
+    { r: 4, props: ring('desert_palm', 5, 3.2, 0.5).concat([bp('desert_well_sand', 0, 0, 2), dp('desert_pots', 2, 1), dp('desert_dryshrub', -2, 2)]) },
+    { r: 4, props: [bp('desert_tent_nomad', -3, 0, 3), bp('desert_tent_nomad', 3, 0, 3), bp('campfire', 0, 1), dp('desert_pots', -1, 3), dp('desert_skull_ox', 2, 3), dp('desert_tumbleweed', 4, 3)] },
+    { r: 4, props: [bp('sandruin_sphinx', 0, 0, 3), bp('sandruin_pillar', -4, 0), bp('sandruin_pillar', 4, 0), dp('sandruin_glyph_slab', 0, 3), dp('sandruin_sand_pile', -3, 2)] }] },
+  canyon: { rich: 1.4, lm: [
+    { r: 3, props: [bp('canyon_teepee', -3, 0, 2), bp('canyon_teepee', 2, 0, 2), bp('canyon_campfire_dry', 0, 2), dp('canyon_bones_big', -2, 3), dp('canyon_cactus_small', 4, 2)] },
+    { r: 3, props: [bp('canyon_wagon_broken', -1, 0, 3), dp('canyon_bones_big', 2, 2), dp('canyon_boulder_red', -3, 2), bp('barrel_pair', 3, 0, 2)] },
+    { r: 3, props: ring('canyon_totem', 4, 3, 0.8).concat([dp('rune_circle', 0, 0), dp('canyon_cactus_small', 0, 3)]) }] },
+  canyon2: { rich: 1.4, lm: [
+    { r: 4, props: [bp('ribcage', -3, 0, 2), bp('ribcage', 0, 1, 2), bp('ribcage', 3, 0, 2), bp('skull_pile', -1, -2, 2), dp('canyon_bones_big', 2, 3), dp('canyon_bones_big', -3, 3), bp('canyon_totem', 0, -3)] },
+    { r: 3, props: [bp('canyon_teepee', -2, 0, 2), bp('canyon_campfire_dry', 1, 2), bp('canyon_wagon_broken', 2, -1, 3), dp('canyon_bones_big', -2, 3)] },
+    LM.stones('canyon_boulder_red', 'rune_circle')] },
+  mine: { rich: 1.7, lm: [
+    { r: 3, props: [bp('mine_minecart', -2, 0, 2), bp('mine_ore_pile', 1, 0, 2), bp('mine_tnt_crate', 3, 1), bp('mine_support', -3, -2), bp('mine_support', 3, -2), bp('mine_lantern', 0, 2), dp('mine_pickaxe', -1, 2), dp('mine_bucket', 2, 3)] },
+    { r: 3, props: ring('mine_rock_ore_gold', 3, 2.6, 0.5).concat(ring('mine_rock_ore_blue', 3, 2.6, 2.6), [dp('mine_ore_pile', 0, 0)]) }] },
+  mine2: { rich: 1.7, lm: [
+    { r: 3, props: [bp('mine_minecart', -2, 0, 2), bp('mine_minecart', 2, 1, 2), bp('mine_tnt_crate', 0, -2), bp('mine_tnt_crate', 1, -2), bp('mine_support', -3, -2), bp('mine_support', 3, -2), dp('mine_rail_end', 0, 2), dp('mine_pickaxe', -3, 2)] },
+    { r: 3, props: ring('mine_rock_ore_blue', 4, 2.6, 0.3).concat([bp('mine_lantern', 0, 0), dp('mine_ore_pile', 1, 2)]) }] },
+  icecave: { rich: 1.5, lm: [{ r: 3, props: [bp('icecave_frozen_knight', -2, 0), bp('icecave_frozen_knight', 2, 1), bp('icecave_frozen_chest', 0, 1), bp('icecave_spire', 0, -2), dp('icecave_ice_shards', -2, 3), dp('icecave_frost_flower', 3, 2)] }, { r: 3, props: ring('icecave_crystal_glow', 4, 2.6, 0.7).concat([bp('icecave_ice_boulder', 0, 0, 2), dp('icecave_snow_pile', 0, 2)]) }] },
+  icecave2: { rich: 1.5, lm: [{ r: 3, props: [bp('icecave_frozen_pillar', -3, 0), bp('icecave_frozen_pillar', 3, 0), bp('icecave_frozen_knight', 0, 0), bp('icecave_frost_brazier', -2, 2), bp('icecave_frost_brazier', 2, 2), dp('icecave_ice_shards', 0, 3)] }, { r: 3, props: ring('icecave_spire', 5, 3, 0.2).concat([bp('icecave_frozen_chest', 0, 0), dp('icecave_snow_pile', 1, 2)]) }] },
+  clockwork: { rich: 1.5, lm: [{ r: 3, props: [bp('clockwork_cog_big', 0, 0, 2), bp('clockwork_boiler', -3, 0, 2), bp('clockwork_tesla', 3, 0), bp('clockwork_crate_brass', -1, 3), dp('clockwork_bolts', 2, 2), dp('clockwork_scrap', 0, 3)] }, { r: 3, props: [bp('clockwork_automaton', -2, 0), bp('clockwork_automaton', 2, 0), bp('clockwork_piston', 0, -2), bp('clockwork_pipe_steam', -3, 2), dp('clockwork_gear_small', 1, 2)] }] },
+  clock2: { rich: 1.5, lm: [{ r: 3, props: [bp('clockwork_boiler', -3, 0, 2), bp('clockwork_boiler', 1, 0, 2), bp('clockwork_tesla', 0, 2), bp('clockwork_piston', 4, 0), dp('clockwork_scrap', -2, 3), dp('clockwork_bolts', 3, 3)] }, { r: 3, props: [bp('clockwork_cog_big', 0, 0, 2), bp('clockwork_automaton', -3, 1), bp('clockwork_automaton', 3, 1), bp('clockwork_pipe_steam', 0, -2), dp('clockwork_gear_small', 0, 3)] }] },
+  crystal: { rich: 1.4, lm: [{ r: 3, props: ring('crystal_spire_violet', 4, 3, 0.8).concat([bp('crystal_orb_stand', 0, 0), dp('crystal_shards', 1, 2), dp('crystal_dust', -2, 2)]) }, { r: 3, props: [bp('crystal_crystal_tree', 0, 0, 2), bp('crystal_geode', -3, 1), bp('crystal_geode', 3, 1), dp('crystal_shards', 0, 3), bp('crystal_pillar_crystal', 0, -3)] }] },
+  sunken: { rich: 1.6, lm: [{ r: 3, props: ring('sunken_column', 4, 3, 0.785).concat([bp('sunken_chest_sunken', 0, 0), dp('sunken_shell_big', 1, 2), dp('sunken_fish_bones', -2, 2)]) }, { r: 3, props: [bp('sunken_wreck_hull', -2, 0, 3), bp('sunken_coral_tree', 3, 0, 2), bp('sunken_anchor_rust', 0, 2), dp('sunken_shell_big', -3, 2)] }] },
+  sky: { rich: 1.2, lm: [{ r: 3, props: ring('sky_column', 4, 3, 0.785).concat([bp('sky_orb_pedestal', 0, 0), dp('sky_puff', -2, 2), dp('sky_feather', 2, 2)]) }, { r: 3, props: [bp('sky_winged_statue', 0, 0, 2), bp('sky_fountain_small', -3, 1, 2), bp('sky_harp', 3, 1), dp('sky_feather', 0, 3), dp('sky_puff', 2, 3)] }] },
+  sky2: { rich: 1.2, lm: [{ r: 3, props: ring('sky_column', 6, 3.2, 0.2).concat([bp('sky_halo_ring', 0, 0), dp('sky_feather', 1, 2)]) }, { r: 3, props: [bp('sky_winged_statue', 0, 0, 2), bp('sky_harp', -3, 1), bp('sky_cloud_bench', 3, 1, 2), dp('sky_puff', -2, 3), dp('sky_puff', 2, 3)] }] },
+  swamp: { rich: 1.5, lm: [{ r: 2, props: [bp('swamp_hut_stilt', 0, 0, 2), dp('swamp_reeds', -2, 2), dp('swamp_skull_mud', 2, 2), dp('swamp_lilies', 0, 3)] }] },
+  marsh: { rich: 1.6, lm: [{ r: 2, props: [bp('bog_cauldron', 0, 0), dp('bog_skeleton', -2, 2), dp('bog_mushrooms_bog', 2, 1), bp('bog_brambles', -3, -1, 2)] }] },
+  jungle: { rich: 1.0, lm: [{ r: 3, props: ring('jungle_ruin_pillar', 4, 3, 0.785).concat([bp('jungle_idol', 0, 0), dp('jungle_leaf_big', 2, 2), dp('jungle_mushroom_jungle', -2, 2)]) }] },
+  desert_: {},
+  ruins: { rich: 1.1, lm: [LM.ruin('pillar_broken', 'altar')] },
+  graveyard: { rich: 0.6 }, graveyard2: { rich: 0.6 },
+  void2: { rich: 1.4, decoAdd: { med: ['void_a:void_floating_rock'] }, lm: [{ r: 3, props: ring('void_a:void_obelisk', 5, 3, 0.3).concat([dp('void_a:void_rune_void', 0, 0), dp('void_a:void_orb', 1, 2)]) }, { r: 3, props: [bp('void_a:void_floating_rock', -2, 0), bp('void_a:void_floating_rock', 2, 1), bp('void_a:void_eye', 0, -1), dp('void_a:void_stars', 0, 2), dp('void_a:void_stars', 3, 2)] }] },
+  void3: { rich: 1.4, decoAdd: { med: ['void_b:void_eye'], open: ['void_b:void_eye'] }, lm: [{ r: 3, props: ring('void_b:void_totem', 6, 3.2, 0.2).concat([bp('void_b:void_eye', 0, 0), dp('blood_decal_a', 1, 2), dp('blood_decal_b', -2, 2)]) }, { r: 3, props: [bp('void_b:void_tendril', -3, 0), bp('void_b:void_tendril', 3, 0), bp('void_b:void_crystal_black', 0, -1), dp('skull_pile', 0, 2), dp('bones_pile', 2, 3)] }] },
+  void: { rich: 1.1, decoAdd: { solid: ['void_c:void_obelisk'] }, lm: [{ r: 3, props: ring('void_c:void_obelisk', 4, 3, 0.785).concat([dp('void_c:void_rune_void', 0, 0), dp('void_c:void_stars', 0, 2)]) }, { r: 3, props: [bp('void_c:void_totem', -2, 0), bp('void_c:void_totem', 2, 0), bp('void_c:void_eye', 0, -2), dp('void_c:void_orb', 0, 2)] }] },
+  voidend: { rich: 1.2, decoAdd: { open: ['void_d:void_floating_rock'], med: ['void_d:void_tendril'] }, lm: [{ r: 3, props: [bp('void_d:void_crystal_black', -2, 0), bp('void_d:void_crystal_black', 2, 0), bp('void_d:void_obelisk', 0, -1), dp('void_d:void_rune_void', 0, 2), dp('void_d:void_orb', 3, 2)] }, { r: 3, props: ring('void_d:void_tendril', 4, 3, 0.4).concat([bp('void_d:void_eye', 0, 0)]) }] },
+  volcano: { rich: 1.0, lm: [{ r: 4, props: ring('volcano_basalt_spire', 6, 3.4, 0.2).concat([bp('volcano_fire_pit', 0, 0, 2), dp('volcano_bones_lava', 1, 3), dp('volcano_ember_ash', -2, 2)]) }, LM.camp('volcano_fire_pit', 'tent', [])] },
+  volcano2: { rich: 1.0, decoAdd: { open: ['volcano_a:volcano_vent'], med: ['volcano_a:volcano_obsidian'] }, lm: [{ r: 3, props: [bp('volcano_a:volcano_obsidian', -2, 0), bp('volcano_a:volcano_obsidian', 2, 0), bp('volcano_a:volcano_vent', 0, 0), bp('volcano_a:volcano_chain_post', 0, -2), dp('volcano_a:volcano_glow_crack', 0, 2)] }, { r: 3, props: ring('volcano_a:volcano_basalt_spire', 5, 3, 0.4).concat([bp('volcano_a:volcano_fire_pit', 0, 0, 2)]) }] },
+  volcano3: { rich: 1.0, decoAdd: { med: ['chains_hanging', 'cage', 'skull_pile', 'ribcage'], small: ['skull_pile', 'bones_pile', 'blood_decal_a'] }, lm: [{ r: 2, props: [bp('brazier', -2, 0), bp('brazier', 2, 0), bp('cage', 0, 0, 2), dp('skull_pile', 0, 2), dp('chains_hanging', -3, 1)] }, { r: 2, props: [bp('ribcage', -1, 0, 2), bp('volcano_b:volcano_chain_post', 2, 0), dp('skull_pile', -2, 2), dp('bones_pile', 1, 2)] }] }
+};
+delete LOOK2.desert_;
+for (const id in LOOK2) if (Z[id]) Object.assign(Z[id].opt, LOOK2[id]);
 /* walk-in graph (undirected). sides are derived from grid positions, so every link has a matching opposite gate. */
 const EDGES = [
   ['town', 'meadow'], ['town', 'plains'], ['town', 'forest'], ['town', 'snowpass'],

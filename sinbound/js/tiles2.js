@@ -459,7 +459,7 @@ FL.canyon = (P, rp, s, v, d) => { bStrata(P, rp, s, 4, 0); for (let i = 0; i < 3
 FL.jungle = (P, rp, s, v, d) => { bLeafLitter(P, rp, s, ['#1e6a2c', '#3a9a3a', '#7ac85a'], 20); DL.vine(P, rp, s + 4, { a: ['#4a2a1a', '#6a4a2a'] }); det(P, rp, s, d, ['flowers', 'patchD', 'twig', 'shroom', 'patchL', 'leaves', 'pebbles'], { a: ['#e8505a', '#ffb040', '#f8f0d0', '#2e8a30'], b: '#fff0a0', k: '#10301a', l: '#8ad868' }); };
 FL.icecave = (P, rp, s, v, d) => { bVor(P, rp, s, 3, { edge: .7, nz: .3, facet: false, line: mix(rp[3], '#ffffff', .6) }); for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const n = wn(x, y, s + 5, 8); if (n > .66) P.px(x, y, mix(P.get(x, y), '#ffffff', .35)); } det(P, rp, s, d, ['crack', 'sparkle', 'patchL', 'lines', 'crack', 'sparkle', 'spots'], { k: '#3a6a9a', s: '#ffffff', l: '#ffffff', a: ['#ffffff', '#d8f4ff'] }); };
 FL.mine = (P, rp, s, v, d) => { noiseBase(P, rp, s, .9); for (let i = 0; i < 14; i++) { const x = floor(H(i, 1, s) * 16), y = floor(H(i, 2, s) * 16); wp(P, x, y, i % 3 ? rp[3] : rp[0]); wp(P, x + 1, y, rp[1]); } det(P, rp, s, d, ['rail_h', 'glint', 'pebbles', 'rail_h', 'crack', 'patchD', 'glint'], { a: ['#e8c848', '#60c8e0', '#e86a50'], k: '#1a120c' }); if (d === 1 || d === 4) { for (let x = 0; x < 16; x += 4) P.vl(x + 1, 0, 0, 0); } };
-FL.mansion = (P, rp, s, v, d) => { bPlank(P, rp, s, 4, v % 3 === 2); det(P, rp, s, d, ['rug', 'stain', 'crack', 'rug', 'pebbles', 'sparkle', 'stain'], { a: ['#d8b848', '#8a1c2c', '#a82a3c', '#7a1424'], k: '#1c0e08', s: '#fff0b0' }); if (d === 5) DL.sparkle(P, rp, s, { s: '#ffe8b0' }); };
+FL.mansion = (P, rp, s, v, d) => { bPlank(P, rp, s, 4, v % 3 === 2); det(P, rp, s, d, ['stain', 'crack', 'pebbles', 'sparkle', 'crack', 'stain', 'pebbles'], { a: ['#d8b848', '#8a1c2c', '#a82a3c', '#7a1424'], k: '#1c0e08', s: '#fff0b0' }); if (d === 5) DL.sparkle(P, rp, s, { s: '#ffe8b0' }); };
 FL.sunken = (P, rp, s, v, d) => { bVor(P, rp, s, 3, { edge: 1, nz: .4, line: mix(rp[0], '#000', .3) }); for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const n = wn(x, y, s + 7, 4); if (n > .62) P.px(x, y, mix(P.get(x, y), '#3ab07a', .55)); } det(P, rp, s, d, ['sparkle', 'puddle', 'bones', 'glint', 'patchC', 'crack', 'spots'], { s: '#aef0e0', w: '#1c4a58', wl: '#8ad8e8', a: ['#e8d8c0', '#f08aa0', '#7ae8c8'], k: '#0c2830' }); };
 FL.void = (P, rp, s, v, d) => { for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const n = wn(x, y, s, 8) * .55 + wn(x, y, s + 2, 4) * .45; P.px(x, y, mix(rp[2], n < .5 ? rp[1] : rp[3], abs(n - .5) * .9)); const u = x % 8, w = y % 8; if (u === 0 || w === 0) P.px(x, y, mix(P.get(x, y), rp[0], .6)); else if (u === 1 || w === 1) P.px(x, y, mix(P.get(x, y), rp[3], .2)); } for (let i = 0; i < 3; i++) wp(P, floor(H(i, 1, s) * 16), floor(H(i, 2, s) * 16), i === 0 ? '#ffffff' : '#9a78ff'); det(P, rp, s, d, ['rune', 'eyeglow', 'crack', 'sparkle', 'rune', 'patchL', 'eyeglow'], { a: ['#8a60ff', '#e0d0ff'], k: '#6a40e8', s: '#b090ff', l: '#5a3aa0' }); };
 FL.sky = (P, rp, s, v, d) => { noiseBase(P, rp, s, .35); for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const n = wn(x, y, s + 3, 8); if (abs(n - .5) < .035) P.px(x, y, mix(P.get(x, y), '#9aaed4', .6)); } for (let i = 0; i < 16; i++) { wp(P, i, 0, '#e8d890'); wp(P, 0, i, '#e8d890'); wp(P, i, 1, mix(gp(P, i, 1), '#ffffff', .6)); wp(P, 1, i, mix(gp(P, 1, i), '#ffffff', .6)); } det(P, rp, s, d, ['sparkle', 'patchL', 'crack', 'glint', 'rune', 'spots', 'patchD'], { s: '#fffbe0', a: ['#f0d878', '#ffffff'], k: '#9aaed4', l: '#ffffff' }); };
@@ -510,7 +510,7 @@ HZ.autumn = mkf('#2a4a5a', '#b8d8e0', { leaves: ['#d8661c', '#b8321c', '#e8a02c'
 HZ.icecave = mkf('#4a8ac0', '#ffffff', { floes: 1, sparkle: 1 });
 HZ.sunken = mkf('#1a4a6a', '#9aeaf8', { caustic: 1, k: 1 });
 HZ.sandruin = (P, f, s) => { const pal = pal6('#2a2430', '#a89060'); fluid(P, f, pal, s, { nz: .5, k: 1 }); bub(P, f, s, pal, 3); for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) if (H(x, y, s + 9) < .02) P.px(x, y, '#d8b448'); };
-HZ.swamp = (P, f, s) => { hzSwamp(P, f, K.HPAL.swamp.map(C), s); };
+HZ.swamp = mkf('#26382a', '#b0cc78', { lily: 2, bubbles: 2, nz: .3 }); /* MAPQA: murky bog water (was a bright green that read as grass) */
 HZ.bog = (P, f, s) => { const pal = pal6('#3a2e1c', '#9a8a58'); fluid(P, f, pal, s, { nz: .5, bubbles: 3 }); for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const n = wn(x, y, s + 2, 4); if (n > .66) P.px(x, y, mix(P.get(x, y), '#5a7a2a', .7)); } };
 HZ.jungle = (P, f, s) => { const pal = pal6('#4ab828', '#e8ff98'); fluid(P, f, pal, s, { bubbles: 3, nz: .25 }); for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const n = wn(x, y, s + 2, 4); if (n > .7) P.px(x, y, mix(P.get(x, y), '#1a5a1c', .7)); } };
 HZ.graveyard = (P, f, s) => { const pal = pal6('#4a7a6a', '#e8fff0'); fluid(P, f, pal, s, { nz: .5, k: 1 }); bub(P, f, s, pal, 2); const q = f % 4; for (const [x, y] of [[5, 10], [11, 4]]) { const k = (q + x) % 4; if (k === 1) { P.px(x, y, '#e8f0e0'); P.px(x + 1, y, '#e8f0e0'); P.px(x, y + 1, '#2a3a30'); P.px(x + 1, y + 1, '#2a3a30'); } } };
@@ -1456,18 +1456,25 @@ T.variant = function (id, base, o) {
     hazard: f => recolor(T.hazard(base, f), hz), door: op => recolor(T.door(base, op), o)
   };
   if (T.themeInfo && T.themeInfo[base]) T.themeInfo[id] = Object.assign({}, T.themeInfo[base]);
-  const bd = DECO[base]; if (bd) {
-    const nd = { hazardName: bd.hazardName };
-    for (const cat of ['solid', 'med', 'open', 'small', 'wall']) { nd[cat] = []; for (const k of (bd[cat] || [])) { const nk = id + ':' + k; if (T.recolorObj(nk, k, o.deco || o)) nd[cat].push(nk); else nd[cat].push(k); } }
-    DECO[id] = nd;
-  }
+  Object.defineProperty(DECO, id, { configurable: true, enumerable: true, get() { /* built on first use: recolouring ~15 objects per variant is not done at load time */
+    const bd = DECO[base], nd = { hazardName: bd ? bd.hazardName : '', solid: [], med: [], open: [], small: [], wall: [] };
+    if (bd) for (const cat of ['solid', 'med', 'open', 'small', 'wall']) for (const k of (bd[cat] || [])) { const nk = id + ':' + k; nd[cat].push(T.recolorObj(nk, k, o.deco || o) ? nk : k); }
+    Object.defineProperty(DECO, id, { value: nd, writable: true, enumerable: true, configurable: true }); return nd;
+  }, set(v) { Object.defineProperty(DECO, id, { value: v, writable: true, enumerable: true, configurable: true }); } });
   return true;
 };
 /* VOID x4 and VOLCANO x3 (ids are stable: zones reference them via Z.opt.tset) */
 T.variant('void_a', 'void', { hue: -48, sat: 1.15, lum: 1.12, hz: { hue: -55, sat: 1.25, lum: 1.2 } });             // Shattered Rift: electric blue
 T.variant('void_b', 'void', { hue: 72, sat: 1.3, lum: .92, tint: [70, 0, 30, .12], hz: { hue: 78, sat: 1.4, lum: 1.0 } }); // Abyssal Rift: crimson
-T.variant('void_c', 'void', { hue: 0, sat: .1, lum: 1.28, add: 4, hz: { hue: 0, sat: .35, lum: 1.15 } });             // Rift of Nothing: silver-white
-T.variant('void_d', 'void', { hue: -118, sat: 1.25, lum: 1.05, hz: { hue: -125, sat: 1.3, lum: 1.15 } });            // Edge of Oblivion: teal
+T.variant('void_c', 'void', { hue: 0, sat: .1, lum: 1.28, add: 4, hz: { hue: 0, sat: .12, lum: 1.1 } });             // Rift of Nothing: silver-white
+T.variant('void_d', 'void', { hue: -118, sat: .95, lum: .98, hz: { hue: -125, sat: 1.1, lum: 1.1 } });            // Edge of Oblivion: teal
 T.variant('volcano_a', 'volcano', { hue: 0, sat: .5, lum: .82, tint: [34, 44, 86, .38], hot: { hue: 24, sat: 1, lum: 1.28 }, hz: { hue: 24, sat: .95, lum: 1.3 } }); // Magma Heart: obsidian + white-gold magma
-T.variant('volcano_b', 'volcano', { hue: 0, sat: 1.1, lum: .86, tint: [96, 10, 20, .3], hot: { hue: -112, sat: 1.1, lum: 1.05 }, hz: { hue: -108, sat: 1.1, lum: 1.05 } }); // Hellmouth: blood rock + violet hellfire
+T.variant('sky_a', 'sky', { hue: -195, sat: 1.15, lum: 1.12, hz: { hue: -195, sat: 1.15 } });                             // Aether Isles: dusk-gold sky
+T.variant('mine_a', 'mine', { hue: -25, sat: .7, lum: .78, tint: [30, 50, 120, .34], hz: { hue: -20, sat: 1.2, lum: .9 } });  // Deepdelve: cold dark rock
+T.variant('icecave_a', 'icecave', { hue: 48, sat: 1.25, lum: .9, hz: { hue: 48, sat: 1.2, lum: .85 } });                 // Frozen Abyss: deep violet-blue ice
+T.variant('clockwork_a', 'clockwork', { hue: 22, sat: .8, lum: .86, tint: [40, 80, 70, .2], hz: { hue: 20, sat: 1.0 } });  // Gearworks Depths: verdigris brass
+T.variant('canyon_a', 'canyon', { hue: 8, sat: .4, lum: 1.12, tint: [230, 220, 200, .18], hz: { hue: 0, sat: .6, lum: 1.0 } }); // Dragonbone Gorge: bleached bone sandstone
+T.variant('graveyard_a', 'graveyard', { hue: -45, sat: 1.0, lum: .82, tint: [50, 20, 70, .2], hz: { hue: -50, sat: 1.1 } });  // Black Chapel Crypts: violet dark
+T.variant('jungle_a', 'jungle', { hue: 38, sat: .85, lum: 1.02, tint: [200, 170, 80, .1], hz: { hue: 30, sat: 1.0, lum: .95 } }); // Temple of Vines: overgrown gold
+T.variant('volcano_b', 'volcano', { hue: 0, sat: 1.1, lum: .98, tint: [110, 14, 24, .3], hot: { hue: -112, sat: .85, lum: .95 }, hz: { hue: -112, sat: .8, lum: .78 } }); // Hellmouth: blood rock + violet hellfire
 })();

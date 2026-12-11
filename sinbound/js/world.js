@@ -20,7 +20,7 @@ SB.tileAt = (m, px, py) => { const tx = Math.floor(px / TS), ty = Math.floor(py 
 SB.solidAt = (m, px, py) => { const v = SB.tileAt(m, px, py); return v === 1 || v === 3; };
 
 /* wall mode: 'wall' = real dungeon wall tiles (caves, canyons, buildings); 'deco' = open-air maps where walls are trees / rocks standing on floor */
-const WALLMODE = { rooms: 1, cavern: 1, canyon: 1, ridge: 1, mansion: 1, factory: 1, sky: 1, temple: 1 };
+const WALLMODE = { rooms: 1, cavern: 1, canyon: 1, ridge: 1, mansion: 1, factory: 1, sky: 1, temple: 1, rift: 1, maw: 1, colonnade: 1, ledge: 1 };
 D.GEN_WALLMODE = WALLMODE;
 const WALK = v => v === 0 || v === 4;
 
@@ -28,7 +28,8 @@ const WALK = v => v === 0 || v === 4;
 function kit(zid, Z, o) {
   const w = o.w || Z.w, h = o.h || Z.h, rng = SB.makeRng(o.seed || 12345);
   const m = { id: zid, w, h, t: new Uint8Array(w * h), theme: Z.theme, spawns: [], npcs: [], portals: [], doors: [], blds: [], chests: [], pw: w * TS, ph: h * TS, road: new Uint8Array(w * h), labels: [], props: [], mode: WALLMODE[Z.gen] ? 'wall' : 'deco' };
-  const k = { m, w, h, rng, Z };
+  m.opt = Z.opt || {};
+  const k = { m, w, h, rng, Z, seed: o.seed || 12345 };
   k.rr = (a, b) => a + Math.floor(rng() * (b - a + 1));
   k.set = (x, y, v) => { x = Math.round(x); y = Math.round(y); if (x >= 0 && y >= 0 && x < w && y < h) m.t[y * w + x] = v; };
   k.get = (x, y) => (x < 0 || y < 0 || x >= w || y >= h) ? 1 : m.t[y * w + x];
@@ -159,7 +160,7 @@ GEN.graves = k => { // fenced plots, a crypt, dead trees, fog pools
 };
 GEN.mansion = k => { // garden, hedges, central manor with rooms and doorways
   const { w, h, rr, rng, m } = k; k.fill(0);
-  for (let i = 0, n = Math.round(w * h / 320); i < n; i++) k.blob(rr(3, w - 4), rr(3, h - 4), rr(1, 2), 1, 0.85);
+  for (let i = 0, n = Math.round(w * h / 300); i < n; i++) k.blob(rr(3, w - 4), rr(3, h - 4), rr(1, 2), 1, 0.85);
   const mw = 46, mh = 30, mx = Math.round((w - mw) / 2), my = Math.round(h / 2 - mh / 2 - 4);
   k.rect(mx - 3, my - 3, mx + mw + 3, my + mh + 3, 0); k.rect(mx, my, mx + mw, my + mh, 1); k.rect(mx + 2, my + 2, mx + mw - 2, my + mh - 2, 0);
   const cols = [mx + 2, mx + 17, mx + 30, mx + mw - 2], rows = [my + 2, my + 15, my + mh - 2];
@@ -193,6 +194,56 @@ GEN.sky = k => { // floating islands in the void joined by plank bridges
   m.isl = isl; k.hub = { x: isl[0][0], y: isl[0][1] };
 };
 GEN.farm = GEN.open;
+
+/* ---- void / volcano variant layouts (each map of a family gets its own silhouette) ---- */
+GEN.rift = k => { // SHATTERED RIFT: a hall split by jagged void fissures into shards, joined by narrow bridges
+  const { w, h, rr, rng } = k; k.fill(0);
+  for (let i = 0, n = Math.round(w * h / 650); i < n; i++) k.blob(rr(6, w - 7), rr(6, h - 7), rr(1, 2), 1, 0.9);
+  k.river(rr(w * 0.18, w * 0.34), 3, rr(w * 0.3, w * 0.5), h - 4, 4, 3, 12); k.river(rr(w * 0.62, w * 0.82), 3, rr(w * 0.5, w * 0.74), h - 4, 4, 3, 12);
+  k.river(3, rr(h * 0.24, h * 0.4), w - 4, rr(h * 0.3, h * 0.52), 4, 3, 10); k.river(3, rr(h * 0.64, h * 0.8), w - 4, rr(h * 0.58, h * 0.8), 3, 3, 10);
+  for (let i = 0; i < 5; i++) k.lake(rr(10, w - 10), rr(8, h - 8), rr(2, 4), rr(2, 3), 2, 0.8);
+};
+GEN.maw = k => { // ABYSSAL RIFT: a bottomless pit in the middle, a ring road around it and causeways to a central dais
+  const { w, h, rr, rng } = k; GEN.cavern(k); const cx = Math.round(w / 2), cy = Math.round(h / 2), R = 15;
+  k.carve(cx, cy, R + 7, 0); k.disc(cx, cy, R - 3, 2);
+  for (let a = 0; a < 8; a++) { const t = a * Math.PI / 4 + 0.39, x = cx + Math.cos(t) * (R + 4.5), y = cy + Math.sin(t) * (R + 4.5) * 0.85; k.rect(Math.round(x), Math.round(y), Math.round(x) + 1, Math.round(y) + 1, 1); }
+  k.carve(cx, cy, 4.6, 0);
+  for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) k.path(cx, cy, cx + dx * (R + 2), cy + dy * (R + 2) * 0.85, 3, { amp: 0, mark: 1 });
+  k.hub = { x: cx, y: cy };
+};
+GEN.colonnade = k => { // RIFT OF NOTHING: an empty hall of monoliths and four still wells
+  const { w, h, rr, rng } = k; k.fill(0); const cx = Math.round(w / 2), cy = Math.round(h / 2);
+  for (let y = 12; y < h - 8; y += 8) for (let x = 12; x < w - 8; x += 8) { if (Math.hypot(x - cx, y - cy) < 10 || rng() < 0.22) continue; k.rect(x + rr(-1, 1), y + rr(-1, 1), x + 1, y + 1, 1); }
+  for (const [dx, dy] of [[-24, -15], [24, -15], [-24, 15], [24, 15]]) k.lake(cx + dx, cy + dy, 6, 4.5, 2, 0.25);
+  k.disc(cx, cy, 7, 2); k.carve(cx, cy, 3.6, 0); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) k.path(cx, cy, cx + dx * 10, cy + dy * 8, 3, { amp: 0, mark: 1 });
+  k.hub = { x: cx, y: cy + 14 };
+};
+GEN.ledge = k => { // EDGE OF OBLIVION: a broken cliff ledge; the south falls away into the void, with stepping-stone islands
+  const { w, h, rr, rng } = k, s = rr(1, 80), edge = x => Math.round(h * 0.56 + 6 * Math.sin(x / 8 + s) + (vn(x / 6, 3, s) - 0.5) * 9);
+  k.fill(0);
+  for (let x = 0; x < w; x++) for (let y = edge(x); y < h; y++) k.set(x, y, 2);
+  for (let i = 0, n = Math.round(w * edge(w >> 1) / 420); i < n; i++) k.blob(rr(5, w - 6), rr(5, Math.max(6, edge(rr(5, w - 6)) - 6)), rr(1, 2), 1, 0.9);
+  for (let i = 0; i < 7; i++) { const x = rr(10, w - 10), y = Math.min(h - 8, edge(x) + rr(4, 16)); k.lake(x, y, rr(3, 6), rr(2, 4), 0, 0.5); }
+  for (let i = 0; i < 4; i++) { const x = rr(12, w - 12), y = edge(x) + rr(8, 18); if (y < h - 6) { k.blob(x, y, 1, 1, 1); k.blob(x + rr(-8, 8), y + rr(-3, 3), 1, 1, 1); } }
+  k.hub = { x: Math.round(w * 0.45), y: Math.max(14, edge(Math.round(w * 0.45)) - 8) };
+};
+GEN.caldera = k => { // EMBER CALDERA: a lava crater with an altar island, a broken rim of boulders, outer lava rivers
+  const { w, h, rr, rng } = k; GEN.lava(k); const cx = Math.round(w / 2), cy = Math.round(h * 0.5), R = 13;
+  k.disc(cx, cy, R + 8, 0); k.lake(cx, cy, R, R * 0.72, 2, 0.35);
+  for (let a = 0; a < 18; a++) { const t = a * Math.PI / 9 + 0.1; if (a % 6 === 0) continue; const x = cx + Math.cos(t) * (R + 5), y = cy + Math.sin(t) * (R + 5) * 0.8; k.blob(x, y, 1, 1, 1); }
+  k.carve(cx, cy, 4.2, 0);
+  for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) k.path(cx, cy, cx + dx * (R + 6), cy + dy * (R + 4), 3, { amp: 0, mark: 1 });
+  k.hub = { x: cx, y: cy };
+};
+GEN.lattice = k => { // MAGMA HEART: obsidian plates divided by a lattice of magma channels with bridges
+  const { w, h, rr, rng } = k; k.fill(0);
+  for (let i = 0, n = Math.round(w * h / 260); i < n; i++) k.blob(rr(3, w - 4), rr(3, h - 4), rr(1, 2), 1, 0.85);
+  const vx = [0.25, 0.5, 0.75], hy = [0.34, 0.68];
+  for (const f of vx) k.river(Math.round(w * f) + rr(-3, 3), 3, Math.round(w * f) + rr(-6, 6), h - 4, 4, 3, 5);
+  for (const f of hy) k.river(3, Math.round(h * f) + rr(-2, 2), w - 4, Math.round(h * f) + rr(-4, 4), 4, 4, 4);
+  for (let i = 0; i < 3; i++) k.lake(rr(12, w - 12), rr(10, h - 10), rr(3, 5), rr(3, 4), 2, 0.6);
+  k.hub = { x: Math.round(w * 0.5) + 9, y: Math.round(h * 0.5) };
+};
 
 /* ======================== shared post pass: gates, roads, points of interest, spawns ======================== */
 const strFrac = s => (strHash(s) % 1000) / 1000;
@@ -236,6 +287,29 @@ function finishField(k) {
     m.blds.push({ x0: gx - 2, y0: gy - 4, x1: gx + 1, y1: gy, key: 'gatehouse', col: '#6a6a74', inst: true }); // bottom row stays open (the doorway)
     m.gates.push({ inst: ig, x: gx * TS, y: gy * TS + 6, ax: gx * TS, ay: (gy + 3) * TS + 8 });
   }
+  // 3b. landmarks: hand-composed vignettes (Z.opt.lm). Blocking props are stamped as wall tiles that bake as floor + prop (m.propBlk)
+  m.lmSpots = [];
+  if (Z.opt.lm && SB.Tiles) {
+    const T = SB.Tiles, lr = SB.makeRng((strHash(zid) * 31 + (k.seed >>> 0)) >>> 0), gp0 = gates.map(g => [g.tx, g.ty]).concat(m.gates.map(g => [g.x / TS, g.y / TS]));
+    m.propBlk = m.propBlk || new Set();
+    for (const lm of Z.opt.lm) {
+      const r = lm.r || 3; let at = null;
+      for (let t = 0; t < 900 && !at; t++) {
+        const x = 8 + Math.floor(lr() * (w - 16)), y = 8 + Math.floor(lr() * (h - 16));
+        if (Math.hypot(x - hub.x, y - hub.y) < (lm.hub != null ? lm.hub : 9) + r) continue;
+        if (gp0.some(q => Math.hypot(q[0] - x, q[1] - y) < 9 + r)) continue;
+        if (m.lmSpots.some(q => Math.hypot(q[0] - x, q[1] - y) < q[2] + r + 6)) continue;
+        let ok = true; for (let dy = -r - 1; dy <= r + 1 && ok; dy++) for (let dx = -r - 1; dx <= r + 1; dx++) { const X = x + dx, Y = y + dy; if (m.t[Y * w + X] !== 0 || m.road[Y * w + X]) { ok = false; break; } }
+        if (ok) at = [x, y];
+      }
+      if (!at) continue; m.lmSpots.push([at[0], at[1], r]);
+      for (const pr of lm.props) {
+        const key = pr[0], bw = pr[3] || 0, bh = pr[4] || 1; if (!T.obj(key)) continue; const x = at[0] + pr[1], y = at[1] + pr[2];
+        if (bw) for (let yy = y; yy < y + bh; yy++) for (let xx = x; xx < x + bw; xx++) { k.set(xx, yy, 1); m.propBlk.add(yy * w + xx); }
+        m.props.push({ k: key, x, y, ox: bw ? (bw - 1) * 8 : (pr[5] || 0), oy: pr[6] || 0 });
+      }
+    }
+  }
   // 4. cleanup: floor that cannot be reached on foot becomes wall; flood distances from the entry gate
   const seen = floodFrom(m, hub.x, hub.y, false);
   let preFloor = 0; for (let i = 0; i < m.t.length; i++) if (m.t[i] === 0) preFloor++;
@@ -251,7 +325,7 @@ function finishField(k) {
   const cand = []; for (let y = 3; y < h - 3; y++) for (let x = 3; x < w - 3; x++) if (wideAt(x, y)) cand.push(x + y * w);
   const gp = gates.map(g => [g.tx, g.ty]).concat(m.gates.map(g => [g.x / TS, g.y / TS])), pickC = (fn, tries) => { for (let t = 0; t < (tries || 300); t++) { const i = cand[Math.floor(rng() * cand.length)]; if (i == null) return null; const x = i % w, y = (i / w) | 0; if (fn(x, y, dist[i] / maxd)) return [x, y]; } return null; };
   // chests (2-3), then the mini-boss, then ordinary spawns
-  const used = []; const far = (x, y, r) => used.every(p => Math.hypot(p[0] - x, p[1] - y) >= r);
+  const used = m.lmSpots.map(q => [q[0], q[1]]); const far = (x, y, r) => used.every(p => Math.hypot(p[0] - x, p[1] - y) >= r);
   for (let c = 0, n = rr(2, 3); c < n; c++) { const p = pickC((x, y, f) => f > 0.3 && clear3(x, y) && far(x, y, 14) && gp.every(q => Math.hypot(q[0] - x, q[1] - y) > 9)); if (p) { used.push(p); m.chests.push({ x: p[0] * TS + 8, y: p[1] * TS + 8, open: false }); } }
   let mp = null, bestD = -1; for (const i of cand) { const x = i % w, y = (i / w) | 0; if (dist[i] > bestD && clear3(x, y) && gp.every(q => Math.hypot(q[0] - x, q[1] - y) > 10) && used.every(q => Math.hypot(q[0] - x, q[1] - y) > 6)) { bestD = dist[i]; mp = [x, y]; } }
   if (mp) { used.push(mp); m.spawns.push({ x: mp[0] * TS + 8, y: mp[1] * TS + 8, f: 1, mini: true }); }
@@ -443,25 +517,38 @@ const FB = {
 };
 const GROUP = { forest: 'nature', meadow: 'nature', jungle: 'nature', swamp: 'nature', coast: 'nature', bog: 'nature', mushroom: 'nature', autumn: 'nature', snow: 'ice', icecave: 'ice', desert: 'dry', canyon: 'dry', volcano: 'dry', ash: 'dry', sandruin: 'dry', graveyard: 'crypt', ruin: 'crypt', mansion: 'crypt', mine: 'deep', clockwork: 'deep', crystal: 'deep', void: 'deep', sky: 'deep', sunken: 'deep', keep: 'keep', lair: 'lair', arena: 'arena', town: 'town' };
 const ROADC = { forest: '#8a6a40', meadow: '#a08050', jungle: '#7a5a34', swamp: '#6a5a3a', coast: '#d8c090', snow: '#98a4b4', icecave: '#a0bcd0', desert: '#d8b878', canyon: '#8a5a3a', volcano: '#5a4036', ash: '#5a4838', graveyard: '#6e6a62', ruin: '#6a665e', mansion: '#6a5a50', mine: '#6a5a48', clockwork: '#6a5a44', crystal: '#7a6aa8', sunken: '#5a8a8a', void: '#5a4a80', sky: '#e8e0c8', keep: '#5a4040', lair: '#6a5a3a', town: '#6a6050' };
-function decoSet(T, theme) {
+function decoSet(T, theme, tset) {
   if (theme === 'town') { const okk = a => a.filter(k => T.obj(k)), tr = okk(['town_tree_oak', 'town_tree_birch', 'town_tree_cypress', 'town_tree_round', 'town_tree_oak']); if (tr.length) return { solid: tr, med: [], open: [], small: okk(['town_flowerbed_red', 'town_flowerbed_yellow', 'town_flowerbed_blue', 'town_flowers_town']), wall: [] }; }
-  const d = T.deco && T.deco[theme], g = FB[GROUP[theme] || 'nature'], ok = a => (a || []).filter(k => T.obj(k));
+  const d = T.deco && T.deco[tset || theme], g = FB[GROUP[theme] || 'nature'], ok = a => (a || []).filter(k => T.obj(k));
   const pick = (a, b) => { const r = ok(a); return r.length ? r : ok(b); };
-  const SPEC = /lighthouse|windmill|crypt|piano|clock|armor|mesa|tower|obelisk|statue/, wsol = a => { const g1 = a.filter(k => !SPEC.test(k)), g2 = a.filter(k => SPEC.test(k)); if (!g1.length) return a; let o = []; for (let i = 0; i < 6; i++) o = o.concat(g1); return o.concat(g2); };
+  const SPEC = /lighthouse|windmill|crypt|piano|clock|armor|mesa|tower|obelisk|statue/, wsol = a => { const g1 = a.filter(k => !SPEC.test(k)); return g1.length ? g1 : a; }; /* one-off landmarks (lighthouse, windmill, sphinx...) are placed on purpose (opt.lm), never as random fill */
   return { solid: wsol(pick(d && d.solid, g.solid)), med: pick(d && d.med, g.med), open: pick(d && d.open, g.open), small: pick(d && d.small, g.small), wall: pick(d && d.wall, ['torch_wall']) };
 }
+/* per-map prop overrides: opt.decoSet replaces a category, opt.decoAdd appends keys to it */
+function decoOpt(T, S, opt) {
+  if (!opt) return S; const ok = a => (a || []).filter(k => T.obj(k));
+  for (const c of ['solid', 'med', 'open', 'small', 'wall']) { if (opt.decoSet && opt.decoSet[c]) { const r = ok(opt.decoSet[c]); if (r.length) S[c] = r; } if (opt.decoAdd && opt.decoAdd[c]) S[c] = S[c].concat(ok(opt.decoAdd[c])); }
+  return S;
+}
 function bakeArt(m, T) {
-  const th = T.themes.includes(m.theme) ? m.theme : ((D.THEME_FALLBACK && D.THEME_FALLBACK[m.theme]) || 'ash'), W = m.w, H = m.h, mode = m.mode || 'wall', town = mode === 'town';
+  const th0 = T.themes.includes(m.theme) ? m.theme : ((D.THEME_FALLBACK && D.THEME_FALLBACK[m.theme]) || 'ash'), tset = m.opt && m.opt.tset && T.ext && T.ext[m.opt.tset] ? m.opt.tset : null, th = tset || th0, W = m.w, H = m.h, mode = m.mode || 'wall', town = mode === 'town';
   const cv = document.createElement('canvas'); cv.width = W * TS; cv.height = H * TS; const c = cv.getContext('2d'); c.imageSmoothingEnabled = false;
   const vAt = (x, y) => (x < 0 || y < 0 || x >= W || y >= H) ? 1 : m.t[y * W + x];
   const flr = (x, y) => { const v = vAt(x, y); return v === 0 || v === 2 || v === 4; };
   const border = (x, y) => x < 2 || y < 2 || x >= W - 2 || y >= H - 2;
   const deco = mode === 'deco' || town;
   const bmap = new Uint8Array(W * H); for (const b of m.blds) for (let y = b.y0; y <= b.y1; y++) for (let x = b.x0; x <= b.x1; x++) if (x >= 0 && y >= 0 && x < W && y < H) bmap[y * W + x] = 1;
+  if (m.propBlk) for (const i of m.propBlk) bmap[i] = 1;
   const inBld = (x, y) => bmap[y * W + x] === 1;
+  /* garden = outdoor ground around a manor-style building (m.manor): grass floor, trees/hedges as walls, flowerbeds */
+  const MN = m.manor, gar = MN ? (x, y) => !(x >= MN.x0 - 1 && x <= MN.x1 + 1 && y >= MN.y0 - 1 && y <= MN.y1 + 1) && x >= 2 && y >= 2 && x < W - 2 && y < H - 2 : () => false;
+  const okK = a => (a || []).filter(q => T.obj(q));
+  const GS = MN ? okK(m.opt.garden || ['town_tree_cypress', 'graveyard_deadtree', 'forest_thicket', 'town_tree_cypress', 'bog_deadtree']) : [], GSM = MN ? okK(m.opt.gardenSmall || ['town_flowerbed_red', 'town_flowerbed_blue', 'forest_clover', 'grass_tuft_b', 'town_flowerbed_yellow', 'graveyard_bones']) : [];
+  const gtc = {}, gtile = (nm, v) => { const key = nm + v; if (gtc[key]) return gtc[key]; let g0 = null; try { g0 = T.ground(nm, v); } catch (e) { } if (g0 && T.recolor && m.opt.gardenTint) g0 = T.recolor(g0, m.opt.gardenTint); return gtc[key] = g0; };
+  const medK = m.opt.medK == null ? 1 : m.opt.medK, smallK = m.opt.smallK == null ? 1 : m.opt.smallK;
   const decor = m.decor = [], flat = m.flatAnim = [], hz = m.hz = [];
   const H1 = (x, y, k) => hash(x * 31 + (k || 0) * 17, y * 57 + (k || 0) * 5);
-  const S = decoSet(T, m.theme), roadCol = ROADC[m.theme] || '#6a6050';
+  const S = decoOpt(T, decoSet(T, m.theme, tset), m.opt), roadCol = (m.opt && m.opt.road) || ROADC[m.theme] || '#6a6050', brg = (m.opt && m.opt.bridge) || ['#6a4a28', '#8a6a3c'];
   const pts = []; if (m.spawn) pts.push([m.spawn.x, m.spawn.y]); for (const p of m.portals) pts.push([p.x, p.y]); for (const n of m.npcs) pts.push([(n.x + 0.5) * TS, (n.y + 0.5) * TS]); for (const ch of m.chests) pts.push([ch.x, ch.y]); for (const sp of m.spawns) pts.push([sp.x, sp.y]); if (m.bossSpawn) pts.push([m.bossSpawn.x, m.bossSpawn.y]);
   const near = (x, y, r) => pts.some(q => Math.abs(q[0] - (x * TS + 8)) < r && Math.abs(q[1] - (y * TS + 8)) < r);
   const road = m.road, hasGround = T.ground && m.ground;
@@ -483,6 +570,12 @@ function bakeArt(m, T) {
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const i = y * W + x, v = m.t[i], r = H1(x, y), vr = Math.floor(r * 64);
     if (v === 1 || v === 3) {
+      if (!deco && MN && v === 1 && !border(x, y) && !inBld(x, y) && gar(x, y) && GS.length && T.ground) {
+        c.drawImage(gtile('grass', vr % 12) || T.floor(th, vr), x * TS, y * TS);
+        const key = GS[Math.floor(H1(x, y, 5) * GS.length)]; if (padHit(key, x * TS + 8, y * TS + 15)) continue;
+        if (deepWall(x, y)) T.drawObj(c, key, x * TS + 8, y * TS + 15, 0); else decor.push({ key, x: x * TS + 8, y: y * TS + 15, ph: r * 9 });
+        continue;
+      }
       if (deco && !border(x, y) && v === 1 && !inBld(x, y)) {
         if (hasGround && m.ground[i] !== 0 && m.ground[i] !== 5) groundTile(x, y, r); else c.drawImage(hasGround ? (T.ground('grass', vr % 12) || T.floor(th, vr)) : T.floor(th, vr), x * TS, y * TS);
         if (m.noDecor && m.noDecor.has(i)) continue;
@@ -499,24 +592,49 @@ function bakeArt(m, T) {
       if ((mask & 4) && !town && H1(x, y, 9) < 0.07 && S.wall.length && mode === 'wall') { const key = S.wall[Math.floor(H1(x, y, 10) * S.wall.length)]; if (T.obj(key)) flat.push({ key, x: x * TS + 8, y: y * TS + 15 }); }
       continue;
     }
-    if (hasGround && !border(x, y)) groundTile(x, y, r); else c.drawImage(T.floor(th, vr), x * TS, y * TS);
+    const isG = v === 0 && MN && T.ground && gar(x, y) && !border(x, y);
+    if (isG) { const gi = gtile(road && road[i] ? 'road' : 'grass', vr % 12); c.drawImage(gi || T.floor(th, vr), x * TS, y * TS); }
+    else if (hasGround && !border(x, y)) groundTile(x, y, r); else c.drawImage(T.floor(th, vr), x * TS, y * TS);
     if (v === 2) { c.drawImage(T.hazard(th, 0), x * TS, y * TS); hz.push({ x: x * TS, y: y * TS }); continue; }
-    if (road && road[i] && !hasGround) {
-      if (road[i] === 2) { c.fillStyle = '#6a4a28'; c.fillRect(x * TS, y * TS, TS, TS); c.fillStyle = '#8a6a3c'; for (let q = 0; q < 4; q++) c.fillRect(x * TS, y * TS + q * 4, TS, 3); c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(x * TS, y * TS + 3, TS, 1); c.fillRect(x * TS, y * TS + 7, TS, 1); c.fillRect(x * TS, y * TS + 11, TS, 1); c.fillRect(x * TS, y * TS + 15, TS, 1); }
+    if (road && road[i] && !hasGround && !isG) {
+      if (road[i] === 2) { c.fillStyle = brg[0]; c.fillRect(x * TS, y * TS, TS, TS); c.fillStyle = brg[1]; for (let q = 0; q < 4; q++) c.fillRect(x * TS, y * TS + q * 4, TS, 3); c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(x * TS, y * TS + 3, TS, 1); c.fillRect(x * TS, y * TS + 7, TS, 1); c.fillRect(x * TS, y * TS + 11, TS, 1); c.fillRect(x * TS, y * TS + 15, TS, 1); }
       else { c.globalAlpha = road[i] === 3 ? 0.55 : 0.5; c.fillStyle = roadCol; c.fillRect(x * TS, y * TS, TS, TS); c.globalAlpha = 1; if (r > 0.55) { c.fillStyle = 'rgba(255,255,255,.10)'; c.fillRect(x * TS + (vr % 11), y * TS + ((vr * 7) % 12), 2, 1); } if (r < 0.25) { c.fillStyle = 'rgba(0,0,0,.14)'; c.fillRect(x * TS + ((vr * 5) % 12), y * TS + ((vr * 3) % 13), 3, 1); } }
     }
     const wl = (X, Y) => !flr(X, Y) && !(deco && !border(X, Y) && !inBld(X, Y));
     const wm = (wl(x, y - 1) ? 1 : 0) | (wl(x + 1, y) ? 2 : 0) | (wl(x, y + 1) ? 4 : 0) | (wl(x - 1, y) ? 8 : 0);
+    if (isG) { if (r < 0.06 * smallK && GSM.length && !near(x, y, 36) && !(road && road[i])) { const key = GSM[Math.floor(H1(x, y, 7) * GSM.length)]; T.drawObj(c, key, x * TS + 8, y * TS + 13, 0); } continue; }
     if (wm && T.floorShade && !hasGround) c.drawImage(T.floorShade(th, wm), x * TS, y * TS);
     if (v === 4 && T.door) { c.drawImage(T.door(th, true), x * TS, y * TS); continue; }
     if (v === 0 && !near(x, y, 40) && !(road && road[i]) && !(hasGround && m.ground[i] > 0 && m.ground[i] < 5)) {
       const medSets = { keep: FB.keep.med, lair: FB.lair.med, arena: FB.arena.med };
       if (!wm && H1(x, y, 13) < (town ? 0 : 0.014) && S.open.length) putObj(S.open[Math.floor(H1(x, y, 14) * S.open.length)], x * TS + 8, y * TS + 15, r * 9);
-      const ms = mode === 'wall' ? (medSets[th] || S.med) : S.med, rate = ms.length ? (mode === 'wall' ? (wm & 1 ? 0.12 : 0.006) : (town ? 0 : 0.016)) : 0;
+      const ms = mode === 'wall' ? (medSets[th] || S.med) : S.med, rate = ms.length ? (mode === 'wall' ? (wm & 1 ? 0.12 : 0.006) : (town ? 0 : 0.016)) * medK : 0;
       if (H1(x, y, 11) < rate) putObj(ms[Math.floor(H1(x, y, 12) * ms.length)], x * TS + 8, y * TS + 15, r * 9);
     }
-    const dens = town ? 0.03 : 0.045;
+    const dens = (town ? 0.03 : 0.045) * smallK;
     if (v === 0 && r < dens && !wm && !near(x, y, 36) && !(road && road[i] && !town) && !(hasGround && m.ground[i] !== 0 && m.ground[i] !== 5) && S.small.length) { const key = S.small[Math.floor(H1(x, y, 7) * S.small.length)], o = T.obj(key); if (o) { if (o.frames > 1) flat.push({ key, x: x * TS + 8, y: y * TS + 13 }); else T.drawObj(c, key, x * TS + 8, y * TS + 13, 0); } }
+  }
+  /* prop clusters (camps, rock groups, flower patches...): deterministic, hash-placed, kept off roads and gates; opt.rich scales how many */
+  const rich = (m.opt.rich || 0) * 1;
+  if (rich && !town) {
+    const CELL = 6, shortK = a => a.filter(q => { const o = T.obj(q); return o && o.h <= 42 && o.w <= 46; });
+    const clkI = shortK([].concat(S.med, S.open)), clkG = MN ? okK(m.opt.gardenMed || ['town_bench', 'graveyard_angel', 'town_statue_angel', 'graveyard_cross_grave', 'town_planter', 'town_hedge_s']) : [];
+    const sat = okK([].concat(S.small, S.open));
+    const roadNear = (x, y, r) => { if (!road) return false; for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) { const X = x + dx, Y = y + dy; if (X >= 0 && Y >= 0 && X < W && Y < H && road[Y * W + X]) return true; } return false; };
+    const flat3 = (x, y) => { for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (vAt(x + dx, y + dy) !== 0 || inBld(x + dx, y + dy)) return false; return true; };
+    for (let cy0 = 3; cy0 < H - 5; cy0 += CELL) for (let cx0 = 3; cx0 < W - 5; cx0 += CELL) {
+      if (H1(cx0, cy0, 40) > 0.32 * rich) continue;
+      const tx = cx0 + Math.floor(H1(cx0, cy0, 41) * CELL), ty = cy0 + Math.floor(H1(cx0, cy0, 42) * CELL);
+      if (tx < 4 || ty < 4 || tx >= W - 4 || ty >= H - 4 || !flat3(tx, ty) || roadNear(tx, ty, 2) || near(tx, ty, 56)) continue;
+      const gg = MN && gar(tx, ty), clk = gg ? clkG : (MN ? [] : clkI); if (!clk.length) continue;
+      const n = 2 + Math.floor(H1(cx0, cy0, 43) * 3);
+      for (let q = 0; q < n; q++) {
+        const ax = tx * TS + 8 + Math.round((H1(cx0, cy0, 50 + q) - 0.5) * 36), ay = ty * TS + 15 + Math.round((H1(cx0, cy0, 60 + q) - 0.5) * 24), ttx = Math.floor(ax / TS), tty = Math.floor((ay - 2) / TS);
+        if (vAt(ttx, tty) !== 0 || inBld(ttx, tty) || (road && road[tty * W + ttx])) continue;
+        const pool = q === 0 || H1(cx0, cy0, 70 + q) < 0.4 ? clk : (sat.length ? sat : clk);
+        putObj(pool[Math.floor(H1(cx0, cy0, 80 + q) * pool.length)], ax, ay, H1(cx0, cy0, 90 + q) * 9);
+      }
+    }
   }
   // buildings (y-sorted decor canvases so actors walk behind them)
   for (const b of m.blds) {
@@ -544,7 +662,7 @@ function bakeArt(m, T) {
 const GATEC = { edge: ['#9fd8ff', '#e8f6ff'], exit: ['#c8a8ff', '#fff'], dungeon: ['#ff6a3a', '#ffd0a0'], world: ['#ffe066', '#fff8d0'], arena: ['#ff5a8a', '#ffd0e0'], trial: ['#b06cff', '#f0d8ff'] };
 SB.gateColor = p => (p.kind === 'inst' ? GATEC[p.inst && p.inst.k] || GATEC.trial : GATEC[p.kind] || GATEC.edge);
 SB.drawMapAnim = function (ctx, m, cx, cy, vw, vh, t) {
-  const T = SB.Tiles; if (!T || !T.hazard) return; const th = T.themes.includes(m.theme) ? m.theme : ((D.THEME_FALLBACK && D.THEME_FALLBACK[m.theme]) || 'ash');
+  const T = SB.Tiles; if (!T || !T.hazard) return; const th = m.opt && m.opt.tset && T.ext && T.ext[m.opt.tset] ? m.opt.tset : T.themes.includes(m.theme) ? m.theme : ((D.THEME_FALLBACK && D.THEME_FALLBACK[m.theme]) || 'ash');
   if (m.hz && m.hz.length) { const fr = Math.floor(t * 5) % 4, tile = T.hazard(th, fr); for (const h of m.hz) if (h.x > cx - TS && h.x < cx + vw && h.y > cy - TS && h.y < cy + vh) ctx.drawImage(tile, h.x, h.y); }
   if (m.flatAnim) for (const f of m.flatAnim) if (!(f.portal && f.portal.hidden) && f.x > cx - 32 && f.x < cx + vw + 32 && f.y > cy - 32 && f.y < cy + vh + 48) T.drawObj(ctx, f.key, f.x, f.y, t);
   for (const p of m.portals) {
