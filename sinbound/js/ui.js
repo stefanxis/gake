@@ -521,7 +521,11 @@ UI.frame = function (dt) {
   UI.labels(); if (G.fps != null && SB.settings.fps) set('fps', G.fps + ' FPS');
   if (!(G.time % 1 > 0.5 && UI._tm === Math.floor(G.time))) { }
   if (SB.input.down[SB.key('up')] || SB.input.down[SB.key('left')] || SB.input.down[SB.key('down')] || SB.input.down[SB.key('right')]) { if (SB.tut) SB.tut('move'); }
-  UI.drawMini(); if (UI.dirty) { UI.dirty = false; last = Object.assign({}, last, { qs: null }); if (UI.modal) UI.render(); }
+  UI.drawMini();
+  if (UI.dirty) { // the world keeps running behind open windows: rebuild an open window at most twice a second, and never mid-click/drag
+    if (!UI.modal) { UI.dirty = false; last = Object.assign({}, last, { qs: null }); }
+    else { const now = performance.now(); if (now - (UI._rt || 0) > 500 && !SB.input.mouse.l && !SB.input.mouse.r && !(typeof drag !== 'undefined' && drag)) { UI._rt = now; UI.dirty = false; last = Object.assign({}, last, { qs: null }); UI.render(); } }
+  }
   if (G.recall > 0) set('recall', T('recalling') + ' ' + G.recall.toFixed(1)); else set('recall', '');
 };
 UI.labels = function () {

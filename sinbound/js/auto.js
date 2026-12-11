@@ -598,7 +598,7 @@ function frameHook() {
   const I = SB.input; if (!playing()) { return; }
   if (on && G.p.dead) setOn(false, 'dead');
   const ui = SB.UI, modal = ui && ui.modal, gmPause = SB.GM && SB.GM.isPaused && SB.GM.isPaused();
-  if (modal || gmPause || I._rebind) return;
+  if (modal === 'death' || gmPause || I._rebind) return; // auto-battle keeps fighting while windows are open
   const p = G.p;
   // dt (game time since the last hook run)
   let dt = G.time - lastGT; lastGT = G.time; if (!(dt >= 0)) dt = 0; dt = Math.min(dt, 0.05);

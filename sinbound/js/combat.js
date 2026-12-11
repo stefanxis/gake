@@ -665,7 +665,7 @@ C.updateSk = function (dt) {
     else if (z.k === 'cloud' || z.k === 'firepool' || z.k === 'smoke' || z.k === 'frostpatch') { tickAcc(z, dt, () => { for (const e of foesNear(a, z.x, z.y, z.r)) { if (z.o.mul > 0) C.hit(a, e, z.o); else C.applyStatus(e, z.o.status, a, 1); } }); }
     else if (z.k === 'storm') { tickAcc(z, dt, () => { const list = foesNear(a, z.x, z.y, z.r); let px, py; if (list.length && Math.random() < 0.8) { const e = list[(Math.random() * list.length) | 0]; px = e.x; py = e.y; } else { const an = Math.random() * TAU, d = Math.sqrt(Math.random()) * z.r; px = z.x + cos(an) * d; py = z.y + sin(an) * d; } C.aoe(a, px, py, 15, z.o); V('strike', a, px, py, z); }); }
     else if (z.k === 'grav') {
-      for (const e of G.ents) { if (e.dead || e.team === a.team || e.nohit || e.kind === 'dummy') continue; const dx = z.x - e.x, dy = z.y - e.y, d = hyp(dx, dy); if (d > z.r * 1.25 || d < 3) continue; const f = e.kind === 'boss' ? 0.25 : 1, k = z.pull * 10 * f * dt / Math.max(8, d) * Math.min(1, d / 18 + 0.2); e.kx += dx * k; e.ky += dy * k; }
+      for (const e of G.ents) { if (e.dead || e.team === a.team || e.nohit || e.kind === 'dummy') continue; const dx = z.x - e.x, dy = z.y - e.y, d = hyp(dx, dy); if (d > z.r * 1.25 || d < 3) continue; const f = e.kind === 'boss' ? 0 : 1, k = z.pull * 10 * f * dt / Math.max(8, d) * Math.min(1, d / 18 + 0.2); e.kx += dx * k; e.ky += dy * k; }
       tickAcc(z, dt, () => { for (const e of foesNear(a, z.x, z.y, z.r)) C.hit(a, e, z.o); });
     } else if (z.k === 'chrono') {
       for (const p of G.proj) if (p.team !== a.team && !p.chrono && hyp(p.x - z.x, p.y - z.y) <= z.r) { p.chrono = true; p.vx *= 0.3; p.vy *= 0.3; }
