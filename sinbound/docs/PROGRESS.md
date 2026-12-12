@@ -8,7 +8,7 @@ Last updated: 2026-12-12 (system 1 shipped for testing; fidelity pass continues)
 
 ## Owner decisions (latest)
 - New map-themed monsters: **300** (was 1,000). Still procedural (recombined parts/palettes) with sprite animation.
-- Bots (latest word): **no 10,000 bots**. In normal gameplay build **500 realistic bots** first (behave like real players, spread across the world). **Spawning extra realistic bots is an Admin-menu feature only** (GM menu), and the owner also said "ทาวน์เฮ้าส์ ไม่จำกัดจำนวน" — interpreted as: the Admin menu can spawn an unlimited number in town / a townhouse area. UNSURE what "townhouse" means (town hub vs a housing system) — confirm with the owner when reporting. Must stay labelled `BOT` in the UI (local simulation, no server).
+- Bots (latest word): **no 10,000 bots**. In normal gameplay build **500 realistic bots** first (behave like real players, spread across the world). **Spawning extra realistic bots is an Admin-menu feature only** (GM menu), and the owner also said "ทาวน์เฮ้าส์ ไม่จำกัดจำนวน" — interpreted as: the Admin menu can spawn an unlimited number in town / a townhouse area. Owner clarified: **there is no townhouse/housing feature**; just keep admin bot-spawning as an admin-menu option. Must stay labelled `BOT` in the UI (local simulation, no server).
 - Items: >= 1,400 with unique procedural icons, fully random affixes/drops. 5 world bosses + 5 bosses. 3 new classes (nun/priest, assassin, fist monk).
 - UI must look like the reference mockups (zip `hud_ui_book_style_latest.zip`, extracted for viewing under the session scratchpad `ref_zip/`).
 
@@ -27,7 +27,7 @@ Last updated: 2026-12-12 (system 1 shipped for testing; fidelity pass continues)
 Done (files: `js/book.js` new, `js/main.js` title rewrite, `js/skin.js` base, `index.html` script tag):
 - Parchment open-book theme (`data-theme=book`): wood+brass frame, winged brass title banner, spine, ribbon headings/close button; two-column flow for shop/quest/daily/codex.
 - Leather/chest theme for inventory, stash, guild, merc etc. Forge/map/death/menu keep their own look.
-- Title screen = 4-step wizard (Create Character -> Select Class -> Customize -> Confirm), hero card with stat bars, 4 save slots with level locks (slot2 Lv10, slot3 Lv20, slot4 Lv30 — unlock when ANY existing hero reaches that level), info panel, glowing CTA, ESC back.
+- Title screen = 4-step wizard (Create Character -> Select Class -> Customize -> Confirm), hero card with stat bars, 4 save slots, NO level locks (owner said no locks), info panel, glowing CTA, ESC back.
 - Test scripts were patched for the new creation flow via `ui/mk.js` in the scratchpad.
 
 Still to do for system 1:

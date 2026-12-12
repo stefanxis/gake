@@ -12,7 +12,8 @@ Main.toTitle = async function () { $('hud').style.display = 'none'; $('title').s
 const BK = () => SB.Book || {};
 const lockLv = [0, 10, 20, 30];
 let selSlot = 0;
-function slotOpen(i) { if (chars[i]) return true; if (i === 0) return true; const need = lockLv[i] || 10 * i, best = chars.reduce((m, c) => Math.max(m, c.lv || 1), 0); return best >= need; }
+function slotOpen(i) { return true;
+  /* locks removed by owner request */ if (chars[i]) return true; if (i === 0) return true; const need = lockLv[i] || 10 * i, best = chars.reduce((m, c) => Math.max(m, c.lv || 1), 0); return best >= need; }
 function statBars(cls) {
   const b = D.CLASSES[cls].base, f = (v, m) => Math.max(0.12, Math.min(1, v / m));
   return [['hp', 'HP', f(b.vit + b.str * 0.4, 9), '#e0485a'], ['mp', 'MP', f(b.int + b.wis, 15), '#5b8def'], ['atk', 'ATK', f(Math.max(b.str, b.dex, b.int), 9.5), '#f0a43c'], ['def', 'DEF', f(b.vit + b.str * 0.3, 9), '#3cc4b4'], ['spd', 'SPD', f(b.dex, 9.5), '#a070e8']];
@@ -57,8 +58,8 @@ Main.render = function () {
     for (let i = 0; i < 4; i++) {
       const c = chars[i];
       if (c) slots += `<div class="tt-slot has ${i === selSlot ? 'sel' : ''}" data-m="slot" data-i="${i}" style="--sc:${D.SINS[c.sin].color}"><div class="tt-sp">${POR('player_' + c.cls, 4)}</div><div class="tt-sn">${E(c.name)}</div><div class="tt-sc" style="color:${D.CLASSES[c.cls].color}">${N(D.CLASSES[c.cls].name)}</div><div class="tt-sl">Lv ${c.lv}${c.lv >= D.MAX_LV ? ' ✦' + c.para.lv : ''}</div><div class="tt-ss" style="color:${D.SINS[c.sin].color}">${IC('sin:' + c.sin, 's')} ${N(D.SINS[c.sin].name)}</div></div>`;
-      else if (!slotOpen(i)) slots += `<div class="tt-slot lock"><svg viewBox="0 0 24 24" class="tt-lk"><path d="M7 10V7a5 5 0 0 1 10 0v3h1.5v11h-13V10zm2 0h6V7a3 3 0 0 0-6 0z" fill="currentColor"/></svg><div class="tt-sn">${T('tt_locked')}</div><div class="dim">${T('tt_unlock')}</div><div class="tt-need">Lv. ${lockLv[i]}</div></div>`;
-      else if (i === firstEmpty) slots += `<div class="tt-slot new ${!cur ? 'sel' : ''}" data-m="new"><i class="tt-plus"></i><div class="tt-sn">${T('new_char').replace(/^\+\s*/, '')}</div></div>`;
+      else if (false) slots += `<div class="tt-slot lock"><svg viewBox="0 0 24 24" class="tt-lk"><path d="M7 10V7a5 5 0 0 1 10 0v3h1.5v11h-13V10zm2 0h6V7a3 3 0 0 0-6 0z" fill="currentColor"/></svg><div class="tt-sn">${T('tt_locked')}</div><div class="dim">${T('tt_unlock')}</div><div class="tt-need">Lv. ${lockLv[i]}</div></div>`;
+      else if (true) slots += `<div class="tt-slot new ${!cur && i === firstEmpty ? 'sel' : ''}" data-m="new"><i class="tt-plus"></i><div class="tt-sn">${T('new_char').replace(/^\+\s*/, '')}</div></div>`;
       else slots += `<div class="tt-slot empty"><div class="dim">—</div></div>`;
     }
     main = `<section class="tt-panel"><div class="tt-ph"><span>${T('tt_s1')}</span></div><div class="tt-psub">${T('tt_sub1')}</div><div class="tt-slots">${slots}</div></section>${infoPanel(sub, 'cls')}`;
