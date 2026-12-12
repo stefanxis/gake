@@ -4,7 +4,7 @@
 > **Rule from the owner: work one system at a time; after each system finishes, publish the artifact and send screenshots for testing. Keep going without waiting for a command.**
 > Artifact slug `0022aeab-fb47-4879-8557-d2fe27aa2468` (publish with `publish_files`, base_version = latest). Branch `claude/adoring-tesla-w6sn4s`.
 
-Last updated: 2026-12-12 (system 5 bots+PvP published v1797046804-0ef8; next = system 6 guild)
+Last updated: 2026-12-12 (system 6 guild done; v1797046804-0ef8 was system 5; publish pending/see below)
 
 ## Owner decisions (latest)
 - New map-themed monsters: **300** (was 1,000). Still procedural (recombined parts/palettes) with sprite animation.
@@ -21,7 +21,7 @@ Last updated: 2026-12-12 (system 5 bots+PvP published v1797046804-0ef8; next = s
 | 3 | Item overhaul >= 1,400, unique icons, random affixes/drops, monster drop info on map panel | SHIPPED (v1797042381-9a99) |
 | 4 | 300 themed monsters w/ animation, 10 new bosses (5 world + 5), per-level balance, finish level cap 250 | SHIPPED (v1797044314-b4e1) |
 | 5 | Realistic bots (behaviour/gear/chat/life-cycle), then PvP 1v1..10v10 with many maps + strong bots | 5a bots DONE (500 bots, 6 classes, unique names, activity/zone population/world chat, paged roster, GM extras); 5b PvP 1v1..10v10 + 12 maps + ladder DONE; system 5 SHIPPED (v1797046804-0ef8) |
-| 6 | Guild system (create/join/roster/ranking/war) | not started (stubs guild.js / pvp.js) |
+| 6 | Guild system (create/join/roster/ranking/war) | DONE (6a); see System 6 section |
 
 ## System 4 — Monsters + bosses: status (SHIPPED for testing)
 All art drawn by code. Files: `js/data_mon2.js`, `js/sprites_mon2.js`, `js/data_boss2.js`, `js/sprites_boss2.js` (+ small edits in sprites.js `SP._x`, game.js boss AI/world entry, ui.js gate panel, world.js `o.theme`, lang.js `worldb`).
@@ -102,3 +102,13 @@ Still to do for system 1:
 - Calibration (auto-battle player lv40, 1v1, n=3 per class/tier before the last Skilled/Elite buff): Rookie 100% wins, Skilled ~97%, Elite ~50%, Legend ~5%. Skilled/Elite were then made stronger (not re-measured). Tuned ONLY against the auto-battle AI, not human players.
 - Known limits: ally bots' play is simple (rush nearest foe, dodge, skills), no team roles/focus-fire, no per-map hazards, no spectator for the full match when eliminated (follows an ally), 10v10 only tested lightly.
 - Next: **System 6 — Guild** (create/join/roster/ranking/war; stubs `guild.js`, `lang_guild.js`); guild war can reuse `SB.PVP.start`.
+
+
+## System 6 — Player guilds (DONE, simulated: every other member is a BOT)
+- `js/guild.js` + `js/lang_guild.js` (`SB.Guilds`; key `G` or the menu button; also a button inside the Adventurers' Guild Hall NPC panel, which stays the old bounty/perk hall - EN "Guild Hall", TH "สมาคม"; player guilds are "Guild"/"กิลด์").
+- 28 bot guilds generated deterministically (names EN/TH, unique tags, code-drawn shield emblems: 12 symbols x 10 colours), ~340 of the 500 bots are members and show `[TAG]` on nameplates / roster / PvP results. Saved in localStorage `sb_guilds`; offline catch-up (<=3 days).
+- Simulation: guild EXP from online members, bots join/leave, bot guilds fight each other (war points), ranking.
+- Player: find (search/open filter/paging) and join, or create (Lv 8, 3,000 gold, name 3-16, tag 2-4, emblem). Home (level/EXP bar, perks, motto, min level, open/closed, donate 20 gold = 1 EXP, news feed), Members (rank, promote/demote/kick/make master for master/officers), Chat (bots talk + reply), War, Ranking (war points / level / power).
+- Perks (via `SB.calcStats` wrapper): per guild level +0.5% EXP, +0.5% gold, +0.3% drop, +0.25% damage (max Lv 20; member cap 20+2*Lv up to 60).
+- Guild war: officers/master pick an enemy guild (closest power first), team size 2..10, skill tier, mode; runs as a PvP match (`PVP.start(cfg,true)` with `cfg.war`), allies = your guild's strongest BOT members, enemies = theirs; result moves war points / guild EXP (5 wars per day per character). Not ranked in the PvP rating.
+- Honest limits: one guild per character; no real applications/invites (join is instant if you meet the level); guild chat is template-based; a deleted character stays as a ghost member; war does not use member availability (offline members still fight); master-less guilds are auto-fixed only when the player leaves.

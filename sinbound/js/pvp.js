@@ -106,9 +106,10 @@ PVP.enter = function (cfg, p) { // called from Game.enterZone('arena', {pvp})
   G.map = SB.makeMap('arena', { seed: (Date.now() & 0xffff) + size * 977, theme: md.theme, layout: md.id, size, w: dim.w, h: dim.h }); G.ents.push(p);
   const mir = { P: p.st.P, M: p.st.M, def: p.st.def, mdef: p.st.mdef, maxHp: p.st.maxHp };
   p.hp = p.maxHp; p.mp = p.st.maxMp;
-  const ally = pickBots(size - 1, me.r + SKILL[1].off, []), foe = pickBots(size, me.r + sk.off, ally);
+  const war = cfg.war && SB.Guilds ? cfg.war : null; const wr = ids => (ids || []).map(id => Bots.get(id)).filter(Boolean);
+  const ally = war ? wr(war.allies).slice(0, size - 1) : pickBots(size - 1, me.r + SKILL[1].off, []), foe = war ? wr(war.foes).slice(0, size) : pickBots(size, me.r + sk.off, ally);
   const slots = G.map.teamSpawn, pslot = Math.floor(size / 2);
-  const run = G.run = { zone: 'arena', pvp: true, cfg: { size, skill: cfg.skill | 0, mode, map: md.id, ranked: cfg.ranked !== false }, mapId: md.id, mode, size, diff: cfg.skill | 0, cd: 3, t: 0, over: false, limit: mode === 'tdm' ? 240 : 90 + 30 * size, target: mode === 'tdm' ? 5 * size : 0, score: [0, 0], team: [[], []], sb: new Map(), respawns: [], spec: null, started: Date.now(), pRespawn: 0, pOut: false };
+  const run = G.run = { zone: 'arena', pvp: true, cfg: { size, skill: cfg.skill | 0, mode, map: md.id, ranked: cfg.ranked !== false && !war, war }, mapId: md.id, mode, size, diff: cfg.skill | 0, cd: 3, t: 0, over: false, limit: mode === 'tdm' ? 240 : 90 + 30 * size, target: mode === 'tdm' ? 5 * size : 0, score: [0, 0], team: [[], []], sb: new Map(), respawns: [], spec: null, started: Date.now(), pRespawn: 0, pOut: false };
   const mkE = (rec, team, slot) => { const q = team === 0 ? SKILL[Math.min(cfg.skill | 0, 2)] : sk; const o = { team, ai: 'field', pvp: true, lv: c.lv, aggro: 9999, mirror: mir, pw: q.pw, df: q.df, hpMul: q.hp, skill: Math.max(0.4, q.sk), slot, onDeath: (e, att) => onFighterDeath(e, att) }; const s = slots[team][slot]; o.x = s.x; o.y = s.y; const e = Bots.makeFighter(rec, o); if (e) { e.managed = true; run.team[team].push(e); } return e; };
   const row = (id, name, cls, lv, team, rec) => { run.sb.set(id, { id, name, cls, lv, team, k: 0, d: 0, rec, you: !rec }); };
   let ai = 0; for (let i = 0; i < size; i++) { if (i === pslot) continue; const rec = ally[ai++]; if (!rec) continue; mkE(rec, 0, i); row(rec.id, Bots.label(rec), rec.cls, c.lv, 0, rec); }
@@ -189,7 +190,8 @@ function endMatch(res, timeout) { // res: 1 win, 0 draw, -1 loss
   const sbArr = [...run.sb.values()];
   const rec = { d: Date.now(), size, map: run.mapId, mode: run.mode, skill: run.diff, res, dr: ranked ? dr : null, ranked, k: (run.sb.get('you') || {}).k || 0, dd: (run.sb.get('you') || {}).d || 0 };
   me.hist.unshift(rec); me.hist.length = Math.min(me.hist.length, 30); SB.stat && SB.stat('pvp' + (res === 1 ? 'Wins' : 'Games'));
-  run.result = { afk, res, timeout: !!timeout, dr, r0, r1: me.r, gold, xp, item, ranked, sb: sbArr, t: run.t };
+  const warRes = run.cfg.war && SB.Guilds ? SB.Guilds.onWarEnd(run, res) : null;
+  run.result = { war: warRes, afk, res, timeout: !!timeout, dr, r0, r1: me.r, gold, xp, item, ranked, sb: sbArr, t: run.t };
   if (G.p.ghost) { G.p.ghost = false; G.p.stun = 0; }
   G.p.stun = 0; G.p.hp = G.p.maxHp; run.spec = null;
   SB.Game.persist();
@@ -197,7 +199,7 @@ function endMatch(res, timeout) { // res: 1 win, 0 draw, -1 loss
 }
 PVP.leave = function () { UI.close(); SB.Game.leaveInstance(); };
 PVP.again = function () { const cfg = Object.assign({}, G.run.cfg); UI.close(); PVP.start(cfg); };
-PVP.start = function (cfg) { const me = prof(); if (cfg) me.cfg = Object.assign({}, me.cfg, cfg); SB.Game.enterZone('arena', { pvp: me.cfg, diff: me.cfg.skill }); };
+PVP.start = function (cfg, oneShot) { const me = prof(); let use; if (oneShot) use = Object.assign({}, me.cfg, cfg); else { if (cfg) me.cfg = Object.assign({}, me.cfg, cfg); use = me.cfg; } SB.Game.enterZone('arena', { pvp: use, diff: use.skill }); };
 
 /* ================= HUD ================= */
 const mmss = s => { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
@@ -246,12 +248,13 @@ UI.panels.pvp_result = function () {
   const col = r.res === 1 ? '#7f7' : r.res === 0 ? '#ccc' : '#f88', th = SB.settings && SB.settings.lang === 'th' ? 1 : 0;
   let h = `<div style="text-align:center;font-size:1.8em;font-weight:800;color:${col};margin:.2em 0">${E(T(r.res === 1 ? 'pv_win' : r.res === 0 ? 'pv_draw' : 'pv_lose'))}</div><div class="dim" style="text-align:center">${run.size}v${run.size} · ${E(mapName(run.mapId))} · ${E(T('pv_m_' + run.mode))} · ${E(T('pv_sk' + run.diff))} · ${mmss(r.t)}${r.timeout ? ' · ' + E(T('pv_timeout')) : ''}</div>`;
   h += `<h4>${E(T('pv_rewards'))}</h4><div class="botdet"><div><span class="dim">${E(T('pv_rate_chg'))}</span> <b>${r.ranked ? r.r0 + ' → ' + r.r1 + ' (' + (r.dr > 0 ? '+' : '') + r.dr + ')' : '—'}</b> ${tierChip(r.r1)}</div><div><span class="dim">${E(T('bot_gold'))}</span> <b>+${U.fmt(r.gold)}</b></div><div><span class="dim">XP</span> <b>+${U.fmt(r.xp)}</b></div>${r.item ? `<div><b>${E(SB.itemName(r.item))}</b></div>` : ''}</div>`;
+  if (r.war) h += `<div class="botdet" style="margin-top:.4em"><div><b>[${E(r.war.tag)}] ${E(T('gd_war_res'))}</b> ${E(r.res === 1 ? T('gd_war_win', { p: '+' + r.war.pts }) : r.res === -1 ? T('gd_war_loss', { p: r.war.pts }) : T('gd_war_dr'))}${r.war.gxp ? ' · ' + E(T('gd_exp')) + ' +' + r.war.gxp : ''}</div></div>`;
   for (const team of [0, 1]) {
     h += `<h4 style="color:${team ? '#ff9b9b' : '#8fc0ff'}">${E(T(team ? 'pv_enemy' : 'pv_ally'))}</h4><div class="botlist">`;
     for (const x of r.sb.filter(x => x.team === team).sort((a, b) => b.k - a.k)) h += `<div class="botrow ${x.you ? 'sel' : ''}" style="grid-template-columns:3.2em minmax(7em,1.6fr) 1fr 4em 3em 3em;cursor:default">${x.you ? '<span></span>' : Bots.markHtml()}<b>${E(x.you ? x.name + ' (' + T('pv_you') + ')' : x.name)}</b><span class="dim">${E(N((D.CLASSES[x.cls] || {}).name || x.cls))}</span><span>${E(T('pv_lv'))} ${x.lv}</span><span>${E(T('pv_k'))} ${x.k}</span><span>${E(T('pv_d'))} ${x.d}</span></div>`;
     h += '</div>';
   }
-  h += `<div class="btns" style="margin-top:.6em"><button class="b" data-a="pvagain">${E(T('pv_rematch'))}</button> <button class="b" data-a="pvleave">${E(T('pv_leave'))}</button></div>`;
+  h += `<div class="btns" style="margin-top:.6em">${run.cfg.war ? '' : `<button class="b" data-a="pvagain">${E(T('pv_rematch'))}</button>`} <button class="b" data-a="pvleave">${E(T('pv_leave'))}</button></div>`;
   return { title: T('pv_title'), html: '<div class="pvx">' + h + '</div>' };
 };
 { const st = document.createElement('style'); st.textContent = '.pvx .botrow,.pvx .botdet{color:#efe2c4}.pvx .botrow b,.pvx .botdet b{color:#fff3d4}.pvx .botrow .dim,.pvx .botdet .dim{color:#c2b293!important}.pvx .botrow.sel{background:#2b2012}.pvx .warn{color:#3a2a14}'; document.head.appendChild(st); }
