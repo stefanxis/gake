@@ -58,7 +58,7 @@ Ev.start = function (kind, o) {
   else if (kind === 'invade') { ev.waves = 3; ev.n = 5; ev.ax = p.x; ev.ay = p.y; ev.nextWave = 0; }
   Ev.ev = ev; showBar(true);
   UI.toast(T('ev_start', { n: T('ev_' + (kind === 'champ' ? 'champ' : kind)) }), K.col); C.text(p.x, p.y - 24, '!', K.col, true);
-  if (kind === 'rift') botSay('ev_bot1'); else if (kind === 'raid') botSay('ev_bot2'); else if (kind === 'invade') botSay('ev_bot4');
+  if (Bots && Bots.react) Bots.react(kind, { zone: D.ZONES[G.map.id] ? [D.ZONES[G.map.id].name.en, D.ZONES[G.map.id].name.th] : null }); else if (kind === 'rift') botSay('ev_bot1'); else if (kind === 'raid') botSay('ev_bot2'); else if (kind === 'invade') botSay('ev_bot4');
   return true;
 };
 Ev.cancel = function (silent) { const ev = Ev.ev; if (!ev) return; for (let i = G.ents.length - 1; i >= 0; i--) if (G.ents[i].evId === ev.id) G.ents.splice(i, 1); Ev.ev = null; showBar(false); if (!silent) UI.toast(T('ev_gone'), '#aaa'); };
@@ -75,8 +75,8 @@ function finish(ev, win) {
     if (stars >= 3 && SB.monsterMats) { const dm = SB.monsterMats(rpick(D.ZONES[ev.pz].mons), lv); if (dm.length) C.dropItem(p.x, p.y, SB.mat(rpick(dm).id, rint(2, 4))); }
     ev.rew = { g, xp, m: mk2 };
     UI.toast(T('ev_win', { n: nm, s: stars }), '#7fe08a'); C.text(p.x, p.y - 26, '+' + mk2 + ' ' + T('ev_marks'), '#b58cff', true);
-    botSay('ev_bot3');
-  } else { w.fail++; UI.toast(T('ev_fail', { n: nm }), '#ff8080'); }
+    if (Bots && Bots.react) Bots.react('win'); else botSay('ev_bot3');
+  } else { w.fail++; UI.toast(T('ev_fail', { n: nm }), '#ff8080'); if (Bots && Bots.react) Bots.react('fail'); }
   w.hist.unshift({ k: ev.kind, z: ev.zone, ok: win ? 1 : 0, s: stars, t: Math.round(ev.t), at: Date.now(), lv: c.lv }); if (w.hist.length > 12) w.hist.length = 12;
   for (let i = G.ents.length - 1; i >= 0; i--) { const e = G.ents[i]; if (e.evId === ev.id && !e.dead && e.kind !== 'player') { if (win) e.dead = true, e.hp = 0, e.fade = 0.4; else G.ents.splice(i, 1); } }
   try { Game.persist(); } catch (e) { }

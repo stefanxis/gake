@@ -28,7 +28,7 @@ Housing and Life Skills are EXCLUDED (owner). One system at a time; after each: 
 | # | Roadmap id | System | State |
 |---|---|---|---|
 | 7 | A1 | World Event (random map events, town invasion, rift, rewards) | DONE + SHIPPED (v1797071575-95ec); see System 7 section |
-| 8 | R1 | Bots v2 (routines/personality/chat variety/guild ties) | TODO |
+| 8 | R1 | Bots v2 (routines/personality/chat variety/guild ties) | DONE (see System 8 section) |
 | 9 | A2 | Endless Dungeon | TODO |
 | 10 | R6 | Boss rework (mechanics, telegraphs, unique sets for 10 new bosses, balance sweep of 17 bosses x 3 diffs) | PARTIAL: balance sweep DONE (153 fights, auto-battle, swordsman/mage/archer, tier-2 random gear, each boss at its own Normal/Hard/Nightmare level): wins 130/153 = 85% (Normal 49/51, Hard 44/51, Nightmare 37/51; archer 44, swordsman 44, mage 42 of 51); no boss below 6/9; avg fight 95 s. So scaling to Lv250 is consistent for that gear model. Still TODO: boss mechanics/telegraphs, unique sets for the 10 new bosses |
 | 11 | B4 | Pet & Companion | TODO |
@@ -142,3 +142,13 @@ Still to do for system 1:
 - UI: left HUD bar under the player frame (objective, progress, timer, direction + distance), panel `wevents` (key **V** / menu button, stats, history, exchange), BOT chatter lines in the log. Test buttons appear in the panel only when the GM module exists.
 - Tested: all 5 kinds start/finish/reward, timer-driven start, town invasion with BOT helpers, no console errors; smoke/t7b/c2/bots/guild/pvp suites clean.
 - Honest limits: event enemies use the zone's own monsters (no unique event monsters except the Rift Crystal, drawn with the legacy golem shape); balance of event rewards not measured over long play; waves ignore terrain pathing quality (monsters just chase); village is a marker, not a target enemies attack.
+
+
+## System 8 — Bots v2 (roadmap R1) DONE
+- `js/bots2.js` + `js/lang_bots2.js`, loaded after `bots_world.js`; additive overrides of `Bots.activity / where / zoneOnline / population`, `Bots.postChat / chatLine / detailHtml`; new API `Bots.routine(rec,t)`, `Bots.traits(rec)`, `Bots.goalText`, `Bots.react(kind, ctx)`.
+- Routines: per 25-minute slot, activity weighted by time of day (morning social, daytime grind, evening boss/dungeon/PvP, night grind) x personality main activity (x2.4). Location follows the activity: grind = a field map that fits the bot's level (209/209 checked), social = town, PvP = arena, dungeon = dungeon. Each bot has a goal text (farming X in zone / levelling / hunting boss / ladder rating ...) and the detail row shows the goal, speaking style and the next 6 slots.
+- Guild ties: ~28% of slots a guild shares one activity/zone ("guild activity" flag), so guildmates cluster; guild lines mention the real guild tag/name.
+- Presence uses the routine: `zoneOnline` counts bots whose routine puts them in that map; town shows more bots when more are in town.
+- Chat v2: 11 topic families (~90 EN+TH lines) with placeholders (zone/boss/item/guild/level/rating/names), time-of-day greetings, newbie vs veteran talk, congratulations to bots that levelled, rants/jokes, per-bot style (5 tones x 7 quirks, talk rate), anti-repeat memory (70 lines) and a per-bot cooldown. 120-line sample = 119 unique, 0 unresolved placeholders. Old templates are still used for 30% (lfg/trade/brag).
+- Event reactions: world events (A1) now trigger BOT lines (rift/raid/surge/ambush/invasion start, win/fail) a few seconds later.
+- Honest limits: chat is still template-based (just much larger); routine zone is deterministic per slot, not a simulated path; bots in the field are still spawned by the old presence manager (picked by level band + online), the routine only changes how many appear per map; no bot-to-bot conversations (replies) yet.

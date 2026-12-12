@@ -575,7 +575,7 @@ function onEnter(zid) {
   if (!inG()) return; const Z = D.ZONES[zid]; if (!Z) return; const run = G.run || {};
   if (run.noBots || run.zone === 'arena' || zid === 'arena') return;
   let n = 0;
-  if (zid === 'town') { pres.kind = 'town'; n = clamp(Math.round(Bots.onlineCount() / 28) + rint(0, 2), 4, 10); }
+  if (zid === 'town') { pres.kind = 'town'; n = clamp(Math.round(Math.max(Bots.onlineCount() / 28, Bots.zoneOnline('town') / 5)) + rint(0, 2), 4, 12); }
   else if (zid === 'dungeon' || zid === 'world') { const b = D.BOSSES[run.boss || Z.boss]; const bl = b && b.lv ? b.lv[run.diff || 0] : (Z.lv ? Z.lv[1] : 10); pres.kind = 'inst'; pres.band = [Math.max(1, bl - 3), bl + 1]; n = zid === 'world' ? 3 : rint(2, 3); }
   else if (Z.kind === 'field' && Z.lv) { pres.kind = 'field'; pres.band = [Z.lv[0], Z.lv[1]]; n = clamp(Math.round(Bots.zoneOnline(zid) / 3) + rint(0, 1), 2, 7) + ((Z.w || 0) * (Z.h || 0) > 9000 ? 1 : 0); }
   else return;
