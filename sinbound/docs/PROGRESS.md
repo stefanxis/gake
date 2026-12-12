@@ -34,7 +34,7 @@ Housing and Life Skills are EXCLUDED (owner). One system at a time; after each: 
 | 11 | B4 | Pet & Companion | DONE + SHIPPED (v1797075480-5669), see System 11 |
 | 12 | R7 | Items/crafting (recipes with new mats, special mat uses, Rebase) | DONE (v-next), see System 12 |
 | 13 | B1 | Awakening | DONE (v-next), see System 13 |
-| 14 | L1 | Seven Sin Story | TODO |
+| 14 | L1 | Seven Sin Story | DONE (v-next), see System 14 |
 | 15 | L3 | Endgame after Lv250 | TODO |
 | 16 | R8,R11 | Class quests / quest system | TODO |
 | 17 | R2,R3,R4,C2 | Guild applications+hall, war v2, PvP AI | TODO |
@@ -202,3 +202,10 @@ Audit first: an **Endless Tower already existed** (`dungeons.js` mode `tower`: f
 - **Appearance**: world-drawn aura pool, rising motes and additive wings in the path colour (flares when the skill fires). The character sprite itself is not redrawn.
 - Tested for all 6 classes: trial -> path granted, stats change, skill fires (A damage 11-16k, B barrier 277 + buff, C buff); no console errors; smoke/t7b/c2/pets green.
 - Honest limits: only 3 skill kernels (A/B/C) re-skinned per class, not 18 unique skills; no unique sprite/costume; stat/skill balance unmeasured.
+
+
+## System 14 — Seven Sin Story (roadmap L1) DONE
+- `js/story.js`; key **U** + menu button; state `c.story`. 7 parallel chapters (Wrath, Pride, Lust, Envy, Gluttony, Greed, Sloth), each: hand-written prologue -> kill task (30-40 monsters) -> a Mercy/Power choice with its own outcome text and "world echo" text -> trial dungeon vs that sin's boss -> epilogue. Level gate = boss level - 2.
+- Choices have permanent effects: Mercy = +50 max HP, +4 DEF; Power = +1.5% damage, +0.5% crit (per choice). Finishing a chapter pays gold/XP/an item (+ Blessed Stone for Mercy, Whetstone for Power); your own sin gives x1.5 and a unique roll. All 7 done -> one of **3 endings** (Redemption if Mercy >= 5, Dominion if Power >= 5, else the Quiet Ledger) with a title and a permanent stat reward.
+- Tested: all 7 chapters start -> kill -> choose -> boss -> done, ending computed, stats applied, panel renders (TH), real trial dungeon spawns the Archon; no console errors; regression green.
+- Honest limits: story is text panels, not cutscenes/voiced scenes; "world echoes" are text only (the maps do not change - that is L2 World Progression); no sin-specific NPC dialogue in town yet; shop/price effects of choices are NOT implemented.
