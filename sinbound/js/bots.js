@@ -249,6 +249,7 @@ function applyStats(e, keepFrac) {
   const c = baseStats(rec, lv), st = Object.assign({}, c.st); st.fx = new Set(); st.res = undefined;
   const f = 0.85 + (hstr(rec.id) % 30) / 100 * 0.6; // personal variance 0.85..1.03
   const pm = (o.dmgMul || 1) * f * (o.pw != null ? o.pw : 0.65); st.P *= pm; st.M *= pm; st.def *= (o.df != null ? o.df : 0.5); st.mdef *= (o.df != null ? o.df : 0.5); st.lv = lv;
+  if (o.mirror) { /* pvp: the fighter is built from the player's own power (main stat, defence, HP) so fights stay fair at any gear level */ const m = o.mirror, main = Math.max(m.P || 0, m.M || 0), k = (o.pw != null ? o.pw : 1) * f; st.P = main * k; st.M = main * k; st.def = (m.def || 0) * (o.df != null ? o.df : 1); st.mdef = (m.mdef || 0) * (o.df != null ? o.df : 1); st.maxHp = m.maxHp; }
   const frac = keepFrac && e.maxHp ? e.hp / e.maxHp : 1;
   st.maxHp = Math.round(st.maxHp * (o.hpMul || 0.7)); e.st = st; e.lv = lv; e.maxHp = st.maxHp; e.hp = Math.max(1, e.maxHp * frac); if (e.mp == null) e.mp = st.maxMp; e.mp = Math.min(e.mp, st.maxMp);
   e.spd = 78 * (st.move || 1); e.poiseMax = e.maxHp * 0.3; e.poise = e.poiseMax;
@@ -367,7 +368,7 @@ function tryDodge(e) {
     if (tl.team === e.team || tl.t > 0.5 || tl['_d' + e.rec.id]) continue; let hit = false;
     const d = hyp(tl.x - e.x, tl.y - e.y);
     if (tl.shape === 'circle') hit = d <= tl.r + e.r + 6; else if (tl.shape === 'cone') hit = d <= tl.r + 8 && Math.abs(U.angDiff(tl.ang, Math.atan2(e.y - tl.y, e.x - tl.x))) < tl.arc * PI / 360 + 0.3; else hit = d <= tl.r + 8;
-    if (!hit) continue; tl['_d' + e.rec.id] = true; if (Math.random() > 0.55) continue;
+    if (!hit) continue; tl['_d' + e.rec.id] = true; if (Math.random() > (e.opts && e.opts.skill != null ? 0.15 + 0.65 * e.opts.skill : 0.55)) continue;
     const away = Math.atan2(e.y - tl.y, e.x - tl.x), da = tl.shape === 'circle' ? away : tl.ang + (Math.random() < 0.5 ? 1.57 : -1.57);
     e.dash = { t: 0.22, vx: Math.cos(da) * 220, vy: Math.sin(da) * 220, o: null, hit: new Set(), r: 0 }; e.iframes = 0.24; e.dodgeAge = 0; e.dodgeCd = 1.5 + Math.random() * 1.5;
     e.act = { type: 'dodge', t: 0, dur: 0.24, at: 99, ang: da }; C.burst(e.x, e.y + 3, '#aaa', 4, 30); return true;
@@ -376,7 +377,7 @@ function tryDodge(e) {
 }
 function doAttack(e, tgt, d, ang) {
   const b = e.bb, wt = D.WTYPE[e.st.wprof] || D.WTYPE.sword;
-  if (Math.random() < 0.6) for (const id of e.skills) {
+  if (Math.random() < (e.opts && e.opts.skill != null ? 0.35 + 0.6 * e.opts.skill : 0.6)) for (const id of e.skills) {
     const def = D.SKILLS[id], lv = e.sklv[id] || 1; if ((e.cd[id] || 0) > 0 || e.mp < def.mp) continue;
     const q = C.skillParams(def, lv), reach = q.r || q.dist || q.len || (q.kind === 'proj' ? 140 : 100);
     if (d <= reach + (q.kind === 'ground' ? 40 : 0) && (q.kind !== 'dash' || d > 40)) {
@@ -402,6 +403,7 @@ function doAttack(e, tgt, d, ang) {
 /* ---- goals ---- */
 function pickGoal(e) {
   const m = G.map, b = e.bb, p = G.p; const r = Math.random();
+  if (e.opts && e.opts.pvp) { let best = null, bd = 1e9; for (const f of G.ents) { if (f.dead || f.team === e.team || f.nohit || !(f.kind === 'bot' || f.kind === 'player')) continue; const d = hyp(f.x - e.x, f.y - e.y); if (d < bd) { bd = d; best = f; } } if (best) return { x: best.x, y: best.y }; return { x: m.pw / 2, y: m.ph / 2 }; }
   const P = e.rec.pers;
   if (P === 'social' && p && !p.dead && r < 0.35 && hyp(p.x - e.x, p.y - e.y) < 500) { const a = Math.random() * 6.28; return { x: p.x + Math.cos(a) * 46, y: p.y + Math.sin(a) * 46 }; }
   if (G.boss && !G.boss.dead && (P === 'boss' || P === 'dungeon' || r < 0.5)) return { x: G.boss.x, y: G.boss.y };
@@ -414,7 +416,8 @@ function pickGoal(e) {
 function think(e, dt) {
   if (e.dead || !e.bb) return; const b = e.bb, p = G.p;
   e.vx = e.vy = 0;
-  if (p) { const dpl = hyp(p.x - e.x, p.y - e.y); if (dpl > 520 && e.team === 0) { b.acc = (b.acc || 0) + dt; if (b.acc < 0.35) return; dt = b.acc; b.acc = 0; } }
+  if (G.run && G.run.pvp && G.run.cd > 0) return; /* pvp countdown: everybody waits at the spawn */
+  if (p && !(e.opts && e.opts.pvp)) { const dpl = hyp(p.x - e.x, p.y - e.y); if (dpl > 520 && e.team === 0) { b.acc = (b.acc || 0) + dt; if (b.acc < 0.35) return; dt = b.acc; b.acc = 0; } }
   e.cdA -= dt; e.dodgeCd -= dt; e.dodgeAge += dt; b.potCd -= dt; b.comboT -= dt; b.flee -= dt; b.potT -= dt; b.sayT -= dt;
   if (e.iframes > 0) e.iframes = Math.max(0, e.iframes - dt);
   for (const k in e.cd) if (e.cd[k] > 0) e.cd[k] -= dt;
@@ -427,7 +430,7 @@ function think(e, dt) {
   const hpf = e.hp / e.maxHp, ranged = !!(D.WTYPE[e.st.wprof] || {}).proj;
   // retarget
   b.tt -= dt;
-  if (b.tt <= 0 || (b.tgt && b.tgt.dead)) { b.tt = 0.3; const rng = b.aggro || (ranged ? 175 : 150); b.tgt = foeOf(e, b.mode === 'rest' ? rng * 0.6 : rng, b.tgt); }
+  if (b.tt <= 0 || (b.tgt && b.tgt.dead)) { b.tt = e.opts && e.opts.skill != null ? 0.5 - 0.3 * e.opts.skill : 0.3; const rng = b.aggro || (ranged ? 175 : 150); b.tgt = foeOf(e, b.mode === 'rest' ? rng * 0.6 : rng, b.tgt); }
   const tgt = b.tgt;
   if (tgt && !tgt.dead) {
     const d = hyp(tgt.x - e.x, tgt.y - e.y), ang = Math.atan2(tgt.y - e.y, tgt.x - e.x); e.face = ang; b.mode = 'fight';
@@ -450,11 +453,12 @@ function think(e, dt) {
   }
   // no target: out of combat behaviour
   if (b.mode === 'fight') { b.mode = 'roam'; b.goal = null; b.t = 0.4; if (Math.random() < 0.25) Bots.say(e, 'gg'); }
-  if (hpf < 0.7 && b.mode !== 'rest' && Math.random() < dt * 0.5) { b.mode = 'rest'; b.rest = rnd(4, 8); if (Math.random() < 0.5) Bots.say(e, 'rest'); }
+  if (e.opts && e.opts.pvp) { if (b.mode === 'rest' || b.mode === 'idle') b.mode = 'roam'; }
+  else if (hpf < 0.7 && b.mode !== 'rest' && Math.random() < dt * 0.5) { b.mode = 'rest'; b.rest = rnd(4, 8); if (Math.random() < 0.5) Bots.say(e, 'rest'); }
   if (b.mode === 'rest') { b.rest -= dt; e.hp = Math.min(e.maxHp, e.hp + e.maxHp * 0.05 * dt); e.mp = Math.min(e.st.maxMp, e.mp + e.st.maxMp * 0.08 * dt); if (b.rest <= 0 || e.hp >= e.maxHp * 0.95) { b.mode = 'roam'; b.goal = null; } }
   else if (b.mode === 'idle') { b.t -= dt; if (b.t <= 0) { b.mode = 'roam'; b.goal = null; } }
   else {
-    if (!b.goal || b.t <= 0) { b.goal = pickGoal(e); b.t = rnd(5, 10); b.stuck = 0; }
+    if (!b.goal || b.t <= 0) { b.goal = pickGoal(e); b.t = e.opts && e.opts.pvp ? 0.7 : rnd(5, 10); b.stuck = 0; }
     b.t -= dt; const gd = hyp(b.goal.x - e.x, b.goal.y - e.y);
     if (gd < 12) { b.goal = null; if (Math.random() < 0.5) { b.mode = 'idle'; b.t = rnd(1.5, 5); } }
     else { e.face = moveToward(e, b.goal.x, b.goal.y, dt, 0.85); }
@@ -566,6 +570,7 @@ function addSlot(rec, zid, quiet) {
   rec.zone = zid; const e = Bots.makeFighter(rec, o); if (!e) return null; e.managed = true; const s = { rec, ent: e, opts: o, resp: 0 }; pres.slots.push(s); return s;
 }
 function onEnter(zid) {
+  if (G.run && G.run.pvp) { pres.slots = []; pres.kind = null; pres.zone = zid; return; } /* pvp matches manage their own fighters */
   Bots.clearLive(); pres.zone = zid; pres.kind = null; pres.band = null; pres.churnT = rnd(25, 60);
   if (!inG()) return; const Z = D.ZONES[zid]; if (!Z) return; const run = G.run || {};
   if (run.noBots || run.zone === 'arena' || zid === 'arena') return;

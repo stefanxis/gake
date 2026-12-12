@@ -169,7 +169,7 @@ C.die = function (e, att, o) {
   if (e.dead) return; e.dead = true; e.hp = 0; e.fadeMax = e.fade = e.kind === 'boss' ? 2.4 : e.kind === 'enemy' ? 0.9 : 0.5; e.act = null;
   if (e.kind === 'enemy' || e.kind === 'boss') C.killEnemy(e, att, o || {});
   else if (e.kind === 'merc') { G.c.merc.down = true; toast(SB.t('merc_down'), '#f88'); }
-  else if (e.kind === 'player') SB.Game.playerDied();
+  else if (e.kind === 'player') SB.Game.playerDied(att);
   else if (e.kind === 'bot') SB.Game.arenaEnd(true);
 };
 C.gold = function (n, x, y) {

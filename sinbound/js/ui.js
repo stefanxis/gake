@@ -528,7 +528,7 @@ UI.frame = function (dt) {
   // merc
   const mc = G.ents.find(e => e.kind === 'merc'); if (mc && !mc.dead) { $('mercbar').style.display = 'block'; w('mercf', mc.hp / mc.maxHp); set('mercnm', N(D.MERCS[mc.type].name) + ' · ' + T('st_' + (c.merc.stance || 'follow'))); } else $('mercbar').style.display = 'none';
   // arena
-  const ar = $('arenabox'); if (G.run && G.run.zone === 'arena') { ar.style.display = 'block'; const b = G.run.bot; ar.innerHTML = `${T('arena')} · ${Math.floor(G.run.t)}s<div class="bar2"><i style="width:${Math.max(0, b.hp / b.maxHp * 100)}%"></i></div>`; } else ar.style.display = 'none';
+  const ar = $('arenabox'); if (G.run && G.run.pvp) { if (UI.modal) ar.style.display = 'none'; else { ar.style.display = 'block'; const hh = SB.PVP.hudHtml(); if (ar._h !== hh) { ar._h = hh; ar.innerHTML = hh; } } } else if (G.run && G.run.zone === 'arena') { ar.style.display = 'block'; const b = G.run.bot; ar.innerHTML = `${T('arena')} · ${Math.floor(G.run.t)}s<div class="bar2"><i style="width:${Math.max(0, b.hp / b.maxHp * 100)}%"></i></div>`; } else ar.style.display = 'none';
   // quests
   const qs = Object.keys(c.q.active).slice(0, 4).map(qid => { const q = D.QUESTS[qid]; if (!q) return ''; const pr = Math.min(SB.Q.prog(qid), q.obj.n); return `<div class="${pr >= q.obj.n ? 'good' : ''}">${q.main ? '★' : '•'} ${E(N(q.name))} ${pr}/${q.obj.n}</div>`; }).join(''); if (last.qs !== qs) { last.qs = qs; $('qtrack').innerHTML = qs; }
   // log

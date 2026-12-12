@@ -20,7 +20,7 @@ Last updated: 2026-12-12 (system 4 published v1797044314-b4e1; next = system 5 b
 | 2 | 3 new classes (nun, assassin, fist monk) + skills + class items + sprites | SHIPPED (v1797041481-cdf4) |
 | 3 | Item overhaul >= 1,400, unique icons, random affixes/drops, monster drop info on map panel | SHIPPED (v1797042381-9a99) |
 | 4 | 300 themed monsters w/ animation, 10 new bosses (5 world + 5), per-level balance, finish level cap 250 | SHIPPED (v1797044314-b4e1) |
-| 5 | Realistic bots (behaviour/gear/chat/life-cycle), then PvP 1v1..10v10 with many maps + strong bots | 5a bots DONE (500 bots, 6 classes, unique names, activity/zone population/world chat, paged roster, GM extras); 5b PvP 1v1..10v10 + maps NOT started |
+| 5 | Realistic bots (behaviour/gear/chat/life-cycle), then PvP 1v1..10v10 with many maps + strong bots | 5a bots DONE (500 bots, 6 classes, unique names, activity/zone population/world chat, paged roster, GM extras); 5b PvP 1v1..10v10 + 12 maps + ladder DONE; system 5 SHIPPED |
 | 6 | Guild system (create/join/roster/ranking/war) | not started (stubs guild.js / pvp.js) |
 
 ## System 4 — Monsters + bosses: status (SHIPPED for testing)
@@ -92,3 +92,13 @@ Still to do for system 1:
 - `js/bots_world.js`: `Bots.activity/where/population`, simulated world chat (`Bots.chat`, EN+TH templates, also echoed to the log at random), roster panel with tabs Players/Zones/World chat, paging (20), class filter, name search, sort.
 - Perf: simulate 7 days for 500 bots ≈ 0.2 s; save ≈ 190 KB.
 - Honest limits: chat is template-based (repetitive after a while); bots only appear as live entities in the map you are in (max ~10); no server.
+
+
+## System 5b — PvP arena (DONE)
+- `js/pvp.js` + `js/lang_pvp.js`: `SB.PVP`. Arena NPC/gate panel (`npc_arena`) is now the PvP lobby: team size 1v1..10v10, opponent skill (Rookie/Skilled/Elite/Legend), mode (Elimination / Team Deathmatch with respawn + kill target), ranked or practice, 12 maps (symmetric layouts, 12 themes, map grows with team size), Ladder tab (top 40 of the 500 bots + you), History tab, result screen (rating change, gold, XP, item chance, scoreboard K/D) with Rematch/Leave.
+- Fighters are roster bots (`Bots.makeFighter({team, pvp, mirror, pw, df, hpMul, skill})`): opponents are picked by rating, allies are N-1 bots; bot stats mirror the PLAYER's own main stat / defence / HP times the tier multipliers so fights are fair at any gear level; `skill` scales dodge / skill use / retarget speed. Bots freeze during the 3 s countdown.
+- Rating: Elo vs average opponent rating (K≈30·(0.7+0.08·size)), bots' ratings/W-L update too; AFK (no movement/attacks) gets no rating gain and 20% rewards.
+- Hooks: game.js (enterZone arena pvp branch, tick, playerDied(att), spectator camera, ghost alpha), world.js buildInstance (PVP.layout), ui.js arenabox HUD, combat.js passes `att` to playerDied, bots.js (pvp goals/no rest, no throttling, onEnter guard).
+- Calibration (auto-battle player lv40, 1v1, n=3 per class/tier before the last Skilled/Elite buff): Rookie 100% wins, Skilled ~97%, Elite ~50%, Legend ~5%. Skilled/Elite were then made stronger (not re-measured). Tuned ONLY against the auto-battle AI, not human players.
+- Known limits: ally bots' play is simple (rush nearest foe, dodge, skills), no team roles/focus-fire, no per-map hazards, no spectator for the full match when eliminated (follows an ally), 10v10 only tested lightly.
+- Next: **System 6 — Guild** (create/join/roster/ranking/war; stubs `guild.js`, `lang_guild.js`); guild war can reuse `SB.PVP.start`.

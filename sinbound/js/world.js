@@ -425,7 +425,9 @@ function buildInstance(zone, Z, o) {
   k.border(2);
   const cx = Math.floor(w / 2), cy = Math.floor(h / 2);
   const np = kind === 'arena' ? 4 : kind === 'boss' ? 6 : rr(5, 9);
-  for (let i = 0; i < np; i++) {
+  const pvpLay = zone === 'arena' && o.layout && SB.PVP && SB.PVP.layout;
+  if (pvpLay) SB.PVP.layout(k, o);
+  else for (let i = 0; i < np; i++) {
     let x, y, ok = false;
     for (let t = 0; t < 30 && !ok; t++) { x = rr(6, w - 7); y = rr(4, h - 5); ok = Math.abs(y - cy) > 4 || Math.abs(x - cx) > 7; if (x < 8 || x > w - 9) ok = ok && Math.abs(y - cy) > 5; }
     if (ok) k.rect(x, y, x + 1, y + 1, 1);

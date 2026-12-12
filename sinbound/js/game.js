@@ -565,6 +565,8 @@ Game.enterZone = function (zid, o) {
     G.run = { zone: 'world', diff, t0: G.time, kills: 0, challenge: !!o.challenge, lv: wb.lv[diff], boss: wbid };
     G.map = SB.makeMap('world', { seed: seedFor('world') + (wbid === Z.boss ? 0 : wbid.length * 131), room: 'boss', theme: wb.arena || null }); G.ents.push(p);
     const bs = { x: (G.map.w - 10) * TS, y: (G.map.h / 2) * TS }; const e = makeBoss(wbid, diff, bs.x, bs.y); G.ents.push(e); G.boss = e;
+  } else if (zid === 'arena' && o.pvp && SB.PVP) {
+    SB.PVP.enter(o.pvp, p);
   } else if (zid === 'arena') {
     G.map = SB.makeMap('arena', { seed: seedFor('arena') + (Date.now() & 255) }); G.ents.push(p);
     const botc = SB.botChar(c.lv, o.cls || 'swordsman', diff); const bot = makeBot(botc, diff); bot.x = G.map.botSpawn.x; bot.y = G.map.botSpawn.y; G.ents.push(bot);
@@ -621,8 +623,9 @@ function checkPortals(dt) {
 Game.startDungeon = function (diff, challenge) { Game.enterZone('dungeon', { diff, challenge }); };
 Game.startWorld = function (diff, challenge, boss) { Game.enterZone('world', { diff, challenge, boss }); };
 Game.startArena = function (cls, diff) { Game.enterZone('arena', { cls, diff }); };
-Game.playerDied = function () {
+Game.playerDied = function (att) {
   const p = G.p; SB.stat('deaths'); G.state2 = 'dead';
+  if (G.run && G.run.pvp) { SB.PVP.playerDown(att); return; }
   if (G.run && G.run.zone === 'arena') { p.dead = false; p.hp = p.maxHp; Game.arenaEnd(false); return; }
   SB.UI.open('death');
 };
@@ -654,7 +657,8 @@ Game.bossDown = function (e) {
 function update(dt) {
   const p = G.p, c = G.c; G.time += dt;
   if (G.shake > 0) G.shake = Math.max(0, G.shake - dt * 14); if (G.flashT > 0) G.flashT -= dt;
-  if (G.run && G.run.zone === 'arena') { if (G.run.cd > 0) { G.run.cd -= dt; if (G.run.cd <= 0) C.text(p.x, p.y - 20, SB.t('fight'), '#fff', true); } else if (!G.run.over) { G.run.t += dt; if (G.run.t > 120) { G.run.over = true; G.run.exitT = 3; toast(SB.t('arena_draw'), '#ccc'); } } if (G.run.over) { G.run.exitT -= dt; if (G.run.exitT <= 0) { Game.leaveInstance(); return; } } }
+  if (G.run && G.run.pvp) SB.PVP.tick(dt);
+  else if (G.run && G.run.zone === 'arena') { if (G.run.cd > 0) { G.run.cd -= dt; if (G.run.cd <= 0) C.text(p.x, p.y - 20, SB.t('fight'), '#fff', true); } else if (!G.run.over) { G.run.t += dt; if (G.run.t > 120) { G.run.over = true; G.run.exitT = 3; toast(SB.t('arena_draw'), '#ccc'); } } if (G.run.over) { G.run.exitT -= dt; if (G.run.exitT <= 0) { Game.leaveInstance(); return; } } }
   const lockP = G.run && G.run.zone === 'arena' && G.run.cd > 0;
   if (!p.dead && !lockP) updatePlayer(p, dt);
   checkPortals(dt);
@@ -708,7 +712,8 @@ function update(dt) {
   G.achT = (G.achT || 0) + dt; if (G.achT > 2) { G.achT = 0; SB.UI.checkAch(); }
   // camera
   // rigid, whole-pixel follow: the hero stays on one exact screen pixel while the world scrolls in whole pixels (no jitter)
-  G.cam.x = Math.round(p.x) - Math.floor(G.W / 2); G.cam.y = Math.round(p.y) - Math.floor(G.H / 2);
+  const ct = G.run && G.run.spec && !G.run.spec.dead ? G.run.spec : p;
+  G.cam.x = Math.round(ct.x) - Math.floor(G.W / 2); G.cam.y = Math.round(ct.y) - Math.floor(G.H / 2);
   G.cam.x = U.clamp(G.cam.x, 0, Math.max(0, G.map.pw - G.W)); G.cam.y = U.clamp(G.cam.y, 0, Math.max(0, G.map.ph - G.H));
   if (G.map.pw < G.W) G.cam.x = (G.map.pw - G.W) / 2; if (G.map.ph < G.H) G.cam.y = (G.map.ph - G.H) / 2;
 }
@@ -775,6 +780,7 @@ function render() {
     else st_t = T + (e.ph || 0);
     if (e.kind === 'dummy') { st = e.flash > 0 ? 'hurt' : 'idle'; st_t = e.flash > 0 ? 0 : T; }
     if (e.iframes > 0 && e.kind === 'player') ctx.globalAlpha = 0.55 + 0.2 * Math.sin(T * 40);
+    if (e.ghost) ctx.globalAlpha = 0.25;
     if (e.sk && e.sk.stealth && !dead) ctx.globalAlpha = Math.min(ctx.globalAlpha, 0.38);
     if (dead && e.fade < 0.3) ctx.globalAlpha = Math.max(0, e.fade / 0.3);
     if (e.kind === 'player' && st === 'dodge' && Math.floor(T * 60) % 3 === 0) FX.addGhost(key, st, st_t, e.x, e.y + foot, flip, null);
