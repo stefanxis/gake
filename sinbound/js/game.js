@@ -582,7 +582,7 @@ Game.enterZone = function (zid, o) {
   G.arriveCd = 0.5; for (const q of G.map.portals || []) q.armed = false;
   if (c.merc && !c.merc.down && zid !== 'arena') { const m = makeMerc(c); m.x = p.x - 12; m.y = p.y + 4; G.ents.push(m); }
   c.codex.zone[zid] = 1; G.zone = zid; G.cam.x = p.x - G.W / 2; G.cam.y = p.y - G.H / 2;
-  if (SB.UI) { SB.UI.zoneTitle(zid === 'world' && G.run && G.run.boss && D.BOSSES[G.run.boss] ? Object.assign({}, Z, { name: D.BOSSES[G.run.boss].name }) : Z); SB.UI.dirty = true; }
+  if (SB.UI) { SB.UI.zoneTitle((zid === 'world' || zid === 'dungeon') && G.run && G.run.boss && D.BOSSES[G.run.boss] ? Object.assign({}, Z, { name: D.BOSSES[G.run.boss].name }) : Z); SB.UI.dirty = true; }
   if (SB.tut) SB.tut('zone:' + zid);
   Game.persist();
 };
