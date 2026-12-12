@@ -255,6 +255,24 @@ function bossAI(e, dt) {
     case 'summon': {
       e.act = { t: 0, dur: 1.0, at: 0.5, fn: () => { let alive = G.ents.filter(x => x.kind === 'enemy' && !x.dead).length; for (let i = 0; i < 3 && alive < 7; i++, alive++) { const a = Math.random() * 6.28, x = e.x + Math.cos(a) * (R1 + 14), y = e.y + Math.sin(a) * (R1 + 14); if (blocked(x, y, 5)) continue; const m = makeEnemy(b.spawn, Math.max(1, e.lv - 4), x, y, { diff: e.diff }); m.ai.state = 'chase'; m.ai.alert = true; G.ents.push(m); C.fxRing(x, y, 10, '#c9f', 0.4); } } }; break;
     }
+    /* attacks added with the round-5 bosses: fan = a volley of orbs in an arc, rain = a trail of blasts walking toward you, beam = a long telegraphed lance, nova = two nested bursts around the boss */
+    case 'fan': {
+      e.act = { t: 0, dur: 1.2 / sp, at: 99 }; C.fxRing(e.x, e.y, R1 + 6, D.ELE_COLOR[b.ele], 0.4);
+      const shots = ph === 2 ? 9 : 7, volley = () => { if (e.dead) return; for (let i = 0; i < shots; i++) { const a = ang + (i - (shots - 1) / 2) * 0.17; C.shoot(e, e.x, e.y, a, { mul: 0.85 * mulD, ele: b.ele, mag: true }, { speed: 105, life: 2.6, r: 3, col: D.ELE_COLOR[b.ele], kind: 'orb' }); } };
+      C.delay(0.45 / sp, volley); C.delay(0.85 / sp, volley); if (ph >= 1) C.delay(1.25 / sp, volley); break;
+    }
+    case 'rain': {
+      e.act = { t: 0, dur: 1.6 / sp, at: 99 }; const n = ph === 2 ? 8 : 6, d0 = Math.hypot(tgt.x - e.x, tgt.y - e.y);
+      for (let i = 0; i < n; i++) { const f = Math.min(1, (R1 + 20 + i * 28) / Math.max(40, d0 + 60)); C.tele(e, 'circle', e.x + (tgt.x - e.x) * f + R.r(-14, 14), e.y + (tgt.y - e.y) * f + R.r(-14, 14), 20 + (i % 2) * 6, 0.7 + i * 0.12 / sp, Object.assign({}, o, { mul: 1.15 * mulD, kb: 30 })); } break;
+    }
+    case 'beam': {
+      e.act = { t: 0, dur: 1.5 / sp, at: 99 }; C.tele(e, 'line', e.x, e.y, 280, 1.0 / sp, Object.assign({}, o, { mul: 1.9 * mulD }), { ang, w: R1 * 0.55 });
+      if (ph >= 1) C.tele(e, 'line', e.x, e.y, 280, 1.25 / sp, Object.assign({}, o, { mul: 1.5 * mulD }), { ang: ang + 0.5, w: R1 * 0.4 }), C.tele(e, 'line', e.x, e.y, 280, 1.25 / sp, Object.assign({}, o, { mul: 1.5 * mulD }), { ang: ang - 0.5, w: R1 * 0.4 }); break;
+    }
+    case 'nova': {
+      e.act = { t: 0, dur: 1.4 / sp, at: 99 }; C.tele(e, 'circle', e.x, e.y, R1 * 2.2, 0.9 / sp, Object.assign({}, o, { mul: 1.4 * mulD }));
+      C.tele(e, 'circle', e.x, e.y, R1 * 3.6, 1.35 / sp, Object.assign({}, o, { mul: 1.2 * mulD, kb: 90 })); break;
+    }
     case 'hazard': {
       e.act = { t: 0, dur: 1.5 / sp, at: 99 }; for (let i = 0; i < 7; i++) { const x = tgt.x + (i ? R.r(-80, 80) : 0), y = tgt.y + (i ? R.r(-60, 60) : 0); C.tele(e, 'circle', x, y, 22, 1.0 + i * 0.08, Object.assign({}, o, { mul: 1.1 * mulD, kb: 30 })); } break;
     }
@@ -543,9 +561,10 @@ Game.enterZone = function (zid, o) {
     G.run = { zone: 'dungeon', diff, room: 0, rooms: ['fight', 'elite', 'treasure', 'boss'], t0: G.time, kills: 0, n: Date.now() & 0xffff, challenge: !!o.challenge, lv: 0, boss: o.boss || null };
     G.ents.push(p); buildRoom(0);
   } else if (zid === 'world') {
-    G.run = { zone: 'world', diff, t0: G.time, kills: 0, challenge: !!o.challenge, lv: D.BOSSES[Z.boss].lv[diff] };
-    G.map = SB.makeMap('world', { seed: seedFor('world'), room: 'boss' }); G.ents.push(p);
-    const bs = { x: (G.map.w - 10) * TS, y: (G.map.h / 2) * TS }; const e = makeBoss(Z.boss, diff, bs.x, bs.y); G.ents.push(e); G.boss = e;
+    const wbid = D.BOSSES[o.boss] && D.BOSSES[o.boss].world ? o.boss : Z.boss, wb = D.BOSSES[wbid];
+    G.run = { zone: 'world', diff, t0: G.time, kills: 0, challenge: !!o.challenge, lv: wb.lv[diff], boss: wbid };
+    G.map = SB.makeMap('world', { seed: seedFor('world') + (wbid === Z.boss ? 0 : wbid.length * 131), room: 'boss', theme: wb.arena || null }); G.ents.push(p);
+    const bs = { x: (G.map.w - 10) * TS, y: (G.map.h / 2) * TS }; const e = makeBoss(wbid, diff, bs.x, bs.y); G.ents.push(e); G.boss = e;
   } else if (zid === 'arena') {
     G.map = SB.makeMap('arena', { seed: seedFor('arena') + (Date.now() & 255) }); G.ents.push(p);
     const botc = SB.botChar(c.lv, o.cls || 'swordsman', diff); const bot = makeBot(botc, diff); bot.x = G.map.botSpawn.x; bot.y = G.map.botSpawn.y; G.ents.push(bot);
@@ -600,7 +619,7 @@ function checkPortals(dt) {
   }
 }
 Game.startDungeon = function (diff, challenge) { Game.enterZone('dungeon', { diff, challenge }); };
-Game.startWorld = function (diff, challenge) { Game.enterZone('world', { diff, challenge }); };
+Game.startWorld = function (diff, challenge, boss) { Game.enterZone('world', { diff, challenge, boss }); };
 Game.startArena = function (cls, diff) { Game.enterZone('arena', { cls, diff }); };
 Game.playerDied = function () {
   const p = G.p; SB.stat('deaths'); G.state2 = 'dead';

@@ -4,7 +4,7 @@
 > **Rule from the owner: work one system at a time; after each system finishes, publish the artifact and send screenshots for testing. Keep going without waiting for a command.**
 > Artifact slug `0022aeab-fb47-4879-8557-d2fe27aa2468` (publish with `publish_files`, base_version = latest). Branch `claude/adoring-tesla-w6sn4s`.
 
-Last updated: 2026-12-12 (system 3 items shipped for testing; next = system 4 monsters)
+Last updated: 2026-12-12 (system 4 monsters + bosses built, being published; next = system 5 bots/PvP)
 
 ## Owner decisions (latest)
 - New map-themed monsters: **300** (was 1,000). Still procedural (recombined parts/palettes) with sprite animation.
@@ -19,9 +19,21 @@ Last updated: 2026-12-12 (system 3 items shipped for testing; next = system 4 mo
 | 1 | **Book-style UI** (windows + 4-step character creation screen) | SHIPPED for testing (polish items below remain) |
 | 2 | 3 new classes (nun, assassin, fist monk) + skills + class items + sprites | SHIPPED (v1797041481-cdf4) |
 | 3 | Item overhaul >= 1,400, unique icons, random affixes/drops, monster drop info on map panel | SHIPPED (v1797042381-9a99) |
-| 4 | 300 themed monsters w/ animation, 10 new bosses (5 world + 5), per-level balance, finish level cap 250 | not started |
+| 4 | 300 themed monsters w/ animation, 10 new bosses (5 world + 5), per-level balance, finish level cap 250 | SHIPPED for testing (see section below) |
 | 5 | Realistic bots (behaviour/gear/chat/life-cycle), then PvP 1v1..10v10 with many maps + strong bots | not started (bots.js half-written by a killed agent) |
 | 6 | Guild system (create/join/roster/ranking/war) | not started (stubs guild.js / pvp.js) |
+
+## System 4 — Monsters + bosses: status (SHIPPED for testing)
+All art drawn by code. Files: `js/data_mon2.js`, `js/sprites_mon2.js`, `js/data_boss2.js`, `js/sprites_boss2.js` (+ small edits in sprites.js `SP._x`, game.js boss AI/world entry, ui.js gate panel, world.js `o.theme`, lang.js `worldb`).
+- **300 new monsters** `mz_<zone>_<n>`: 36 field maps x 8-9 monsters (28 theme vocab tables, 110 body presets on 7 animated body plans: biped / quad / crawler / blobby / floater / flyer / plant), each with idle/walk/attack/cast/hurt/death animation, own name EN+TH, element, drops (`SB.monsterMats` hash tiers). They are appended to each map's spawn pool (pool ~ 13-17 per map; spawn rank weighting puts tougher ones in outer rings).
+- **Balance:** per-map average HP / ATK / DEF of the new monsters is normalised to the map's original monsters (clamped x0.6..2.2; sky/jungle/void3 def a bit lower because of the clamp); all scaling by level still goes through `D.enemyMul(lv)` (unchanged, Lv1..250).
+- **10 new bosses** (5 World Bosses + 5 Trial Bosses), each a bespoke code-drawn 128x128 sprite, 3 phases, 3 difficulties, drops: boss mats + 6 special mats + generic unique roll:
+  - World (entered from a stone gate on a field map; own themed arena): World-Tree Warden (jungle, Lv18/70/140), Abyssal Leviathan (sunken, 30/95/170), Thunder Roc (canyon2, 42/120/200), Ignarok Cinder Drake (volcano3, 55/140/225), Voidforged Colossus (voidend, 70/170/250). Pride Archon keeps its Sky gate. Gate panel lists all world bosses; `Game.enterZone('world',{diff,boss})`.
+  - Trials (dungeon run): Brass Overseer (clockwork 22/75/165), Sandbound Pharaoh (desert 26/88/178), Forge Tyrant (volcano2 30/100/192), Brood Queen (void2 34/115/208), Rime Matriarch (sky2 38/130/225).
+  - 4 new boss attacks in `bossAI`: `fan` (arc volley), `rain` (blast trail), `beam` (long lance), `nova` (nested bursts).
+- **Boss balance:** measured with the duel harness (`scratchpad/auto/duel2.js`, auto-battle bot, tier gear): HP/ATK base values calibrated so boss HP / player damage and boss damage / player HP at the Normal level match the first seven bosses (hp/P ~ 560-620, P/hp ~ .12-.13). Higher difficulties follow the same `hpMul` / level curve as the old bosses.
+- **Level cap 250:** verified: exp curve, enemy/boss multipliers, paragon after 250, zone bands up to Lv250, GM level setter all work (no NaN).
+Honest limits: monsters are procedural compositions (body preset x palette x flags) - silhouettes inside one body plan are similar; boss balance above Lv42 is by the shared level curve (harness gear model is only validated to ~Lv40); new bosses have no boss-specific unique sets yet (they use the generic unique roll + special mats).
 
 ## System 3 — Item overhaul: status (SHIPPED for testing)
 All art is drawn by code (`js/icons_items2.js` parametric painters; `js/items2.js`, `js/items3.js` generate the catalog deterministically at load).
@@ -62,7 +74,7 @@ Still to do for system 1:
 
 ## Leftovers from older rounds
 - `full3` bench data not assembled into `js/build.js` (`node gen_bench.js full3` -> `./assemble.sh`, verify `SB.Build.bossSig()`).
-- LEVELS agent work half-applied (level cap 250: wide level bands, exp curve, GM level setter) — finish in system 4.
+- Level cap 250: DONE in system 4 (verified).
 - BOTS agent work half-applied (`js/bots.js`, `lang_bots.js`) — redo in system 5.
 - Slumbering Wyrm trial still uses the crimson-palace dungeon theme (ice theme would fit).
 - Keyboard nav for tutorial/auto popups; gamepad zoom; sparse swamp/marsh/volcano3 maps.

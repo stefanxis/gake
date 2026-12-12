@@ -1189,4 +1189,5 @@ function mkRemap(bp, np) {
     def(id, o.cell, o);
   }
 })();
+SP._x = { def, RP, eye, flame, hash, BR, AC, EP, DEFS, TAU, PI, batWing, spike, rig };
 })();

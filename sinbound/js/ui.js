@@ -312,8 +312,11 @@ panels.gate = function (a) {
     const list = Object.keys(D.BOSSES).filter(k => D.BOSSES[k].trial && (!a.boss || a.boss === k));
     h += `<h4>${T('trials')}</h4><div class="dim sm">${T('trials_desc')}</div>${K === 'trial' ? `<div>${dsel('dd', c.unlock.diff.dungeon)}</div>${chk}` : ''}<div class="btns">${list.map(k => { const b = D.BOSSES[k]; return `<button class="b sm" data-a="gtrial" data-b="${k}" ${c.lv >= b.lv[0] - 2 ? '' : 'disabled'}>${IC('sin:' + b.sin, 's')} ${N(b.name)} <span class="dim">Lv ${b.lv[s.dd]}</span></button>`; }).join('')}</div>`;
   }
-  if (K === 'world' || K === 'all') h += `<h4>${N(wz.name)} <span class="dim">Lv ${D.BOSSES[wz.boss].lv[s.wd]}</span></h4><div>${dsel('wd', c.unlock.diff.world)}</div><div class="dim">${T('world_desc')} · ${T('weak')}: ${D.BOSSES[wz.boss].weak.join(', ')}</div>${K === 'world' ? chk : ''}${c.lv >= wz.req ? btn('gworld', T('enter'), '', '') : `<span class="bad">${T('unlock_lv', { n: wz.req })}</span>`}`;
-  const title = K === 'dungeon' ? N(dz.name) : K === 'world' ? N(wz.name) : K === 'trial' ? T('trials') : T('gate');
+  if (K === 'world' || K === 'all') {
+    const wl = Object.keys(D.BOSSES).filter(k => D.BOSSES[k].world && (!a.boss || a.boss === k));
+    h += `<h4>${T('worldb')}</h4><div class="dim sm">${T('world_desc')}</div><div>${dsel('wd', c.unlock.diff.world)}</div>${K === 'world' ? chk : ''}<div class="btns">${wl.map(k => { const b = D.BOSSES[k]; return `<button class="b sm" data-a="gworld" data-b="${k}" ${c.lv >= b.lv[0] - 2 ? '' : 'disabled'}>${IC('sin:' + b.sin, 's')} ${N(b.name)} <span class="dim">Lv ${b.lv[s.wd]} · ${T('weak')}: ${b.weak.join(', ')}</span></button>`; }).join('')}</div>`;
+  }
+  const title = K === 'dungeon' ? N(dz.name) : K === 'world' ? (a.boss ? N(D.BOSSES[a.boss].name) : T('worldb')) : K === 'trial' ? T('trials') : T('gate');
   return { title, html: h };
 };
 panels.npc_portal = () => panels.gate({ k: 'all' });
@@ -368,7 +371,7 @@ acts.pdiff = d => { UI.st.pt[d.k] = +d.v; UI.render(); };
 acts.pch = (d, e, v) => { UI.st.pt.ch = e.target.checked; };
 acts.gdun = () => { const s = UI.st.pt; UI.close(); SB.Game.startDungeon(s.dd, s.ch); };
 acts.gtrial = d => { const s = UI.st.pt; UI.close(); SB.Game.enterZone('dungeon', { diff: s.dd, challenge: s.ch, boss: d.b }); };
-acts.gworld = () => { const s = UI.st.pt; UI.close(); SB.Game.startWorld(s.wd, s.ch); };
+acts.gworld = d => { const s = UI.st.pt; UI.close(); SB.Game.startWorld(s.wd, s.ch, d && d.b); };
 
 panels.npc_guild = function () {
   const c = C0(), g = c.guild; SB.Q.genBounties(); let rank = 0; D.GUILD_RANKS.forEach((x, i) => { if (g.xp >= x) rank = i; });

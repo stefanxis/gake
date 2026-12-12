@@ -27,7 +27,7 @@ const WALK = v => v === 0 || v === 4;
 /* ======================== generator toolkit ======================== */
 function kit(zid, Z, o) {
   const w = o.w || Z.w, h = o.h || Z.h, rng = SB.makeRng(o.seed || 12345);
-  const m = { id: zid, w, h, t: new Uint8Array(w * h), theme: Z.theme, spawns: [], npcs: [], portals: [], doors: [], blds: [], chests: [], pw: w * TS, ph: h * TS, road: new Uint8Array(w * h), labels: [], props: [], mode: WALLMODE[Z.gen] ? 'wall' : 'deco' };
+  const m = { id: zid, w, h, t: new Uint8Array(w * h), theme: o.theme || Z.theme, spawns: [], npcs: [], portals: [], doors: [], blds: [], chests: [], pw: w * TS, ph: h * TS, road: new Uint8Array(w * h), labels: [], props: [], mode: WALLMODE[Z.gen] ? 'wall' : 'deco' };
   m.opt = Z.opt || {};
   const k = { m, w, h, rng, Z, seed: o.seed || 12345 };
   k.rr = (a, b) => a + Math.floor(rng() * (b - a + 1));
@@ -340,7 +340,7 @@ function finishField(k) {
   m.maxd = maxd;
   return m;
 }
-function instName(ig) { if (ig.k === 'dungeon') return D.ZONES.dungeon.name; if (ig.k === 'world') return D.ZONES.world.name; if (ig.k === 'arena') return D.ZONES.arena.name; if (ig.k === 'trial') return D.BOSSES[ig.boss].name; return { en: '?', th: '?' }; }
+function instName(ig) { if (ig.k === 'dungeon') return D.ZONES.dungeon.name; if (ig.k === 'world') return ig.boss && D.BOSSES[ig.boss] ? D.BOSSES[ig.boss].name : D.ZONES.world.name; if (ig.k === 'arena') return D.ZONES.arena.name; if (ig.k === 'trial') return D.BOSSES[ig.boss].name; return { en: '?', th: '?' }; }
 SB.instName = instName;
 
 /* ======================== the town ======================== */
