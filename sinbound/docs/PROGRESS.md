@@ -4,7 +4,7 @@
 > **Rule from the owner: work one system at a time; after each system finishes, publish the artifact and send screenshots for testing. Keep going without waiting for a command.**
 > Artifact slug `0022aeab-fb47-4879-8557-d2fe27aa2468` (publish with `publish_files`, base_version = latest). Branch `claude/adoring-tesla-w6sn4s`.
 
-Last updated: 2026-12-12 (system 9 endless tower v2 SHIPPED v1797072426-29e4; next: R6 bosses)
+Last updated: 2026-12-12 (systems 10 boss rework + 11 pets + visual layer 1 built; next: publish, then R7 crafting)
 
 ## Owner decisions (latest)
 - New map-themed monsters: **300** (was 1,000). Still procedural (recombined parts/palettes) with sprite animation.
@@ -30,8 +30,8 @@ Housing and Life Skills are EXCLUDED (owner). One system at a time; after each: 
 | 7 | A1 | World Event (random map events, town invasion, rift, rewards) | DONE + SHIPPED (v1797071575-95ec); see System 7 section |
 | 8 | R1 | Bots v2 (routines/personality/chat variety/guild ties) | DONE + SHIPPED (v1797072083-f05e); see System 8 section |
 | 9 | A2 | Endless Dungeon | DONE + SHIPPED (v1797072426-29e4); existing Endless Tower extended, see System 9 |
-| 10 | R6 | Boss rework (mechanics, telegraphs, unique sets for 10 new bosses, balance sweep of 17 bosses x 3 diffs) | PARTIAL: balance sweep DONE (153 fights, auto-battle, swordsman/mage/archer, tier-2 random gear, each boss at its own Normal/Hard/Nightmare level): wins 130/153 = 85% (Normal 49/51, Hard 44/51, Nightmare 37/51; archer 44, swordsman 44, mage 42 of 51); no boss below 6/9; avg fight 95 s. So scaling to Lv250 is consistent for that gear model. Still TODO: boss mechanics/telegraphs, unique sets for the 10 new bosses |
-| 11 | B4 | Pet & Companion | TODO |
+| 10 | R6 | Boss rework | DONE (v-next): 120 boss uniques (15 bosses x 2 class sets x 4 pieces) + Break mechanic + berserk warning + balance sweeps; see System 10 |
+| 11 | B4 | Pet & Companion | DONE (v-next), see System 11 |
 | 12 | R7 | Items/crafting (recipes with new mats, 6 special mats use) | TODO |
 | 13 | B1 | Awakening | TODO |
 | 14 | L1 | Seven Sin Story | TODO |
@@ -42,6 +42,7 @@ Housing and Life Skills are EXCLUDED (owner). One system at a time; after each: 
 | 19 | B2,B3,B5,B6 | Adv. skill tree, Transmog, Titles/Reputation, Runes | TODO |
 | 20 | C3,C4,C5,C6,L2,L4 | Auction (simulated), Party AI, Faction war (AI), Dynamic world, World progression, Weapon evolution | TODO |
 | 21 | R5,R9,R10,R12,R13,R14,R15 | Monsters/maps/dungeons/auto/UI/save/mobile polish | TODO |
+| 22 | V1 (user request) | Visual fidelity pass: more detail/texture/realism in code-drawn sprites, tilesets, assets | IN PROGRESS: layer 1 shipped (shade.js: baked rim light/occlusion/grain on every sprite frame + tile/object/building, zone colour grade, world-locked grain, player light pool). TODO: per-tileset detail upgrades, props, item icons, boss/monster hand detail |
 Honesty notes for the owner: R15 (mobile/low-end) can only be checked with emulation here, not real devices; every "multiplayer" feature (C3,C5, bots, guilds) stays a labelled local simulation; balance stays validated only vs auto-battle bots.
 
 ## System 4 — Monsters + bosses: status (SHIPPED for testing)
@@ -162,3 +163,23 @@ Audit first: an **Endless Tower already existed** (`dungeons.js` mode `tower`: f
 - **Hall of fame** in the tower panel: you vs all 500 BOTs. BOT floors are SIMULATED (derived from level, gear, dungeon count, +-7 hash jitter) - they are not real attempts.
 - Tested: traits appear on floors 3+ (swift, squad, brutal ... seen), marks 16-20 for 8 floors, shop spends marks and adds the item, all 7 dungeon modes still start/finish (elem/rift blocked by level gates at Lv70 as designed), no console errors; regression suites green.
 - Honest limits: trait balance not measured with real play; hoard/marks rates unvalidated; the hall's BOT floors cap near 80 and are not tied to real tower difficulty; the "every 10 floors" boon rule in the roadmap is already stricter in the game (shrine every 5).
+
+
+## System 10 — Boss rework (roadmap R6) DONE
+- **Boss uniques** (`js/boss_uniques.js`, loaded after items3.js, which now exports `SB.ItemGen`): the 5 old bosses with empty drop lists + the 10 new bosses each drop **two four-piece class sets** (30 sets, 120 uniques, `bset_<boss>_<a|b>_<w|h|c|p>`), 2/3/4-piece bonuses in the boss's element + a sin bonus on 4 pieces, weapon/chest carry the boss element effect, icons drawn by code in the boss's own colour. `SB.bossUnique` makes 70% of the drops fit the player's class (when the boss has a set for it). Codex boss tab lists the sets and their class. Titan/Archon keep their original sets.
+- **Break** (`js/boss_mech.js`): draining a boss's poise bar (it was a no-op before) opens a 2.2 s Break: +25% damage taken (hook existed in combat.js, never used), boss moves at 60% speed, stars over its head, 12 s lockout. **Berserk warning** at 5 min (the +50% damage already existed in game.js, but silently).
+- Bug fixed: `wb_ignarok` name was a plain string (no Thai).
+- Balance (tier-2 random gear, auto-battle bots, swordsman/mage/archer): Nightmare 42/51 wins with Break vs 37/51 before (Break makes bosses a bit easier, +~10 points; accepted). NOTE: an intermediate sweep that looked like 148/153 was run at gear TIER 3/4 by mistake, not comparable.
+- Audited but unchanged: telegraphs (fill-progress + hatch + end flash) already read clearly; per-boss new mechanics beyond Break were not added. Six special mats (whet, blessed, goldleaf...) still have no recipe use -> system 12.
+
+## System 11 — Pet & Companion (roadmap B4) DONE
+- `js/pets.js`, `js/lang_pets.js`; key **P** + menu button; save field `c.pet`.
+- 13 pets in 5 roles (attacker / healer / guardian / support / collector), 5 common + 5 rare + 3 legendary, all drawn by code (3 forms each: size, glow, orbiting sparks and crown grow with evolution; icons rendered from the same painter).
+- 2 pets follow you at a time (both fight, both give an always-on aura via a wrapper on `SB.calcStats`); each has one auto-cast skill (bite, dive, hex bolt, bloom heal, dew heal+cleanse, shell barrier, stomp stun, mana light, echo sight crit buff, treasure dig, phoenix rekindle, shadow pounce x3, dragon breath). Damage goes through the player's own stats (`Combat.hit(player, ..., {pet:1})`).
+- Levels to 30 (kills, benched pets get 25%), evolution at pet Lv10 and Lv20 (shards + gold). Eggs: drop from bosses (more from world bosses), elites, rarely normal mobs; sold in town (1.2k / 15k / 120k gold); they hatch after 40/90/180 kill-points (boss 15, elite 3); duplicates become pet shards.
+- Tested: all 13 skills fire in a field with 6 foes; heal/barrier/buff/gold effects confirmed; hatch, evolve, shop, panel render (TH); no console errors; regression suites green.
+- Honest limits: pet balance unmeasured against real players; BOTs have no pets; pets do not appear in PvP/arena; skill power is a guess.
+
+## System 22 — Visual fidelity (user request) layer 1
+- `js/shade.js`: sprite frames baked through `bakeDir` get rim light (top-left), occlusion (bottom-right), vertical fall-off and grain; tiles/walls/doors/objects/buildings get grain + mottling + speckle (floors keep tiling) and rim/occlusion (objects); screen-space layer adds zone colour grade, world-locked grain overlay and a warm light pool around the player. `Shade.on=false` (or `window.__noshade`) turns it off for A/B.
+- Honest limit: this is shading on top of the existing 16px-grid pixel art, not higher resolution. Real extra detail needs per-asset redraws (planned next, tilesets first).

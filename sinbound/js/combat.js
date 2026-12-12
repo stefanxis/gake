@@ -140,7 +140,7 @@ C.hit = function (att, tgt, o) {
     tgt.poise -= (d * 0.6 + 8) * (o.poise || 1) * (o.stag ? 3 : 1);
     if (tgt.poise <= 0) {
       tgt.poise = tgt.poiseMax;
-      if (tgt.kind === 'boss') { /* bosses are never interrupted by being hit (no break/stun) */ }
+      if (tgt.kind === 'boss') { if (SB.bossBreak) SB.bossBreak(tgt); /* never interrupted, but a Break opens a short damage window (boss_mech.js) */ }
       else { tgt.stagger = 0.55; tgt.act = null; }
     } else if (o.stag && tgt.kind !== 'boss') { tgt.stagger = Math.max(tgt.stagger, 0.4); tgt.act = null; }
   }
@@ -245,7 +245,7 @@ C.dropLoot = function (e, boss, diff) {
     const b = D.BOSSES[e.bid];
     for (const m in b.mats) groundItem(e.x, e.y, SB.mat(m, R.i(b.mats[m][0], b.mats[m][1])));
     c.pity.boss++;
-    if (R.chance(0.35) || c.pity.boss >= 3) { c.pity.boss = 0; groundItem(e.x, e.y, b.uniques.length ? SB.genUnique(R.pick(b.uniques), ilvl) : SB.genItem(ilvl, { min: 6, bonus: 2 })); }
+    if (R.chance(0.35) || c.pity.boss >= 3) { c.pity.boss = 0; groundItem(e.x, e.y, (b.uniques.length && SB.bossUnique ? SB.bossUnique(b, ilvl) : b.uniques.length ? SB.genUnique(R.pick(b.uniques), ilvl) : SB.genItem(ilvl, { min: 6, bonus: 2 }))); }
     if (e.lv >= 20 || diff.rar > 0) { if (R.chance(0.5 + diff.rar * 0.2)) groundItem(e.x, e.y, SB.cons('steak', 1)); }
   }
 };

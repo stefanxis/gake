@@ -155,4 +155,6 @@ SB.dropsHtml = function (ids, lv) {
   }
   return h + '</details>';
 };
+/* shared with boss_uniques.js */
+SB.ItemGen = { addUnique, specFor, stat, CSEC, KIT, ELE, WNAME, PIECE, DEFF, EFX, hash, secs, tierIdx, CLS };
 })();

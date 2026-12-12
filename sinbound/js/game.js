@@ -832,6 +832,7 @@ function render() {
   FX.drawPillar(ctx, G.dtv || 0.016);
   if (SB.GM) SB.GM.draw(ctx, { x: cx, y: cy }); // GM god-view overlay
   ctx.restore();
+  if (SB.postDraw) for (let i = 0; i < SB.postDraw.length; i++) { try { SB.postDraw[i](ctx, W, H, cx, cy, T); } catch (er) { console.error('[post]', er); SB.postDraw.splice(i--, 1); } }
   // vignette & low hp
   const hpf = p.hp / p.maxHp;
   if (hpf < 0.3 && !p.dead) { ctx.fillStyle = 'rgba(180,0,0,' + (0.15 + 0.1 * Math.sin(T * 8)) * (1 - hpf / 0.3) + ')'; ctx.fillRect(0, 0, W, H); }

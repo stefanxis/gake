@@ -24,7 +24,7 @@ const ADD = {
     pal: ['#e8d34a', '#4a3a10', '#8ae0ff'], spawn: mz('canyon2', 3), sp: { plan: 'flyer', k: 4.4, sub: 'bird' },
     phases: ph([1, ['fan', 'charge', 'cone'], 1.05, 0, L('Gliding', 'ร่อนลม')], [0.66, ['fan', 'rain', 'charge', 'ring'], 1.2, 0, L('Stormcall', 'เรียกพายุ')], [0.33, ['fan', 'beam', 'nova', 'charge'], 1.4, 1.2, L('Thunderstrike', 'อัสนีบาต')]),
     mats: { sinshard: [4, 6], spark: [7, 12], goldleaf: [1, 2] }, lv: [42, 120, 200], hpMul: [1, 1.3, 1.75] },
-  wb_ignarok: { name: 'Ignarok, Cinder Drake', sin: 'wrath', world: true, arena: 'volcano', hp: 4230, atk: 13.6, def: 18, spd: 32, xp: 2000, ele: 'fire', size: 20, poise: 800, weak: ['ice'], res: { fire: 80 },
+  wb_ignarok: { name: L('Ignarok, Cinder Drake', 'อิกนาร็อก มังกรเถ้าถ่าน'), sin: 'wrath', world: true, arena: 'volcano', hp: 4230, atk: 13.6, def: 18, spd: 32, xp: 2000, ele: 'fire', size: 20, poise: 800, weak: ['ice'], res: { fire: 80 },
     pal: ['#a02a10', '#2a0a06', '#ffb030'], spawn: mz('volcano3', 4), sp: { plan: 'quad', k: 4.5, wings: 1, horns: 1, plates: 1, tail: 1.5, neck: 1, high: 1, fx: 'flame' },
     phases: ph([1, ['cone', 'slam', 'fan'], 1, 0, L('Smoldering Wings', 'ปีกคุกรุ่น')], [0.66, ['beam', 'nova', 'charge', 'hazard'], 1.15, 0, L('Cinder Storm', 'พายุเถ้า')], [0.33, ['nova', 'beam', 'ring', 'hazard', 'charge'], 1.3, 1.25, L('Inferno Reborn', 'อัคคีเกิดใหม่')]),
     mats: { sinshard: [4, 7], ember: [8, 14], whet: [1, 2] }, lv: [55, 140, 225], hpMul: [1, 1.35, 1.85] },

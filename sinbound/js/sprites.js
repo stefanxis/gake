@@ -241,6 +241,7 @@ function bakeDir(D, dir) {
       let fr;
       if (src) { const sn = CNT[src], si = src === 'idle' ? i % sn : src === 'attack' && st === 'cast' ? [0, 1, 2, 4][i] : min(sn - 1, round(i * (sn - 1) / max(1, n - 1))); fr = renderFrame(D, src, si, sn, dir); }
       else fr = renderFrame(D, st, i, n, dir);
+      if (SB.Shade && SB.Shade.on) SB.Shade.frame(fr.d, cw, ch, row * 7 + i);
       cx.putImageData(new ImageData(new Uint8ClampedArray(fr.d.buffer), cw, ch), i * cw, row * ch);
       const wd = new Uint32Array(fr.d.length); for (let q = 0; q < wd.length; q++) wd[q] = fr.d[q] ? 0xffffffff : 0;
       cx2.putImageData(new ImageData(new Uint8ClampedArray(wd.buffer), cw, ch), i * cw, row * ch);
