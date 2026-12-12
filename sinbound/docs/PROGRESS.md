@@ -4,7 +4,7 @@
 > **Rule from the owner: work one system at a time; after each system finishes, publish the artifact and send screenshots for testing. Keep going without waiting for a command.**
 > Artifact slug `0022aeab-fb47-4879-8557-d2fe27aa2468` (publish with `publish_files`, base_version = latest). Branch `claude/adoring-tesla-w6sn4s`.
 
-Last updated: 2026-12-12 (system 7 world events SHIPPED v1797071575-95ec; next: R1 bots v2)
+Last updated: 2026-12-12 (system 8 bots v2 SHIPPED v1797072083-f05e; next: A2 Endless Dungeon)
 
 ## Owner decisions (latest)
 - New map-themed monsters: **300** (was 1,000). Still procedural (recombined parts/palettes) with sprite animation.
@@ -28,7 +28,7 @@ Housing and Life Skills are EXCLUDED (owner). One system at a time; after each: 
 | # | Roadmap id | System | State |
 |---|---|---|---|
 | 7 | A1 | World Event (random map events, town invasion, rift, rewards) | DONE + SHIPPED (v1797071575-95ec); see System 7 section |
-| 8 | R1 | Bots v2 (routines/personality/chat variety/guild ties) | DONE (see System 8 section) |
+| 8 | R1 | Bots v2 (routines/personality/chat variety/guild ties) | DONE + SHIPPED (v1797072083-f05e); see System 8 section |
 | 9 | A2 | Endless Dungeon | TODO |
 | 10 | R6 | Boss rework (mechanics, telegraphs, unique sets for 10 new bosses, balance sweep of 17 bosses x 3 diffs) | PARTIAL: balance sweep DONE (153 fights, auto-battle, swordsman/mage/archer, tier-2 random gear, each boss at its own Normal/Hard/Nightmare level): wins 130/153 = 85% (Normal 49/51, Hard 44/51, Nightmare 37/51; archer 44, swordsman 44, mage 42 of 51); no boss below 6/9; avg fight 95 s. So scaling to Lv250 is consistent for that gear model. Still TODO: boss mechanics/telegraphs, unique sets for the 10 new bosses |
 | 11 | B4 | Pet & Companion | TODO |
