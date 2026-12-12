@@ -218,3 +218,6 @@ Audit first: an **Endless Tower already existed** (`dungeons.js` mode `tower`: f
 - Also: HUD menu button row now wraps (max-width) because there are too many buttons.
 - Tested (`b6/g15.js`): points/buy/respec, enter tier 1, boss lv 243 / 1.07M HP, clear → best/marks/ach, Mythic (rar 6, iLv 255), shop, ranking; screenshots OK; smoke/t7b/c2/b5/e1 errs none.
 - Honest limits: tier difficulty NOT balanced against real play (no sweep run); ranking is simulated; Mythic is rarity 6 gear with the normal affix generator (no special Mythic effects yet).
+
+## HUD menu fold (user request) DONE
+- `js/hudmenu.js`: all menu buttons fold into one ☰ toggle (bottom-right, remembered in localStorage `sinbound_menu_open`, default closed; picking a panel folds it again; red dot on the toggle when a hidden button has a notification dot). Hotkeys unaffected; other modules' buttons stay direct children of #menubtns so new ones work automatically. Test `b6/h1.js`: closed 1/17 visible, open 16/17 (1 = admin GM button hidden), panel opens, hotkey works while closed; smoke/t7b clean.
