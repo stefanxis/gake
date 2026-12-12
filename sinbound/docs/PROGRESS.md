@@ -29,7 +29,7 @@ Housing and Life Skills are EXCLUDED (owner). One system at a time; after each: 
 |---|---|---|---|
 | 7 | A1 | World Event (random map events, town invasion, rift, rewards) | DONE + SHIPPED (v1797071575-95ec); see System 7 section |
 | 8 | R1 | Bots v2 (routines/personality/chat variety/guild ties) | DONE + SHIPPED (v1797072083-f05e); see System 8 section |
-| 9 | A2 | Endless Dungeon | TODO |
+| 9 | A2 | Endless Dungeon | DONE (existing Endless Tower extended; see System 9 section) |
 | 10 | R6 | Boss rework (mechanics, telegraphs, unique sets for 10 new bosses, balance sweep of 17 bosses x 3 diffs) | PARTIAL: balance sweep DONE (153 fights, auto-battle, swordsman/mage/archer, tier-2 random gear, each boss at its own Normal/Hard/Nightmare level): wins 130/153 = 85% (Normal 49/51, Hard 44/51, Nightmare 37/51; archer 44, swordsman 44, mage 42 of 51); no boss below 6/9; avg fight 95 s. So scaling to Lv250 is consistent for that gear model. Still TODO: boss mechanics/telegraphs, unique sets for the 10 new bosses |
 | 11 | B4 | Pet & Companion | TODO |
 | 12 | R7 | Items/crafting (recipes with new mats, 6 special mats use) | TODO |
@@ -152,3 +152,13 @@ Still to do for system 1:
 - Chat v2: 11 topic families (~90 EN+TH lines) with placeholders (zone/boss/item/guild/level/rating/names), time-of-day greetings, newbie vs veteran talk, congratulations to bots that levelled, rants/jokes, per-bot style (5 tones x 7 quirks, talk rate), anti-repeat memory (70 lines) and a per-bot cooldown. 120-line sample = 119 unique, 0 unresolved placeholders. Old templates are still used for 30% (lfg/trade/brag).
 - Event reactions: world events (A1) now trigger BOT lines (rift/raid/surge/ambush/invasion start, win/fail) a few seconds later.
 - Honest limits: chat is still template-based (just much larger); routine zone is deterministic per slot, not a simulated path; bots in the field are still spawned by the old presence manager (picked by level band + online), the routine only changes how many appear per map; no bot-to-bot conversations (replies) yet.
+
+
+## System 9 — Endless Dungeon (roadmap A2) DONE
+Audit first: an **Endless Tower already existed** (`dungeons.js` mode `tower`: floors ever stronger, boss every 5th floor, boon shrine every 5 floors, best-floor record, milestone chests). So A2 was done as an extension, not a second dungeon.
+- `js/tower2.js` + `js/lang_tower2.js` (loaded after dungeons.js; wraps `Dungeons.H.tower.spawn/hud/reward`, the tower NPC panel and the result panel).
+- **Floor traits** from floor 3 (one random per fight floor): Swarm (+50% foes, -20% HP), Brutal (+25% HP, +35% dmg), Swift (+30% speed), Elite squad (+3 elites), Glass (-45% HP, +40% dmg), Hoard (+10% gold, +15% marks per hoard floor). Toast + HUD line + tracker line.
+- **Tower Marks** (`c.tw2.marks`): (floors x (1+0.5*diff) + 5 per boss floor) x hoard bonus x1.2 on a win; shown on the result panel; exchange in the tower NPC panel: Tower Cache (50, gear rarity >=5) and Tower Relic (120, unique roll).
+- **Hall of fame** in the tower panel: you vs all 500 BOTs. BOT floors are SIMULATED (derived from level, gear, dungeon count, +-7 hash jitter) - they are not real attempts.
+- Tested: traits appear on floors 3+ (swift, squad, brutal ... seen), marks 16-20 for 8 floors, shop spends marks and adds the item, all 7 dungeon modes still start/finish (elem/rift blocked by level gates at Lv70 as designed), no console errors; regression suites green.
+- Honest limits: trait balance not measured with real play; hoard/marks rates unvalidated; the hall's BOT floors cap near 80 and are not tied to real tower difficulty; the "every 10 floors" boon rule in the roadmap is already stricter in the game (shrine every 5).
