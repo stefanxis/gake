@@ -4,7 +4,7 @@
 > **Rule from the owner: work one system at a time; after each system finishes, publish the artifact and send screenshots for testing. Keep going without waiting for a command.**
 > Artifact slug `0022aeab-fb47-4879-8557-d2fe27aa2468` (publish with `publish_files`, base_version = latest). Branch `claude/adoring-tesla-w6sn4s`.
 
-Last updated: 2026-12-12 (systems 10,11 + visual layer 1 SHIPPED v1797075480-5669; next: R7 crafting (system 12))
+Last updated: 2026-12-12 (systems 10-15 done; 10-14 + visual layer 1 SHIPPED v1797076262-319d; 16-21 being split to sub-agents)
 
 ## Owner decisions (latest)
 - New map-themed monsters: **300** (was 1,000). Still procedural (recombined parts/palettes) with sprite animation.
@@ -35,7 +35,7 @@ Housing and Life Skills are EXCLUDED (owner). One system at a time; after each: 
 | 12 | R7 | Items/crafting (recipes with new mats, special mat uses, Rebase) | DONE (v-next), see System 12 |
 | 13 | B1 | Awakening | DONE (v-next), see System 13 |
 | 14 | L1 | Seven Sin Story | DONE (v-next), see System 14 |
-| 15 | L3 | Endgame after Lv250 | TODO |
+| 15 | L3 | Endgame after Lv250 | DONE, see System 15 |
 | 16 | R8,R11 | Class quests / quest system | TODO |
 | 17 | R2,R3,R4,C2 | Guild applications+hall, war v2, PvP AI | TODO |
 | 18 | A3,A4,A6 | Treasure hunt, Bounty, Raid boss | TODO |
@@ -209,3 +209,12 @@ Audit first: an **Endless Tower already existed** (`dungeons.js` mode `tower`: f
 - Choices have permanent effects: Mercy = +50 max HP, +4 DEF; Power = +1.5% damage, +0.5% crit (per choice). Finishing a chapter pays gold/XP/an item (+ Blessed Stone for Mercy, Whetstone for Power); your own sin gives x1.5 and a unique roll. All 7 done -> one of **3 endings** (Redemption if Mercy >= 5, Dominion if Power >= 5, else the Quiet Ledger) with a title and a permanent stat reward.
 - Tested: all 7 chapters start -> kill -> choose -> boss -> done, ending computed, stats applied, panel renders (TH), real trial dungeon spawns the Archon; no console errors; regression green.
 - Honest limits: story is text panels, not cutscenes/voiced scenes; "world echoes" are text only (the maps do not change - that is L2 World Progression); no sin-specific NPC dialogue in town yet; shop/price effects of choices are NOT implemented.
+
+## System 15 — Endgame after Lv250 (roadmap L3) DONE
+- `js/endgame.js`, key Y, `c.eg={rk,best,marks,spent,clears,mythic,ach,bestT}`. Needs Lv 250.
+- Paragon Skills: 10 nodes x 5 ranks; points = paragon level + 1 per 2 Abyss tiers cleared; respec 50,000 g.
+- Abyss Ladder: 30 tiers, sin bosses rotate; boss level = 240+3·tier (min), HP x(1+0.22(t-1)), ATK x(1+0.05(t-1)). Needs small `game.js` hook (`G.run.abyss` in makeBoss/buildRoom). Clear tier N to unlock N+1; first clear: Marks, gold, Mythic cache every 3rd tier; replays 8% Mythic.
+- Abyss Marks shop (Mythic cache, Void Thread, Blessed Stone, Rune Ink, Paragon Tome), 13 endgame achievements (award Marks), simulated BOT ranking (BOT rows estimated from level/gear).
+- Also: HUD menu button row now wraps (max-width) because there are too many buttons.
+- Tested (`b6/g15.js`): points/buy/respec, enter tier 1, boss lv 243 / 1.07M HP, clear → best/marks/ach, Mythic (rar 6, iLv 255), shop, ranking; screenshots OK; smoke/t7b/c2/b5/e1 errs none.
+- Honest limits: tier difficulty NOT balanced against real play (no sweep run); ranking is simulated; Mythic is rarity 6 gear with the normal affix generator (no special Mythic effects yet).

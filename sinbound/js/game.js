@@ -76,11 +76,11 @@ function makeEnemy(id, lv, x, y, o) {
   e.spawnIdx = o.spawnIdx; return e;
 }
 function makeBoss(bid, di, x, y) {
-  const b = D.BOSSES[bid], lv = b.lv[di], diff = D.DIFFS[di];
+  const b = D.BOSSES[bid], diff = D.DIFFS[di], ab = G.run && G.run.abyss, lv = ab && ab.bid === bid ? ab.lv : b.lv[di];
   const def = { pal: b.pal, shape: 'boss', size: b.size, ele: b.ele, ar: 'boss', spawn: b.spawn, mats: {}, gold: [0, 0], name: b.name };
   const e = baseEnt({ kind: 'boss', bid, id0: bid, def, lv, x, y, r: b.size * 0.9, team: 1 });
-  const bm = D.bossMul(lv); e.maxHp = Math.round(b.hp * bm.hp * b.hpMul[di]); e.hp = e.maxHp;
-  const st = { lv, P: b.atk * bm.atk * diff.dmg, def: b.def * bm.def, crit: 3, critDmg: 150, allDmg: 0, maxHp: e.maxHp, leech: 0, fx: new Set() };
+  const bm = D.bossMul(lv); e.maxHp = Math.round(b.hp * bm.hp * b.hpMul[di] * (ab && ab.bid === bid ? ab.hpX : 1)); e.hp = e.maxHp;
+  const st = { lv, P: b.atk * bm.atk * diff.dmg * (ab && ab.bid === bid ? ab.atkX : 1), def: b.def * bm.def, crit: 3, critDmg: 150, allDmg: 0, maxHp: e.maxHp, leech: 0, fx: new Set() };
   st.M = st.P; st.mdef = st.def * 0.8; for (const k in b.res) st['res' + cap(k)] = b.res[k];
   e.st = st; e.weak = b.weak; e.spd = b.spd; e.poiseMax = b.poise * (1 + 0.05 * lv); e.poise = e.poiseMax; e.diff = di;
   e.ai = { state: 'idle', t: 1.5, phase: 0, atkN: 0 }; e.t0 = G.time; return e;
@@ -527,7 +527,7 @@ function spawnAt(Z, s, idx, diff) {
   return makeEnemy(id, lv, s.x, s.y, { diff, elite, spawnIdx: idx });
 }
 function populateRoom(kind, i) {
-  const m = G.map, run = G.run, Z = D.ZONES.dungeon, bid = run.boss || Z.boss, b = D.BOSSES[bid]; const baseLv = b.lv[run.diff] - 2 + i; run.lv = baseLv;
+  const m = G.map, run = G.run, Z = D.ZONES.dungeon, bid = run.boss || Z.boss, b = D.BOSSES[bid]; const baseLv = (run.abyss && run.abyss.bid === bid ? run.abyss.lv : b.lv[run.diff]) - 2 + i; run.lv = baseLv;
   if (kind === 'boss') { const bs = m.bossSpawn; const e = makeBoss(bid, run.diff, bs.x, bs.y); G.ents.push(e); G.boss = e; return; }
   m.spawns.forEach((s, k) => {
     let elite = null; if (kind === 'elite' && k < 2) elite = [R.pick(Object.keys(D.ELITE_MODS))];
@@ -558,7 +558,7 @@ Game.enterZone = function (zid, o) {
   const p = G.p; p.dead = false; p.act = null; p.dash = null; p.status = {}; p.kx = p.ky = 0; p.iframes = 0; p.stagger = 0; p.stun = 0;
   const diff = o.diff || 0;
   if (zid === 'dungeon') {
-    G.run = { zone: 'dungeon', diff, room: 0, rooms: ['fight', 'elite', 'treasure', 'boss'], t0: G.time, kills: 0, n: Date.now() & 0xffff, challenge: !!o.challenge, lv: 0, boss: o.boss || null };
+    G.run = { zone: 'dungeon', diff, room: 0, rooms: ['fight', 'elite', 'treasure', 'boss'], t0: G.time, kills: 0, n: Date.now() & 0xffff, challenge: !!o.challenge, lv: 0, boss: o.boss || null, abyss: o.abyss || null };
     G.ents.push(p); buildRoom(0);
   } else if (zid === 'world') {
     const wbid = D.BOSSES[o.boss] && D.BOSSES[o.boss].world ? o.boss : Z.boss, wb = D.BOSSES[wbid];

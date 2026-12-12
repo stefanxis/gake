@@ -42,7 +42,7 @@ img.por{image-rendering:pixelated;image-rendering:crisp-edges;pointer-events:non
 .hs .k{position:absolute;left:2px;top:0;font-size:.62em;color:#e0cfa6;text-shadow:0 0 2px #000,0 0 2px #000;z-index:3}.hs img.ico{width:2.1em;height:2.1em}.hs .cdo{position:absolute;inset:0;background:conic-gradient(rgba(0,0,0,.72) calc(var(--cd,0)*1deg),transparent 0);z-index:2}.hs .cdn{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:.8em;font-weight:700;text-shadow:0 0 3px #000,0 0 3px #000;z-index:3}.hs .hq{position:absolute;right:2px;bottom:0;font-size:.68em;color:#fff;text-shadow:0 0 2px #000,0 0 2px #000;z-index:3}.hs.ready{animation:rdy .35s}.hs.nomp:after{content:"";position:absolute;inset:0;background:rgba(30,60,160,.45);z-index:2}
 @keyframes rdy{0%{box-shadow:inset 0 0 0 2px #fff}100%{box-shadow:inset 0 0 0 1px #4a3a28}}
 #xpbar{height:.45em;background:#0b0705;border:1px solid #000;box-shadow:0 0 0 1px #5a4630;position:relative}#xpbar i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(#ffd96a,#b8860b);width:0}
-#menubtns{position:absolute;right:.6em;bottom:.6em;display:flex;gap:3px;pointer-events:auto}#menubtns button{width:2.7em;height:2.7em;padding:0;cursor:pointer;display:flex;align-items:center;justify-content:center;position:relative}#menubtns button:hover{filter:brightness(1.4)}#menubtns button img.ico{width:1.7em;height:1.7em}#menubtns button i{position:absolute;right:1px;bottom:0;font-size:.55em;font-style:normal;color:#cdb98e;text-shadow:0 0 2px #000}
+#menubtns{position:absolute;right:.6em;bottom:.6em;display:flex;flex-wrap:wrap;justify-content:flex-end;max-width:min(25em,34vw);gap:3px;pointer-events:auto}#menubtns button{width:2.7em;height:2.7em;padding:0;cursor:pointer;display:flex;align-items:center;justify-content:center;position:relative}#menubtns button:hover{filter:brightness(1.4)}#menubtns button img.ico{width:1.7em;height:1.7em}#menubtns button i{position:absolute;right:1px;bottom:0;font-size:.55em;font-style:normal;color:#cdb98e;text-shadow:0 0 2px #000}
 #prompt{position:absolute;left:50%;bottom:8.3em;transform:translateX(-50%);background:#000b;padding:.15em .8em;border:1px solid #b79a68;border-radius:3px;display:none}
 #toasts{position:absolute;left:50%;top:5.6em;transform:translateX(-50%);text-align:center;font-weight:600;text-shadow:0 0 4px #000}.toast{animation:fi .2s;margin:2px 0;background:#000a;padding:0 .7em;border-radius:3px;border-left:2px solid currentColor}
 body:has(#modal.on) #ztitle,body:has(#modal.on) #tut{display:none!important}
@@ -190,6 +190,7 @@ body.hc{filter:contrast(1.25) saturate(1.15)}
 <script src="js/lang_awakening.js"></script>
 <script src="js/awakening2.js"></script>
 <script src="js/story.js"></script>
+<script src="js/endgame.js"></script>
 <script src="js/lang_worldmap.js"></script>
 <script src="js/worldmap.js"></script>
 <script src="js/main.js"></script>
