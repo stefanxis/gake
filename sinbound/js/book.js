@@ -24,6 +24,7 @@ const noise = uri(`<svg xmlns="http://www.w3.org/2000/svg" width="160" height="1
 const woodGrain = uri(`<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120"><filter id="w"><feTurbulence type="fractalNoise" baseFrequency=".02 .5" numOctaves="3" seed="9"/><feColorMatrix values="0 0 0 0 .1  0 0 0 0 .05  0 0 0 0 .02  0 0 0 .9 0"/></filter><rect width="120" height="120" filter="url(#w)" opacity=".55"/></svg>`);
 const castle = uri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 200" preserveAspectRatio="xMaxYMax slice"><g fill="#0b0712"><path d="M0 200V150l10-6 6-30 6 30 14 4v-30l8-18 8 18v30l16-4 8-40 8 40 20 6v-24l10-22 10 22v24h24v-60l12-24 12 24v60h40v-36l14-14 14 14v36h30l8-70 8-70 8 70 8 70h22l8-44 8 44h30V120l18-18 18 18v80z"/><path d="M280 200v-60l14-30 14 30v60zM330 200v-90l10-34 10 34v90z"/></g><g fill="#ffb15a" opacity=".9"><rect x="292" y="140" width="3" height="5"/><rect x="338" y="120" width="3" height="5"/><rect x="62" y="150" width="3" height="5"/></g></svg>`);
 
+const CHEST_G = uri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 42"><path d="M4 18C4 8 12 3 24 3s20 5 20 15z" fill="#b8762c" stroke="#1a0e06" stroke-width="2"/><rect x="4" y="18" width="40" height="21" rx="2" fill="#8a521c" stroke="#1a0e06" stroke-width="2"/><path d="M4 18h40" stroke="#1a0e06" stroke-width="2"/><rect x="19" y="14" width="10" height="12" rx="2" fill="#ffd96a" stroke="#1a0e06" stroke-width="2"/><circle cx="24" cy="20" r="2" fill="#1a0e06"/><path d="M12 5v34M36 5v34" stroke="#ffd96a" stroke-width="3" opacity=".8"/></svg>`), CHEST_P = uri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 42"><path d="M4 18C4 8 12 3 24 3s20 5 20 15z" fill="#8a4ac0" stroke="#1a0e06" stroke-width="2"/><rect x="4" y="18" width="40" height="21" rx="2" fill="#5a2a8a" stroke="#1a0e06" stroke-width="2"/><path d="M4 18h40" stroke="#1a0e06" stroke-width="2"/><rect x="19" y="14" width="10" height="12" rx="2" fill="#ffd96a" stroke="#1a0e06" stroke-width="2"/><circle cx="24" cy="20" r="2" fill="#1a0e06"/><path d="M12 5v34M36 5v34" stroke="#ffd96a" stroke-width="3" opacity=".8"/></svg>`);
 const css = `
 /* ================= window shell: wood + brass ================= */
 #win[data-theme]{--wood1:#5a3a20;--wood2:#3b2413;--brass:#d0a04a;--brass2:#7d5a22;--ink:#3a2512;--pg1:#ecdcb0;--pg2:#dcc794;--pgd:#7a6240;
@@ -97,9 +98,32 @@ const css = `
 #win[data-theme=book] .bar .b.act,#win[data-theme=book] .bar .b.on{background:linear-gradient(#ffe08a,#e0a83a)!important;color:#3a1f06;box-shadow:0 0 0 1px #fff0b0,0 0 10px #ffc54a99,inset 0 1px 0 #fff!important}
 #win[data-theme=book] .bar{border-bottom:0;padding-bottom:.1em}
 #portrait .bars{display:grid;gap:2px;margin-top:.3em}#portrait .bars i{display:block;height:.38em;background:#000;border:1px solid #000;box-shadow:0 0 0 1px #5a4630;border-radius:2px;overflow:hidden}#portrait .bars b{display:block;height:100%}
+
+.mc-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(11em,1fr));gap:.9em;margin:.4em 0 .8em}
+.mc-card{display:flex;flex-direction:column;align-items:center;gap:.3em;padding:.7em .6em .6em;text-align:center;border:2px solid #a48044;border-radius:8px;background:linear-gradient(#f7ebc8,#e0c994);box-shadow:inset 0 0 0 1px #fff7,0 2px 0 #8a6a35}
+.mc-art{width:100%;height:9em;display:flex;align-items:flex-end;justify-content:center;border-radius:6px;background:radial-gradient(ellipse at 50% 75%,color-mix(in srgb,var(--mc) 55%,#f2e2b4),#cdb582 80%);border:1px solid #a48044}.mc-art img{max-height:8.4em}
+.mc-nm{font-size:1.05em;color:#4a2c16}.mc-role{font-size:.8em;color:#6a5230;min-height:2.4em}.mc-fee{position:relative;margin-top:.2em;padding:.18em 1.9em .18em .8em;border:1px solid #a48044;border-radius:12px;background:#2a1a0e;color:#ffd96a;font-size:.85em}
+.seal{position:absolute;right:-.5em;top:50%;width:1.5em;height:1.5em;margin-top:-.75em;border-radius:50%;background:radial-gradient(#e0554a,#8a1f16);box-shadow:0 0 0 2px #5a1008,inset 0 1px 0 #fff6}
+.mc-have{display:flex;gap:.8em;align-items:center;padding:.5em;margin-bottom:.4em;border:1px solid #a48044;border-radius:6px;background:#f1e1b3}
+.cr{display:grid;grid-template-columns:11em 1fr;gap:1.2em}.cr-img{display:flex;flex-direction:column;gap:.5em;text-align:center;color:#4a2c16}
+.cr-yard{height:12em;border-radius:6px;border:2px solid #a48044;background:linear-gradient(#bfe0ee 0 38%,transparent 38%),radial-gradient(ellipse at 30% 90%,#5f9a3a,transparent 60%),linear-gradient(#a88a58 38%,#7a5a30);box-shadow:inset 0 0 14px #0006}
+.cr-bn{display:flex;gap:.7em;justify-content:center;flex-wrap:wrap}.bnr{position:relative;width:6.2em;padding:.7em .3em 1.4em;text-align:center;cursor:pointer;color:#fff3d4;background:linear-gradient(color-mix(in srgb,var(--bc) 65%,#1a2a4a),color-mix(in srgb,var(--bc) 30%,#101a30));clip-path:polygon(0 0,100% 0,100% 88%,50% 100%,0 88%);border-top:3px solid #c9a24a;filter:drop-shadow(0 3px 2px #0007);transition:transform .12s}
+.bnr:hover{transform:translateY(-2px)}.bnr.on{filter:drop-shadow(0 0 8px #ffc54a) brightness(1.15)}.bnr i{display:block;margin-bottom:.2em}.bnr span{font-size:.82em;font-weight:700;text-shadow:0 1px 0 #000}
+.cr-sl{display:flex;gap:1.4em;justify-content:center}.sealb{text-align:center;cursor:pointer;color:#4a2c16;font-size:.85em;font-weight:700}.sealb i{display:block;width:3em;height:3em;margin:0 auto .2em;border-radius:50%;background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--sc) 50%,#fff),var(--sc) 55%,color-mix(in srgb,var(--sc) 40%,#000));box-shadow:0 0 0 3px #7a5a22,0 0 0 5px #1a0e06,0 3px 4px #0006;transition:transform .12s}
+.sealb:hover i{transform:scale(1.08)}.sealb.on i{box-shadow:0 0 0 3px #ffd96a,0 0 0 5px #1a0e06,0 0 16px #ffc54a}
+.cr-go{margin-top:.8em;padding:.5em 3em!important;font-size:1.15em;background:linear-gradient(#e0554a,#8a1f16)!important;box-shadow:0 0 0 2px #ffd96a,0 0 0 4px #1a0e06,0 0 16px #ff8a2a99!important;font-weight:700}
+/* daily check-in: brown cover + chest cards */
+#win[data-sys=daily] .dly-cal{display:grid;grid-template-columns:repeat(7,1fr);gap:.5em}
+#win[data-sys=daily] .dly-day{min-height:11.5em;padding-top:3.4em;border:2px solid #b88a48;border-radius:8px;background:linear-gradient(#6a4528,#3f2614);color:#f3dfae;box-shadow:inset 0 0 0 1px #0006,0 2px 0 #1a0e06}
+#win[data-sys=daily] .dly-day:before{content:"";position:absolute;left:50%;top:.5em;width:3em;height:2.6em;transform:translateX(-50%);background:no-repeat center/contain ${CHEST_G}}
+#win[data-sys=daily] .dly-day.big{background:linear-gradient(#5a2a78,#2a1040);border-color:#c88aff}#win[data-sys=daily] .dly-day.big:before{background-image:${CHEST_P}}
+#win[data-sys=daily] .dly-day .dn{position:absolute;left:0;right:0;top:-.8em;margin:0 .4em;text-align:center;border:1px solid #b88a48;border-radius:8px;background:#2a1a0e;color:#ffe3a6;padding:0}
+#win[data-sys=daily] .dly-day.today{border-color:#ffe08a;box-shadow:0 0 14px #ffc54acc,inset 0 0 0 1px #0006}
+#win[data-sys=daily] .dly-note,#win[data-sys=daily] .dly-bar{background:#2a1a0e;color:#e0cfa0;border-color:#b88a48}
 /* ================= leather/chest windows ================= */
 #win[data-theme=chest] .body{background:var(--grain2),linear-gradient(#2b1c12,#1a100a)!important;box-shadow:0 0 0 2px #7a5430,0 0 0 4px #1a0e06,inset 0 0 36px #000b;border:1px dashed #6b4a2a55}
 #win[data-sys=forge][data-theme=chest]{width:min(36em,95vw)!important}
+#win[data-theme=chest] .body{color:#ecdcb8}#win[data-theme=chest] .dim{color:#c3b08c}#win[data-theme=chest] .shopitem,#win[data-theme=chest] .quest{color:#ecdcb8;opacity:1}
 #win[data-theme=chest] .hd .gold{color:#ffd96a}
 /* ================= title screen / character creation ================= */
 #title.tt-on{align-items:stretch;justify-content:stretch;padding:0;overflow:auto;background:
@@ -165,7 +189,7 @@ st.textContent = css.replace(/var\(--noise\)/g, noise).replace(/var\(--woodGrain
 document.head.appendChild(st);
 
 /* ---------- apply per-system theme after every render ---------- */
-const BOOK = new Set(['hero', 'arcane', 'quest', 'codex', 'shop', 'daily', 'gem', 'portal', 'pvp']);
+const BOOK = new Set(['hero', 'arcane', 'quest', 'codex', 'shop', 'gem', 'portal', 'pvp']);
 const TWO = new Set(['shop', 'quest', 'daily', 'codex']);
 const NONE = new Set(['forge', 'death', 'steel', 'map']);
 const prev = UI.render;
@@ -176,9 +200,26 @@ UI.render = function () {
     const sys = w.dataset.sys;
     if (sys === 'forge' && !w.querySelector('.forge')) { w.dataset.theme = 'chest'; delete w.dataset.cols; return; }
     if (NONE.has(sys)) { delete w.dataset.theme; delete w.dataset.cols; return; }
-    w.dataset.theme = BOOK.has(sys) ? 'book' : 'chest';
+    w.dataset.theme = (BOOK.has(sys) || UI.modal === 'npc_merc') ? 'book' : 'chest';
     if (TWO.has(sys)) w.dataset.cols = '2'; else delete w.dataset.cols;
   } catch (e) { console.error('book', e); }
+};
+
+/* ================= panel layouts that follow the reference books ================= */
+const P = UI.panels, D = SB.DATA, N = SB.n, E = SB.U.esc, T = (k, v) => SB.t(k, v), C0 = () => SB.G.c;
+const IC = (k, c) => UI.IC(k, c);
+Object.assign(S, { bk_hire: ['Hire', 'จ้าง'], bk_hired: ['Your companion', 'ผู้ร่วมทางของคุณ'], bk_cls: ['Class', 'คลาสเรียน'], bk_diff: ['Difficulty', 'ความยาก'], bk_enter: ['Enter classroom', 'เข้าห้องเรียน'], bk_train: ['Practice and test your skills against a bot', 'ฝึกฝนทักษะและประลองฝีมือกับบอท'], bk_cost: ['Cost', 'ค่าจ้าง'] });
+if (P.npc_merc) P.npc_merc = function () {
+  const c = C0(), m = c.merc, cost = 120 + c.lv * 60; let h = '';
+  if (m) h += `<div class="mc-have"><img class="por" src="${UI.portrait('merc_' + m.type, 3)}" alt=""><div><b>${N(D.MERCS[m.type].name)}</b> Lv ${c.lv} ${m.down ? '<span class="bad">(' + T('down') + ')</span>' : ''}<div class="dim">${N(D.MERCS[m.type].role)}</div><div class="btns">${['follow', 'attack', 'defend', 'focus', 'retreat'].map(s => `<button class="b sm ${(m.stance || 'follow') === s ? 'act' : ''}" data-a="mstance" data-s="${s}">${T('st_' + s)}</button>`).join('')}<button class="b sm" data-a="mdis">${T('dismiss')}</button></div></div></div>`;
+  h += `<h4>${T('bk_hire')}</h4><div class="mc-row">${Object.keys(D.MERCS).map(k => { const d = D.MERCS[k]; return `<div class="mc-card" style="--mc:${d.color}"><div class="mc-art"><img class="por" src="${UI.portrait('merc_' + k, 6)}" alt=""></div><b class="mc-nm">${N(d.name)}</b><div class="mc-role">${N(d.role)}</div><button class="b sm" data-a="hire" data-k="${k}">${T('bk_hire')}</button><div class="mc-fee">${T('bk_cost')}: ${SB.U.fmt(cost)}g<i class="seal"></i></div></div>`; }).join('')}</div><div class="dim center sm">${T('merc_note')}</div>`;
+  return { title: T('npc_merc'), html: h };
+};
+if (P.npc_arena) P.npc_arena = function () {
+  const s = UI.st.ar = UI.st.ar || { cls: 'swordsman', d: 0 }, seal = ['#4fae4f', '#d9a42a', '#c0392b'];
+  const cl = Object.keys(D.CLASSES).map(k => `<div class="bnr ${s.cls === k ? 'on' : ''}" data-a="arc" data-k="${k}" style="--bc:${D.CLASSES[k].color}"><i>${IC('class:' + k, 'l')}</i><span>${N(D.CLASSES[k].name)}</span></div>`).join('');
+  const df = ['Easy', 'Medium', 'Hard'].map((x, i) => `<div class="sealb ${s.d === i ? 'on' : ''}" data-a="ard" data-v="${i}"><i style="--sc:${seal[i]}"></i><span>${T('bot_' + i)}</span></div>`).join('');
+  return { title: T('npc_arena'), html: `<div class="cr"><div class="cr-img"><div class="cr-yard"></div><b>${T('bk_train')}</b></div><div class="cr-main"><div class="dim center">${T('arena_desc')}</div><h4>${T('bk_cls')}</h4><div class="cr-bn">${cl}</div><h4>${T('bk_diff')}</h4><div class="cr-sl">${df}</div></div></div><div class="center"><button class="b cr-go" data-a="fight">${T('bk_enter')}</button></div>` };
 };
 SB.Book = { BOOK, TWO };
 /* thin HP/MP bars in the portrait plate (reference HUD) */

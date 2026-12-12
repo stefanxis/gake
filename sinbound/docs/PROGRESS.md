@@ -31,7 +31,8 @@ Done (files: `js/book.js` new, `js/main.js` title rewrite, `js/skin.js` base, `i
 - Test scripts were patched for the new creation flow via `ui/mk.js` in the scratchpad.
 
 Still to do for system 1:
-- [ ] Blacksmith (non-forge tabs), mercenary broker, guild, arena/raid windows: re-layout toward reference (merc list, boss-raid two pages).
+- [x] Mercenary broker (3 portrait cards), classroom/arena (class banners + difficulty seals), daily check-in (brown cover + chest cards) re-laid out (round 2).
+- [ ] Blacksmith non-forge tabs, guild, boss-raid two pages: re-layout toward reference.
 - [ ] Encyclopedia/bestiary page layout (reference 19), jeweler tabs (20-22), storage leather-bag-over-chest (18), character stats grouping (10).
 - [ ] HUD pass: round portrait + ADMIN button position like reference.
 - [ ] Small-screen / English check; kbnav check on new title screen (gamepad).
