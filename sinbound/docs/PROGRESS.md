@@ -16,7 +16,7 @@ Last updated: 2026-12-12 (system 1 shipped for testing; fidelity pass continues)
 | # | System | State |
 |---|--------|-------|
 | 0 | Quick fixes: stash deposit, bag 500 (+100 x10 = 1500), Slumbering Wyrm sprite (`pow` bug) | DONE, published |
-| 1 | **Book-style UI** (windows + 4-step character creation screen) | IN PROGRESS — see below |
+| 1 | **Book-style UI** (windows + 4-step character creation screen) | SHIPPED for testing (polish items below remain) |
 | 2 | 3 new classes (nun, assassin, fist monk) + skills + class items + sprites | not started |
 | 3 | Item overhaul >= 1,400, unique icons, random affixes/drops, monster drop info on map panel | not started |
 | 4 | 300 themed monsters w/ animation, 10 new bosses (5 world + 5), per-level balance, finish level cap 250 | not started |
@@ -32,7 +32,8 @@ Done (files: `js/book.js` new, `js/main.js` title rewrite, `js/skin.js` base, `i
 
 Still to do for system 1:
 - [x] Mercenary broker (3 portrait cards), classroom/arena (class banners + difficulty seals), daily check-in (brown cover + chest cards) re-laid out (round 2).
-- [ ] Blacksmith non-forge tabs, guild, boss-raid two pages: re-layout toward reference.
+- [x] Storage = leather bag over iron chest.
+- [ ] Blacksmith non-forge tabs, guild, jeweler (gems) tab layouts (gem cards / socket altar), boss-raid two pages: still only re-coloured, not re-laid out.
 - [ ] Encyclopedia/bestiary page layout (reference 19), jeweler tabs (20-22), storage leather-bag-over-chest (18), character stats grouping (10).
 - [ ] HUD pass: round portrait + ADMIN button position like reference.
 - [ ] Small-screen / English check; kbnav check on new title screen (gamepad).

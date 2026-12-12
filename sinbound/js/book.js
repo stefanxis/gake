@@ -120,6 +120,14 @@ const css = `
 #win[data-sys=daily] .dly-day .dn{position:absolute;left:0;right:0;top:-.8em;margin:0 .4em;text-align:center;border:1px solid #b88a48;border-radius:8px;background:#2a1a0e;color:#ffe3a6;padding:0}
 #win[data-sys=daily] .dly-day.today{border-color:#ffe08a;box-shadow:0 0 14px #ffc54acc,inset 0 0 0 1px #0006}
 #win[data-sys=daily] .dly-note,#win[data-sys=daily] .dly-bar{background:#2a1a0e;color:#e0cfa0;border-color:#b88a48}
+
+/* storage: leather bag panel over an iron-bound chest */
+#win[data-theme=chest][data-sys=bag] .body{display:flex;flex-direction:column;align-items:center;gap:.4em}
+#win[data-theme=chest][data-sys=bag] .body h4{display:block;width:max-content;margin:.3em auto;padding:.1em 1.8em;background:linear-gradient(#7d5230,#4a2c16);color:#f7e6b6;border:1px solid #1a0e06;clip-path:polygon(0 0,100% 0,calc(100% - .7em) 50%,100% 100%,0 100%,.7em 50%)}
+#win[data-theme=chest][data-sys=bag] .body .grid{padding:.7em;gap:4px;justify-content:center;grid-template-columns:repeat(10,3.2em)!important}
+#win[data-theme=chest][data-sys=bag] .body .grid:nth-of-type(1){background:var(--woodGrain),linear-gradient(#8a5a30,#5a3a1e);border:3px solid #b98a52;border-radius:12px;box-shadow:0 0 0 2px #1a0e06,inset 0 0 0 2px #3a2312,inset 0 0 22px #0008}
+#win[data-theme=chest][data-sys=bag] .body .grid:nth-of-type(2){background:linear-gradient(#3a3d46,#23252c);border:4px solid #8a8f9c;border-radius:6px;box-shadow:0 0 0 2px #0a0a10,inset 0 0 0 2px #14161c,inset 0 0 22px #000b;position:relative}
+#win[data-theme=chest][data-sys=bag] .body .grid .slot{background:radial-gradient(#2a1a10,#0c0604);border-color:#4a3320}
 /* ================= leather/chest windows ================= */
 #win[data-theme=chest] .body{background:var(--grain2),linear-gradient(#2b1c12,#1a100a)!important;box-shadow:0 0 0 2px #7a5430,0 0 0 4px #1a0e06,inset 0 0 36px #000b;border:1px dashed #6b4a2a55}
 #win[data-sys=forge][data-theme=chest]{width:min(36em,95vw)!important}

@@ -63,3 +63,10 @@ runes, our own "sin wisp" flame spirit, bronze/gold trim and a per-system accent
 Return `{ title, html }` from `UI.panels.<name>` as usual. The skin adds the frame, accent and footer
 automatically. Use `h4`, `.tipbox`, `.shopitem`, `.b`, `.b.act`, `.slot` and the `.chip` pattern in
 `js/skin.js`. For a custom accent add the panel id to `SYS` in `skin.js`.
+
+## Book theme (round 2, `js/book.js`)
+Reference: owner-supplied mockups (open parchment books on a leather/wood cover, winged brass title banner, red bookmark ribbon, pill tabs, coin counter top-left, round close top-right, dashed stitching).
+- `data-theme=book` (parchment two pages): char, skills, quest, codex, vendor, gems, portals/dungeons, arena, mercenary broker. `data-cols=2` flows lists across both pages (vendor, quest, codex).
+- `data-theme=chest` (dark leather): inventory, stash (leather bag panel over iron-bound chest), guild, blacksmith non-altar tabs, daily check-in (7 chest cards).
+- Forge altar, world map, death and menu keep their own look. New windows only need `UI.panels.<name>`; pick the theme by adding the `sys` key in `skin.js` `SYS` and `BOOK` in `book.js`.
+- Title / character creation is a 4-step wizard in `main.js` (classes come from `D.CLASSES`, so new classes appear automatically).
