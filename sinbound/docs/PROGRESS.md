@@ -27,7 +27,7 @@ Last updated: 2026-12-12 (system 6 guild SHIPPED v1797047248-eb6c; v1797046804-0
 Housing and Life Skills are EXCLUDED (owner). One system at a time; after each: smoke tests, commit+push, publish, screenshots, update this table. Order = roadmap section 5 first, then the rest.
 | # | Roadmap id | System | State |
 |---|---|---|---|
-| 7 | A1 | World Event (random map events, town invasion, rift, rewards) | TODO |
+| 7 | A1 | World Event (random map events, town invasion, rift, rewards) | DONE (see System 7 section) |
 | 8 | R1 | Bots v2 (routines/personality/chat variety/guild ties) | TODO |
 | 9 | A2 | Endless Dungeon | TODO |
 | 10 | R6 | Boss rework (mechanics, telegraphs, unique sets for 10 new bosses, balance sweep of 17 bosses x 3 diffs) | PARTIAL: balance sweep DONE (153 fights, auto-battle, swordsman/mage/archer, tier-2 random gear, each boss at its own Normal/Hard/Nightmare level): wins 130/153 = 85% (Normal 49/51, Hard 44/51, Nightmare 37/51; archer 44, swordsman 44, mage 42 of 51); no boss below 6/9; avg fight 95 s. So scaling to Lv250 is consistent for that gear model. Still TODO: boss mechanics/telegraphs, unique sets for the 10 new bosses |
@@ -133,3 +133,12 @@ Still to do for system 1:
 - Perks (via `SB.calcStats` wrapper): per guild level +0.5% EXP, +0.5% gold, +0.3% drop, +0.25% damage (max Lv 20; member cap 20+2*Lv up to 60).
 - Guild war: officers/master pick an enemy guild (closest power first), team size 2..10, skill tier, mode; runs as a PvP match (`PVP.start(cfg,true)` with `cfg.war`), allies = your guild's strongest BOT members, enemies = theirs; result moves war points / guild EXP (5 wars per day per character). Not ranked in the PvP rating.
 - Honest limits: one guild per character; no real applications/invites (join is instant if you meet the level); guild chat is template-based; a deleted character stays as a ghost member; war does not use member availability (offline members still fight); master-less guilds are auto-fixed only when the player leaves.
+
+
+## System 7 — World Events (roadmap A1) DONE
+- `js/events.js` + `js/lang_events.js`; hooks added in `game.js`: `SB.tickHooks` (called each `update`) and `SB.worldDraw` (drawn after loot). Wraps `Combat.killEnemy` and `Game.enterZone` (leaving the zone cancels the event). Saved in `c.wev` (done/fail/3-star/marks/history/timers) — old saves get it lazily.
+- Kinds: Monster Surge (3 waves), Village Under Attack (4 waves, village HP drains while raiders live; flag drawn on the map), Dimensional Rift (stationary Rift Crystal `ev_rift`, spawns monsters every 6-8 s, swirl drawn), Warlord Ambush (elite x2 mods, HP x2.2, +3 levels, 4 escorts), Town Invasion (3 waves at the town; BOTs help). Field maps: first event after ~50-100 s, then every 4-7 min (timer counts only while in a field map); town invasion every 9-15 min.
+- Rewards: gold, XP, Event Marks (stars 1-3 from time left / village HP), gear on >=2 stars, mats on 3 stars. Marks exchange in the panel: Cache (30, gear rar>=4) / Relic (80, unique roll).
+- UI: left HUD bar under the player frame (objective, progress, timer, direction + distance), panel `wevents` (key **V** / menu button, stats, history, exchange), BOT chatter lines in the log. Test buttons appear in the panel only when the GM module exists.
+- Tested: all 5 kinds start/finish/reward, timer-driven start, town invasion with BOT helpers, no console errors; smoke/t7b/c2/bots/guild/pvp suites clean.
+- Honest limits: event enemies use the zone's own monsters (no unique event monsters except the Rift Crystal, drawn with the legacy golem shape); balance of event rewards not measured over long play; waves ignore terrain pathing quality (monsters just chase); village is a marker, not a target enemies attack.

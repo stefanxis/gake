@@ -656,6 +656,7 @@ Game.bossDown = function (e) {
 /* ---------- main update ---------- */
 function update(dt) {
   const p = G.p, c = G.c; G.time += dt;
+  if (SB.tickHooks) for (let i = 0; i < SB.tickHooks.length; i++) { try { SB.tickHooks[i](dt); } catch (er) { console.error('[tick hook]', er); } }
   if (G.shake > 0) G.shake = Math.max(0, G.shake - dt * 14); if (G.flashT > 0) G.flashT -= dt;
   if (G.run && G.run.pvp) SB.PVP.tick(dt);
   else if (G.run && G.run.zone === 'arena') { if (G.run.cd > 0) { G.run.cd -= dt; if (G.run.cd <= 0) C.text(p.x, p.y - 20, SB.t('fight'), '#fff', true); } else if (!G.run.over) { G.run.t += dt; if (G.run.t > 120) { G.run.over = true; G.run.exitT = 3; toast(SB.t('arena_draw'), '#ccc'); } } if (G.run.over) { G.run.exitT -= dt; if (G.run.exitT <= 0) { Game.leaveInstance(); return; } } }
@@ -744,6 +745,7 @@ function render() {
   for (const pt of m.portals) { if (pt.hidden || (pt.kind && pt.kind !== 'exit')) continue; FX.drawPortal(ctx, pt, T); }
   for (const ch of m.chests) { const TT = SB.Tiles; if (TT && TT.obj('treasure_gold_chest_closed')) { if (!ch.open) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.18 + 0.1 * Math.sin(T * 4); ctx.fillStyle = '#ffd23f'; ctx.beginPath(); ctx.arc(Math.round(ch.x), Math.round(ch.y), 13, 0, 6.283); ctx.fill(); ctx.restore(); } TT.drawObj(ctx, ch.open ? 'treasure_gold_chest_open' : 'treasure_gold_chest_closed', Math.round(ch.x), Math.round(ch.y) + 8, T); } else FX.drawChest(ctx, ch, T); }
   for (const l of G.loot) FX.drawLoot(ctx, l, T);
+  if (SB.worldDraw) for (let i = 0; i < SB.worldDraw.length; i++) { try { SB.worldDraw[i](ctx, T); } catch (er) { console.error('[draw hook]', er); } }
   // telegraphs
   for (const tl of G.tele) { if (tl.silent) continue; FX.drawTele(ctx, tl, T); }
   FX.drawSkill(ctx, 'floor'); FX.drawSheets(ctx, 'back'); FX.drawGhosts(ctx, G.dtv || 0.016);
