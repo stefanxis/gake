@@ -4,7 +4,7 @@
 > **Rule from the owner: work one system at a time; after each system finishes, publish the artifact and send screenshots for testing. Keep going without waiting for a command.**
 > Artifact slug `0022aeab-fb47-4879-8557-d2fe27aa2468` (publish with `publish_files`, base_version = latest). Branch `claude/adoring-tesla-w6sn4s`.
 
-Last updated: 2026-12-12 (system 6 guild done; v1797046804-0ef8 was system 5; publish pending/see below)
+Last updated: 2026-12-12 (system 6 guild SHIPPED v1797047248-eb6c; v1797046804-0ef8 was system 5)
 
 ## Owner decisions (latest)
 - New map-themed monsters: **300** (was 1,000). Still procedural (recombined parts/palettes) with sprite animation.
@@ -21,7 +21,7 @@ Last updated: 2026-12-12 (system 6 guild done; v1797046804-0ef8 was system 5; pu
 | 3 | Item overhaul >= 1,400, unique icons, random affixes/drops, monster drop info on map panel | SHIPPED (v1797042381-9a99) |
 | 4 | 300 themed monsters w/ animation, 10 new bosses (5 world + 5), per-level balance, finish level cap 250 | SHIPPED (v1797044314-b4e1) |
 | 5 | Realistic bots (behaviour/gear/chat/life-cycle), then PvP 1v1..10v10 with many maps + strong bots | 5a bots DONE (500 bots, 6 classes, unique names, activity/zone population/world chat, paged roster, GM extras); 5b PvP 1v1..10v10 + 12 maps + ladder DONE; system 5 SHIPPED (v1797046804-0ef8) |
-| 6 | Guild system (create/join/roster/ranking/war) | DONE (6a); see System 6 section |
+| 6 | Guild system (create/join/roster/ranking/war) | DONE (6a), SHIPPED (v1797047248-eb6c); see System 6 section |
 
 ## System 4 — Monsters + bosses: status (SHIPPED for testing)
 All art drawn by code. Files: `js/data_mon2.js`, `js/sprites_mon2.js`, `js/data_boss2.js`, `js/sprites_boss2.js` (+ small edits in sprites.js `SP._x`, game.js boss AI/world entry, ui.js gate panel, world.js `o.theme`, lang.js `worldb`).
