@@ -33,7 +33,7 @@ Housing and Life Skills are EXCLUDED (owner). One system at a time; after each: 
 | 10 | R6 | Boss rework | DONE + SHIPPED (v1797075480-5669): 120 boss uniques (15 bosses x 2 class sets x 4 pieces) + Break mechanic + berserk warning + balance sweeps; see System 10 |
 | 11 | B4 | Pet & Companion | DONE + SHIPPED (v1797075480-5669), see System 11 |
 | 12 | R7 | Items/crafting (recipes with new mats, special mat uses, Rebase) | DONE (v-next), see System 12 |
-| 13 | B1 | Awakening | TODO |
+| 13 | B1 | Awakening | DONE (v-next), see System 13 |
 | 14 | L1 | Seven Sin Story | TODO |
 | 15 | L3 | Endgame after Lv250 | TODO |
 | 16 | R8,R11 | Class quests / quest system | TODO |
@@ -193,3 +193,12 @@ Audit first: an **Endless Tower already existed** (`dungeons.js` mode `tower`: f
 - **Rebase**: raises an old piece to Lv+2 (uniques re-roll their numbers at the new ilvl, normal gear scales affixes by (new+20)/(old+20)); upgrades, sockets, gems stay. Cost tier ore + runes + gold. Answers the roadmap's "options that do not make old items worthless".
 - Tested: all actions, ward protected 3 of 3 failed +8 upgrades, rebase of Titan blade 54 -> 220 attack at iLv 62, panel renders (TH); no console errors.
 - Honest limits: costs and buff strengths are untuned guesses; drop-rate / upgrade-value audit from R7 was not done (no real-play data).
+
+
+## System 13 — Awakening (roadmap B1) DONE
+- `js/awakening2.js` + `js/lang_awakening.js`; skill key **Z**; state `c.awk2 {path, trial, cd}`. The old NPC awakening (Fury/Swift/Bulwark, Lv30 + Wrath Titan) is kept and stacks.
+- 6 classes x 3 paths = **18 awakenings** (names per class; path A Might / B Guardian / C Tempo). Stats scale with level (x(1+lv/250)). **Trial**: from the Awakening NPC press Begin trial -> a trial dungeon run vs Wrath Titan (A) / Slumbering Wyrm (B) / Siren of Lust (C); winning the boss grants the path. Changing path costs 5000g and a new trial.
+- **Awakening skill** (45 s cooldown, not usable in town/PvP): A = big burst around you (5+Lv/40 x damage, radius 70, in the class element); B = 35% HP barrier + DEF/MDEF +60 for 8 s + stunning shockwave; C = 10 s of +35% aspd, +20% CDR, +15% move, 50% MP back. HUD pill above the hotbar shows the cooldown.
+- **Appearance**: world-drawn aura pool, rising motes and additive wings in the path colour (flares when the skill fires). The character sprite itself is not redrawn.
+- Tested for all 6 classes: trial -> path granted, stats change, skill fires (A damage 11-16k, B barrier 277 + buff, C buff); no console errors; smoke/t7b/c2/pets green.
+- Honest limits: only 3 skill kernels (A/B/C) re-skinned per class, not 18 unique skills; no unique sprite/costume; stat/skill balance unmeasured.
