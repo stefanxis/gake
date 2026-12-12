@@ -76,7 +76,7 @@ Still to do for system 1:
 - `full3` bench data not assembled into `js/build.js` (`node gen_bench.js full3` -> `./assemble.sh`, verify `SB.Build.bossSig()`).
 - Level cap 250: DONE in system 4 (verified).
 - BOTS agent work half-applied (`js/bots.js`, `lang_bots.js`) — redo in system 5.
-- Slumbering Wyrm trial still uses the crimson-palace dungeon theme (ice theme would fit).
+- DONE: trial bosses now use their own room theme (`D.TRIAL_THEME` in data_zones.js; Wyrm = icecave, 5 new trials themed). Zone title banner still says the dungeon name.
 - Keyboard nav for tutorial/auto popups; gamepad zoom; sparse swamp/marsh/volcano3 maps.
 - Honesty notes to repeat to the user: monsters/icons are procedural compositions, not hand-drawn art; third-party concept images could not be fetched.
 

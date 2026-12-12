@@ -188,6 +188,8 @@ Object.assign(D.THEME_INFO, {
   sky_a: { f: '#f0e0f0', w: '#a05a98', hz: '#c07ac0', ac: '#ffd0f0' }, mine_a: { f: '#3a4050', w: '#10131c', hz: '#2a8a6a', ac: '#80b0e0' }, icecave_a: { f: '#a8a8e8', w: '#4a3a98', hz: '#7a60e0', ac: '#c0b0ff' },
   clockwork_a: { f: '#5a5a30', w: '#22220e', hz: '#e0c020', ac: '#c8c040' }, canyon_a: { f: '#c8b898', w: '#6a5a48', hz: '#a08868', ac: '#e8d8b8' }, graveyard_a: { f: '#3a3a52', w: '#14141e', hz: '#6a5a8a', ac: '#a898c8' }, jungle_a: { f: '#5a6a30', w: '#1e2a10', hz: '#a8a030', ac: '#d0c040' }
 });
+/* trial bosses fight in rooms of their own theme (dungeon rooms use the crimson palace otherwise) */
+D.TRIAL_THEME = { sloth_wyrm: 'icecave', tr_overseer: 'clockwork', tr_pharaoh: 'desert', tr_forge: 'volcano', tr_brood: 'void', tr_matriarch: 'icecave_a' };
 /* extra quests for the new maps (old ids untouched) */
 const Q = D.QUESTS;
 const OLDLO = { meadow: 1, forest: 2, coast: 3, snowpass: 5, swamp: 6, mine: 6, desert: 10, volcano: 14, sky: 20, void: 26 }; /* band minimums before round 4b: quest rewards scale with how far the band moved */
