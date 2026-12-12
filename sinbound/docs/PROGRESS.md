@@ -23,6 +23,27 @@ Last updated: 2026-12-12 (system 6 guild SHIPPED v1797047248-eb6c; v1797046804-0
 | 5 | Realistic bots (behaviour/gear/chat/life-cycle), then PvP 1v1..10v10 with many maps + strong bots | 5a bots DONE (500 bots, 6 classes, unique names, activity/zone population/world chat, paged roster, GM extras); 5b PvP 1v1..10v10 + 12 maps + ladder DONE; system 5 SHIPPED (v1797046804-0ef8) |
 | 6 | Guild system (create/join/roster/ranking/war) | DONE (6a), SHIPPED (v1797047248-eb6c); see System 6 section |
 
+## ROUND 2 QUEUE — everything in `docs/ROADMAP.md` (owner request: "ทำให้ครบทุกระบบที่อยู่ในไฟล์ MD", no waiting for commands)
+Housing and Life Skills are EXCLUDED (owner). One system at a time; after each: smoke tests, commit+push, publish, screenshots, update this table. Order = roadmap section 5 first, then the rest.
+| # | Roadmap id | System | State |
+|---|---|---|---|
+| 7 | A1 | World Event (random map events, town invasion, rift, rewards) | TODO |
+| 8 | R1 | Bots v2 (routines/personality/chat variety/guild ties) | TODO |
+| 9 | A2 | Endless Dungeon | TODO |
+| 10 | R6 | Boss rework (mechanics, telegraphs, unique sets for 10 new bosses, balance sweep of 17 bosses x 3 diffs) | TODO (balance sweep run started: scratchpad b6/sweep_2.txt) |
+| 11 | B4 | Pet & Companion | TODO |
+| 12 | R7 | Items/crafting (recipes with new mats, 6 special mats use) | TODO |
+| 13 | B1 | Awakening | TODO |
+| 14 | L1 | Seven Sin Story | TODO |
+| 15 | L3 | Endgame after Lv250 | TODO |
+| 16 | R8,R11 | Class quests / quest system | TODO |
+| 17 | R2,R3,R4,C2 | Guild applications+hall, war v2, PvP AI | TODO |
+| 18 | A3,A4,A6 | Treasure hunt, Bounty, Raid boss | TODO |
+| 19 | B2,B3,B5,B6 | Adv. skill tree, Transmog, Titles/Reputation, Runes | TODO |
+| 20 | C3,C4,C5,C6,L2,L4 | Auction (simulated), Party AI, Faction war (AI), Dynamic world, World progression, Weapon evolution | TODO |
+| 21 | R5,R9,R10,R12,R13,R14,R15 | Monsters/maps/dungeons/auto/UI/save/mobile polish | TODO |
+Honesty notes for the owner: R15 (mobile/low-end) can only be checked with emulation here, not real devices; every "multiplayer" feature (C3,C5, bots, guilds) stays a labelled local simulation; balance stays validated only vs auto-battle bots.
+
 ## System 4 — Monsters + bosses: status (SHIPPED for testing)
 All art drawn by code. Files: `js/data_mon2.js`, `js/sprites_mon2.js`, `js/data_boss2.js`, `js/sprites_boss2.js` (+ small edits in sprites.js `SP._x`, game.js boss AI/world entry, ui.js gate panel, world.js `o.theme`, lang.js `worldb`).
 - **300 new monsters** `mz_<zone>_<n>`: 36 field maps x 8-9 monsters (28 theme vocab tables, 110 body presets on 7 animated body plans: biped / quad / crawler / blobby / floater / flyer / plant), each with idle/walk/attack/cast/hurt/death animation, own name EN+TH, element, drops (`SB.monsterMats` hash tiers). They are appended to each map's spawn pool (pool ~ 13-17 per map; spawn rank weighting puts tougher ones in outer rings).
