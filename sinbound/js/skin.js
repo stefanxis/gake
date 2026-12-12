@@ -190,7 +190,7 @@ P.npc_smith = function (arg) {
   const c = C0(), bm = /^<div class="bar">[\s\S]*?<\/div>/.exec(o.html), bar = bm ? bm[0] : '';
   const gears = gearUids(), cur = UI.st.smSel && UI.findItem(UI.st.smSel), it = cur && cur.kind === 'gear' ? cur : null;
   const fx = UI.st.forgeFx || '', ph = ((performance.now() / 1000) % 600).toFixed(2);
-  let pct = 0, chance = '', altar, name = '', foot = '', note = '', cta = '';
+  let pct = 0, chance = '', altar, name = '', foot = '', note = '', cta = '', boost = '';
   if (it) {
     const rc = D.RARITY[it.rar].color; altar = `<div class="altar" style="--rc:${rc}" data-uid="${it.uid}">${UI.IC(UI.itemKey(it), 'l')}${it.up ? `<i class="pl">+${it.up}</i>` : ''}</div>`;
     name = `<div class="iname" style="color:${rc}">${E(SB.itemName(it))}</div>`;
@@ -198,6 +198,9 @@ P.npc_smith = function (arg) {
     else {
       const f = UI.upgInfo(it), have = SB.countOf(c, 'mat', 'essence'), okG = c.gold >= f.cost, okE = have >= f.es; pct = Math.round(f.ch * 100); chance = T('sk_success') + ' ' + pct + '%';
       foot = `<div class="costrow"><span class="chip ${okG ? '' : 'no'}">${UI.IC('ui:gold', 's')} ${SB.U.fmt(f.cost)}</span><span class="chip ${okE ? '' : 'no'}">${UI.IC('mat:essence', 's')} ${have}/${f.es}</span></div>`;
+      if (UI.upBoostHtml && D.tierOfLv) { const t = D.tierOfLv(it.ilvl), ore = 'ore_' + t, rn = 'rune_' + t, ho = SB.countOf(c, 'mat', ore), hr = SB.countOf(c, 'mat', rn), nd = 1 + it.up;
+        const on = UI.st.upOre && ho >= nd; if (on) { pct = Math.min(100, pct + 12); chance = T('sk_success') + ' ' + pct + '%'; }
+        boost = `<div class="costrow"><button class="chip ${UI.st.upOre ? '' : 'no'}" data-a="upore" style="cursor:pointer">${UI.st.upOre ? '☑' : '☐'} ${UI.IC('mat:' + ore, 's')} ${ho}/${nd} +12%</button><button class="chip ${UI.st.upRune ? '' : 'no'}" data-a="uprune" style="cursor:pointer" title="${E(T('upg_rune'))}">${UI.st.upRune ? '☑' : '☐'} ${UI.IC('mat:' + rn, 's')} ${hr}/1 ${it.up >= 7 ? '🛡' : ''}</button></div>`; }
       note = it.up >= 6 ? `<div class="note risk">${T('upg_risk')}</div>` : '';
       cta = `<button class="b cta" data-a="doup" ${UI.st.forgeBusy ? 'disabled' : ''}><span>${UI.st.forgeBusy ? T('sk_charge') : T('sk_enh') + ' +' + it.up + ' → +' + (it.up + 1)}</span><small>${UI.IC('ui:gold', 's')} ${SB.U.fmt(f.cost)} · ${UI.IC('mat:essence', 's')} ${f.es}</small></button>`;
     }
@@ -207,7 +210,7 @@ P.npc_smith = function (arg) {
   const html = `${bar}<div class="forge" style="--ph:${ph}">${chainSvg.replace('class="chain"', 'class="chain l"')}${chainSvg.replace('class="chain"', 'class="chain r"')}
     <div class="plaque">${chance}<span class="meter"><i style="width:${pct}%"></i></span></div>
     <div class="stage ${fx}">${archSvg()}${wispSvg}<i class="burst"></i>${sp}<div class="anvil">${UI.IC('ui:anvil', 'l')}</div>${altar}</div>
-    ${name}${foot}${note}${cta}
+    ${name}${foot}${boost}${note}${cta}
     <div class="gstrip" title="${T('sk_pick')}">${strip}</div></div>`;
   return { title: o.title, html };
 };

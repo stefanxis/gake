@@ -118,6 +118,7 @@ C.hit = function (att, tgt, o) {
   if (tgt.broken > 0) d *= 1.25;
   if (C.skMul) d *= C.skMul(att, tgt, o);
   if (tgt.kind === 'player' && tst.fx && tst.fx.has('warding')) d *= 0.92;
+  if (tgt.kind === 'player' && tst.fx && tst.fx.has('bulwark')) d *= 0.88;
   d = Math.max(1, Math.round(d));
   if (SB.GM) SB.GM.onHit(att, tgt, d, o, crit, ele); // GM hit log
   if (tgt.barrier > 0) { const ab = Math.min(tgt.barrier, d); tgt.barrier -= ab; d -= ab; C.burst(tgt.x, tgt.y, '#7af', 3, 40); if (d <= 0) return 0; }
@@ -147,6 +148,7 @@ C.hit = function (att, tgt, o) {
   if (o.heal && att.hp) C.heal(att, d * o.heal);
   if (att.kind === 'enemy' && att.elite && att.elite.includes('vampiric')) C.heal(att, d * 0.5);
   if (isPl && att.st.fx.has('burnHit') && o.basic && Math.random() < 0.1) C.applyStatus(tgt, 'burn', att, d);
+  if (isPl && o.basic) { const F = att.st.fx; for (const x of C.FX_STATUS) if (F.has(x[0]) && Math.random() < 0.1) C.applyStatus(tgt, x[1], att, d); if (F.has('vampiric')) C.heal(att, d * 0.03); }
   let stn = o.status, sc = o.sc;
   if (!stn && att.kind !== 'player' && att.def) { const m = { fire: ['burn', 0.3], ice: ['slow', 0.4], lightning: ['shock', 0.2], poison: ['poison', 0.55] }[att.def.ele]; if (m && !o.dot) { stn = m[0]; sc = m[1]; } }
   if (stn && (sc === undefined || Math.random() < sc)) C.applyStatus(tgt, stn, att, d);
@@ -199,6 +201,7 @@ C.killEnemy = function (e, att, o) {
   if (sin === 'gluttony') { C.heal(p, p.maxHp * 0.03); p.mp = Math.min(p.st.maxMp, p.mp + p.st.maxMp * 0.05); }
   if (sin === 'envy') { p.envy = p.envy && p.envy.id === id ? { id, n: p.envy.n + 1 } : { id, n: 1 }; }
   if (p.st.fx.has('lifeKill')) C.heal(p, p.maxHp * 0.03);
+  if (p.st.fx.has('manaKill')) p.mp = Math.min(p.maxMp, p.mp + p.maxMp * 0.03);
   if (o && o.healKill && att === p) C.heal(p, p.maxHp * o.healKill);
   if (e.elite && e.elite.includes('explosive')) { C.fxRing(e.x, e.y, 30, '#fa3', 0.35); if (Math.hypot(p.x - e.x, p.y - e.y) < 32 + p.r) C.hit(e, p, { mul: 1.5, ele: 'fire', mag: true }); }
   // gold & loot
@@ -219,6 +222,7 @@ function groundItem(x, y, it) {
   G.loot.push({ x, y, it, age: 0, vx: Math.cos(a) * s, vy: Math.sin(a) * s, z: 0 });
 }
 C.dropItem = (x, y, it) => groundItem(x, y, it);
+C.FX_STATUS = [['freezeHit', 'freeze'], ['shockHit', 'shock'], ['poisonHit', 'poison'], ['bleedHit', 'bleed']];
 C.dropLoot = function (e, boss, diff) {
   const p = G.p, st = p.st, c = G.c;
   const dropB = 1 + (st.drop || 0) / 100;
@@ -235,6 +239,8 @@ C.dropLoot = function (e, boss, diff) {
   if (!boss && R.chance(0.004 * dropB)) groundItem(e.x, e.y, SB.cons('scroll', 1));
   const mats = e.def.mats || {};
   for (const m in mats) if (R.chance(mats[m] * dropB * (e.elite ? 2 : 1))) groundItem(e.x, e.y, SB.mat(m, 1 + (e.elite ? 1 : 0)));
+  { const dm = SB.monsterMats ? SB.monsterMats(boss ? e.bid : e.id0, e.lv) : []; for (const m of dm) if (R.chance(m.p * dropB * (boss ? 5 : e.elite ? 2 : 1))) groundItem(e.x, e.y, SB.mat(m.id, 1 + (boss ? R.i(1, 3) : e.elite ? 1 : 0))); }
+  if (SB.rollUnique && R.chance((boss ? 0.3 : e.elite ? 0.015 : 0.0012) * dropB)) { const u = SB.rollUnique(e.lv + (boss ? 3 : 0)); if (u) groundItem(e.x, e.y, u); }
   if (boss) {
     const b = D.BOSSES[e.bid];
     for (const m in b.mats) groundItem(e.x, e.y, SB.mat(m, R.i(b.mats[m][0], b.mats[m][1])));

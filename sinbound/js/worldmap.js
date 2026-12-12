@@ -366,6 +366,7 @@ function infoCard(id) {
     const th = SB.Tiles && SB.Tiles.themeInfo && SB.Tiles.themeInfo[z.theme]; h += `<div class="dim sm">${T('wm_theme')}: ${E(th && th.name ? N(th.name) : String(z.theme || ''))}${z.hazard ? ' · ' + T('wm_hazard') + ': ' + E(String(z.hazard)) : ''}</div>`;
     if (z.kind === 'field') h += `<div class="dim sm">${T('wm_centre_low')}</div>`;
     if (z.mons) h += `<div class="sm">${T('wm_mons')}: ${z.mons.filter(k => D.ENEMIES[k]).map(k => E(N(D.ENEMIES[k].name))).join(', ')}</div>`;
+    if (z.mons && SB.dropsHtml) h += SB.dropsHtml(z.mons.filter(k => D.ENEMIES[k]), lvMid(id));
     if (z.mini && D.ENEMIES[z.mini.mon]) h += `<div class="sm">${T('wm_elite')}: ${E(N(D.ENEMIES[z.mini.mon].name))}</div>`;
     const sd = { n: 'N', s: 'S', e: 'E', w: 'W' }; h += `<div class="sm">${T('wm_links')}: ${(z.links || []).map(l => `${sd[l.side] || ''} ${visited(l.to) ? E(N(D.ZONES[l.to].name)) : '???'}`).join(' · ')}</div>`;
     if (z.inst && z.inst.length) h += `<div class="sm" style="color:#ff9d2e">${T('wm_gates')}: ${z.inst.map(g => E(SB.n(SB.instName ? SB.instName(g) : g.k))).join(', ')}</div>`;

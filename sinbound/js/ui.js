@@ -46,7 +46,7 @@ UI.tip = function (it, cmpTo) {
   else if (it.wtype) h += `<div class="dim">${N(D.WTYPE[it.wtype].name)}</div>`;
   for (const a of it.aff) h += `<div class="aff">${stLabel(a.stat)} ${fmtv(a.stat, a.type === 'uniq' ? a.val * (1 + it.up * 0.07) : a.val)}</div>`;
   if (it.fx) h += `<div class="fx">★ ${N(D.EFFECTS[it.fx])}</div>`;
-  if (it.set) { const s = D.SETS[it.set]; h += `<div class="set">◈ ${N(s.name)}<br>2: ${Object.keys(s[2]).map(k => stLabel(k) + ' ' + fmtv(k, s[2][k])).join(', ')}<br>3: ${Object.keys(s[3]).map(k => stLabel(k) + ' ' + fmtv(k, s[3][k])).join(', ')}</div>`; }
+  if (it.set) { const s = D.SETS[it.set]; h += `<div class="set">◈ ${N(s.name)}<br>2: ${Object.keys(s[2]).map(k => stLabel(k) + ' ' + fmtv(k, s[2][k])).join(', ')}<br>3: ${Object.keys(s[3]).map(k => stLabel(k) + ' ' + fmtv(k, s[3][k])).join(', ')}${s[4] ? '<br>4: ' + Object.keys(s[4]).map(k => stLabel(k) + ' ' + fmtv(k, s[4][k])).join(', ') : ''}</div>`; }
   h += `<div class="dim">${T('value')}: ${SB.itemValue(it)}g</div>`;
   if (cmpTo !== undefined) { const other = cmpTo ? SB.itemStats(cmpTo) : {}; const keys = new Set([...Object.keys(st), ...Object.keys(other)]); let d = ''; keys.forEach(k => { const dv = (st[k] || 0) - (other[k] || 0); if (Math.abs(dv) >= 0.1) d += `<span class="${dv > 0 ? 'good' : 'bad'}">${stLabel(k)} ${fmtv(k, dv)}</span> `; }); if (d) h += `<div class="cmp">${T('compare')}: ${d}</div>`; }
   return h;
@@ -248,7 +248,7 @@ panels.npc_smith = function () {
     const it = UI.st.smSel && findItem(UI.st.smSel);
     if (it && it.kind === 'gear') {
       h += `<div class="tipbox">${UI.tip(it)}</div>`;
-      if (tab === 'up') { if (it.up >= 10) h += `<div class="good">MAX</div>`; else { const ch = D.UPG_CHANCE[it.up], cost = Math.round((50 + it.ilvl * 8) * Math.pow(it.up + 1, 1.5)), es = 1 + it.up; h += `<div>${T('upg_to')} +${it.up + 1}: <b>${Math.round(ch * 100)}%</b> · ${cost}g · ${es} ${IC('mat:essence','s')}</div><div class="warn">${it.up >= 6 ? T('upg_risk') : T('upg_safe')}</div>${btn('doup', T('upgrade'), '')}`; } }
+      if (tab === 'up') { if (it.up >= 10) h += `<div class="good">MAX</div>`; else { const ch = D.UPG_CHANCE[it.up], cost = Math.round((50 + it.ilvl * 8) * Math.pow(it.up + 1, 1.5)), es = 1 + it.up; h += `<div>${T('upg_to')} +${it.up + 1}: <b>${Math.round(ch * 100)}%</b> · ${cost}g · ${es} ${IC('mat:essence','s')}</div><div class="warn">${it.up >= 6 ? T('upg_risk') : T('upg_safe')}</div>${UI.upBoostHtml(it)}${btn('doup', T('upgrade'), '')}`; } }
       else { h += it.aff.length ? it.aff.map((a, i) => `<div class="aff">${stLabel(a.stat)} ${fmtv(a.stat, a.val)} ${a.type !== 'uniq' ? btn('doreroll', T('reroll') + ' (' + (100 + it.ilvl * 10) + 'g · 3)', `data-i="${i}"`, 'sm') : ''}</div>`).join('') : `<div class="dim">${T('no_affix')}</div>`; }
     }
   } else if (tab === 'salv') {
@@ -259,13 +259,21 @@ panels.npc_smith = function () {
   return { title: T('npc_smith'), html: h };
 };
 acts.smt = d => { UI.tab.sm = d.t; UI.render(); }; acts.smsel = d => { UI.st.smSel = d.u; UI.render(); };
+/* optional boosters: tier ore (+12% success, 1+up ore) and a tier rune (a failed +7..+10 does not lose a level) */
+UI.upTier = it => D.tierOfLv ? D.tierOfLv(it.ilvl) : 0;
+UI.upBoostHtml = it => { const c = C0(), t = UI.upTier(it), ore = 'ore_' + t, rn = 'rune_' + t; if (!D.MATS[ore]) return ''; const need = 1 + it.up, ho = SB.countOf(c, 'mat', ore), hr = SB.countOf(c, 'mat', rn);
+  return `<div class="sm">${btn('upore', (UI.st.upOre ? '☑ ' : '☐ ') + T('upg_ore', { n: need }) + ' (' + ho + ')', '', 'sm')} ${IC('mat:' + ore, 's')} ${N(D.MATS[ore])}</div><div class="sm">${btn('uprune', (UI.st.upRune ? '☑ ' : '☐ ') + T('upg_rune') + ' (' + hr + ')', '', 'sm')} ${IC('mat:' + rn, 's')} ${N(D.MATS[rn])}</div>`; };
+acts.upore = () => { UI.st.upOre = !UI.st.upOre; UI.render(); }; acts.uprune = () => { UI.st.upRune = !UI.st.upRune; UI.render(); };
 UI.upgInfo = it => ({ ch: D.UPG_CHANCE[it.up], cost: Math.round((50 + it.ilvl * 8) * Math.pow(it.up + 1, 1.5)), es: 1 + it.up });
 UI.findItem = uid => findItem(uid);
 acts.doup = () => {
   const c = C0(), it = findItem(UI.st.smSel); if (!it || it.up >= 10) return; const { cost, es } = UI.upgInfo(it);
   if (c.gold < cost || SB.countOf(c, 'mat', 'essence') < es) { UI.toast(T('no_mats'), '#f88'); return; }
   c.gold -= cost; SB.takeOf(c, 'mat', 'essence', es);
-  if (Math.random() < D.UPG_CHANCE[it.up]) { it.up++; UI.toast(T('upg_ok') + ' +' + it.up, '#7f7'); SB.stat('upgrades'); SB.Q.check(); } else { if (it.up >= 7) { it.up--; UI.toast(T('upg_fail_down'), '#f88'); } else UI.toast(T('upg_fail'), '#f88'); }
+  let ch = D.UPG_CHANCE[it.up], prot = false; const t = UI.upTier(it), ore = 'ore_' + t, rn = 'rune_' + t;
+  if (UI.st.upOre && SB.countOf(c, 'mat', ore) >= 1 + it.up) { SB.takeOf(c, 'mat', ore, 1 + it.up); ch = Math.min(1, ch + 0.12); }
+  if (UI.st.upRune && SB.countOf(c, 'mat', rn) >= 1) { SB.takeOf(c, 'mat', rn, 1); prot = true; }
+  if (Math.random() < ch) { it.up++; UI.toast(T('upg_ok') + ' +' + it.up, '#7f7'); SB.stat('upgrades'); SB.Q.check(); } else { if (it.up >= 7 && !prot) { it.up--; UI.toast(T('upg_fail_down'), '#f88'); } else UI.toast(T('upg_fail'), '#f88'); }
   SB.Game.recalc(); UI.render();
 };
 acts.doreroll = d => { const c = C0(), it = findItem(UI.st.smSel); if (!it) return; const cost = 100 + it.ilvl * 10; if (c.gold < cost || SB.countOf(c, 'mat', 'essence') < 3) { UI.toast(T('no_mats'), '#f88'); return; } const i = +d.i, old = it.aff[i]; c.gold -= cost; SB.takeOf(c, 'mat', 'essence', 3); const used = it.aff.map(a => a.stat); const n = SB.rollAffix(it.slot, it.ilvl, used, old.type); if (n) it.aff[i] = n; SB.Game.recalc(); UI.render(); };

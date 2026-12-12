@@ -171,7 +171,7 @@ SB.calcStats = function (c, extra) {
     if (slot === 'weapon') { wp = it.wtype; aspdW = it.uniq ? 1 : (SB.baseOf(it).base.aspd || 1); }
     if (it.fx) fx.add(it.fx); if (it.set) sets[it.set] = (sets[it.set] || 0) + 1;
   }
-  for (const sid in sets) { const bonus = D.SETS[sid]; for (const n of [2, 3]) if (sets[sid] >= n && bonus[n]) for (const k in bonus[n]) add(k, bonus[n][k]); }
+  for (const sid in sets) { const bonus = D.SETS[sid]; for (const n of [2, 3, 4]) if (sets[sid] >= n && bonus[n]) for (const k in bonus[n]) add(k, bonus[n][k]); }
   for (const p in c.passives) { const d = D.PASSIVES[p]; if (d) for (const k in d.stats) add(k, d.stats[k] * c.passives[p]); }
   for (const g in c.guild.perks) { const d = D.GUILD_PERKS[g]; if (d) for (const k in d.stats) add(k, d.stats[k] * c.guild.perks[g]); }
   if (c.awaken) { const aw = D.AWAKENINGS[c.awaken]; if (aw) for (const k in aw.stats) add(k, aw.stats[k]); }

@@ -4,7 +4,7 @@
 > **Rule from the owner: work one system at a time; after each system finishes, publish the artifact and send screenshots for testing. Keep going without waiting for a command.**
 > Artifact slug `0022aeab-fb47-4879-8557-d2fe27aa2468` (publish with `publish_files`, base_version = latest). Branch `claude/adoring-tesla-w6sn4s`.
 
-Last updated: 2026-12-12 (system 2 shipped for testing; next = system 3 items)
+Last updated: 2026-12-12 (system 3 items shipped for testing; next = system 4 monsters)
 
 ## Owner decisions (latest)
 - New map-themed monsters: **300** (was 1,000). Still procedural (recombined parts/palettes) with sprite animation.
@@ -17,11 +17,22 @@ Last updated: 2026-12-12 (system 2 shipped for testing; next = system 3 items)
 |---|--------|-------|
 | 0 | Quick fixes: stash deposit, bag 500 (+100 x10 = 1500), Slumbering Wyrm sprite (`pow` bug) | DONE, published |
 | 1 | **Book-style UI** (windows + 4-step character creation screen) | SHIPPED for testing (polish items below remain) |
-| 2 | 3 new classes (nun, assassin, fist monk) + skills + class items + sprites | **SHIPPED for testing** (see below) |
-| 3 | Item overhaul >= 1,400, unique icons, random affixes/drops, monster drop info on map panel | not started |
+| 2 | 3 new classes (nun, assassin, fist monk) + skills + class items + sprites | SHIPPED (v1797041481-cdf4) |
+| 3 | Item overhaul >= 1,400, unique icons, random affixes/drops, monster drop info on map panel | SHIPPED for testing (see section below) |
 | 4 | 300 themed monsters w/ animation, 10 new bosses (5 world + 5), per-level balance, finish level cap 250 | not started |
 | 5 | Realistic bots (behaviour/gear/chat/life-cycle), then PvP 1v1..10v10 with many maps + strong bots | not started (bots.js half-written by a killed agent) |
 | 6 | Guild system (create/join/roster/ranking/war) | not started (stubs guild.js / pvp.js) |
+
+## System 3 — Item overhaul: status (SHIPPED for testing)
+All art is drawn by code (`js/icons_items2.js` parametric painters; `js/items2.js`, `js/items3.js` generate the catalog deterministically at load).
+- Gear bases: 285 -> **1,149** (864 new: 9 weapon kinds x 2 lines x 24 material tiers, 5 armour slots x 2 lines x 24, 8 accessory kinds x 24). The 240 old tier bases now have their own icons (no tinted copies).
+- Uniques: 8 -> **169** (24 class sets x 4 pieces with 2/3/4-piece bonuses, 64 stand-alone uniques, all 6 classes). Level-gated drops: boss 30%, elite 1.5%, normal 0.12% (2/3 of rolls favour the player's class).
+- Materials 52 -> 178 (ore / rune / pelt / dust / relic x 24 tiers + 6 specials), consumables 16 -> 40 (24 stat elixirs). Distinct icon keys in total: **1,536**, all pixel-different (checked by hashing).
+- Affixes 30 -> 88; effects 6 -> 13 (freezeHit, shockHit, poisonHit, bleedHit, vampiric, manaKill, bulwark wired in combat.js).
+- Per-monster drop table `SB.dropTable(id, lv, kind)` is used by `C.dropLoot` (tier ore/rune/pelt/dust/relic by monster hash) and by the World Map panel (expandable "Monster drops" list per zone).
+- Smithy: optional tier ore (+12% success) and tier rune (no level loss on failure at +7..+10).
+Honest limits: weapon silhouettes at 16px differ mostly by colour plus 4-11 shape variants per kind; ore/rune/etc. are only used as upgrade boosters (no crafting recipes with them yet); socket kit / rune ink / gold leaf / void thread / blessed stone / whetstone exist as drops but have no consumer yet; bosses' own mats/uniques unchanged.
+Next in this system (optional polish): recipes using the new mats, a use for the 6 specials, boss-specific unique sets.
 
 ## System 2 — New classes: status (SHIPPED)
 Files: `js/data_classes2.js` (classes `priest` Cloistered Nun, `assassin`, `monk` Fist Monk; weapon types `mace`/`katar`/`fist`; base weapons ilvl 1/10/20 + all tier families; 66 active skills = 22 per class incl. 2 ultimates each; 24 passives; trees; bot skill lists; TH/EN texts), `js/icons_classes2.js` (class emblems, weapon icons, 66 skill glyphs), `js/sprites.js` (`styleNun/styleAssassin/styleMonk`, weapon art `mace/katar/fist`), small edits in `build.js` (31 build-assistant archetype blocks for the new classes), `game.js/auto.js/audio.js/bots.js` weapon fallbacks, `skilltree.js/skillfx2.js/icons.js` class colours, `book.js` (class grid 3x2, inventory overlap fix).
