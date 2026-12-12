@@ -14,7 +14,7 @@ let TT = 0; // own clock (advances with FX.update, so it follows the game clock 
 const hsh = (i, j) => { const s = Math.sin(i * 12.9898 + (j || 0) * 78.233) * 43758.5453; return s - Math.floor(s); };
 const S = (n, x, y, o) => FX.sheet('s_' + n, x, y, o);          // new baked sheets (assets/fx/s_*.png)
 const foot = a => a.y + 6;                                        // feet of a 27px player/merc sprite
-const CLS = { swordsman: '#ffd9a0', archer: '#b5e88a', mage: '#9fc2ff' };
+const CLS = { swordsman: '#ffd9a0', archer: '#b5e88a', mage: '#9fc2ff', priest: '#fff0b0', assassin: '#c9a0ff', monk: '#ffc880' };
 const clsCol = a => CLS[a && a.cls] || '#ffe9a0';
 const imgOf = n => FX.imgs && FX.imgs[n] && FX.imgs[n].complete && FX.imgs[n].naturalWidth ? FX.imgs[n] : null;
 // draw one frame of a sheet directly (for persistent, per-frame effects); t in seconds, o: {scale, rot, alpha, add, loopFrom, loopTo, sy}

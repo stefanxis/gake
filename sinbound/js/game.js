@@ -768,7 +768,7 @@ function render() {
     const inf = SP.info(key), four = inf && inf.dirs && inf.dirs.length === 4; let dir = null;
     if (four) { const fa = (e.act && e.act.ang != null && (e.act.type === 'attack' || e.act.type === 'skill' || e.act.type === 'dodge')) ? e.act.ang : (e.face || 0), cs = Math.cos(fa), sn = Math.sin(fa); dir = Math.abs(cs) >= Math.abs(sn) * 1.1 ? (cs >= 0 ? 'r' : 'l') : (sn > 0 ? 'd' : 'u'); if (e.kind === 'dummy') dir = 'd'; flip = false; }
     const sopts = dur || dir ? { dur, dir } : undefined;
-    const wdraw = () => { const wst = e.kind === 'player' ? e.st : (e.st || {}); const wt = (wst && wst.wprof) || (e.cls === 'archer' ? 'bow' : e.cls === 'mage' ? 'staff' : 'sword');
+    const wdraw = () => { const wst = e.kind === 'player' ? e.st : (e.st || {}); const wt = (wst && wst.wprof) || (({ archer: 'bow', mage: 'staff', priest: 'mace', assassin: 'katar', monk: 'fist' })[e.cls] || 'sword');
       const swing = e.act && e.act.type === 'attack' ? Math.min(1, e.act.t / Math.max(0.05, e.act.dur)) : 0;
       const ang = e.act && e.act.type === 'attack' ? e.act.ang + Math.sin(swing * Math.PI) * (e.act.idx % 2 ? -0.9 : 0.9) : (e.face || 0);
       SP.drawWeapon(ctx, wt, flash_wcol(e), ang, Math.round(e.x), Math.round(e.y - 2), swing, fl, undefined, dir); };

@@ -252,7 +252,7 @@ function applyStats(e, keepFrac) {
   e.spd = 78 * (st.move || 1); e.poiseMax = e.maxHp * 0.3; e.poise = e.poiseMax;
   e.sklv = c.botc.skillLv || {}; const D2 = D.SKILLS;
   e.skills = Object.keys(e.sklv).filter(id => D2[id] && C.botOk(D2[id])).sort((a, b) => (e.sklv[b] - e.sklv[a]) || (a < b ? -1 : 1)).slice(0, 6);
-  if (!st.wprof) st.wprof = rec.cls === 'archer' ? 'bow' : rec.cls === 'mage' ? 'staff' : 'sword';
+  if (!st.wprof) st.wprof = ({ archer: 'bow', mage: 'staff', priest: 'mace', assassin: 'katar', monk: 'fist' })[rec.cls] || 'sword';
 }
 
 /* ---- the fighter entity (public) ---- */

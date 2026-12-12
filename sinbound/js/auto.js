@@ -389,7 +389,7 @@ function pickPotion(kind) {
 }
 
 /* ================================================================= the brain */
-function weapon() { const p = G.p, wp = p.st.wprof || (p.cls === 'archer' ? 'bow' : p.cls === 'mage' ? 'staff' : 'sword'); return D.WTYPE[wp] || D.WTYPE.sword; }
+function weapon() { const p = G.p, wp = p.st.wprof || (({ archer: 'bow', mage: 'staff', priest: 'mace', assassin: 'katar', monk: 'fist' })[p.cls] || 'sword'); return D.WTYPE[wp] || D.WTYPE.sword; }
 function candidates() {
   const p = G.p, a = AS(), out = [], acq = a.mode === 'def' ? Math.min(a.acquire, 150) : a.acquire;
   for (const e of G.ents) {

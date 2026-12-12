@@ -753,7 +753,7 @@ function frameTick(dt) {
   // swings & dodges (new p.act object)
   const a = p.act;
   if (a && a !== lastAct) {
-    if (a.type === 'attack') { const w = (p.st && p.st.wprof) || (p.cls === 'archer' ? 'bow' : p.cls === 'mage' ? 'staff' : 'sword'); if (w !== 'bow' && w !== 'staff') P('swing_' + (SND['swing_' + w] ? w : 'sword'), at(p, { heavy: a.idx === 2, at: 0.02 })); }
+    if (a.type === 'attack') { const w = (p.st && p.st.wprof) || (({ archer: 'bow', mage: 'staff', priest: 'mace', assassin: 'katar', monk: 'fist' })[p.cls] || 'sword'); if (w !== 'bow' && w !== 'staff') P('swing_' + (SND['swing_' + w] ? w : 'sword'), at(p, { heavy: a.idx === 2, at: 0.02 })); }
     else if (a.type === 'dodge') P('dodge', at(p));
   }
   lastAct = a || null;

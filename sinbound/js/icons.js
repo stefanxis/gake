@@ -698,7 +698,7 @@ def('unique:archon_ring', b => {
 
 
 /* ---------------------------------------------------------------- skills (glyph on tinted plate) */
-const CLS_COL = { swordsman: '#d9534f', archer: '#5cb85c', mage: '#5b8def' };
+const CLS_COL = { swordsman: '#d9534f', archer: '#5cb85c', mage: '#5b8def', priest: '#f2dc8a', assassin: '#a974e8', monk: '#f0a43c' };
 function skillCol(id) {
   const S = (D().SKILLS || {})[id] || {};
   if (S.ele) return eleCol(S.ele);
@@ -1059,6 +1059,6 @@ I.sheet = function (cols, scale) {
   return cv;
 };
 I._warn = warns;
-I._x = { def, Buf, plate, mix, ramp, rgb, hex, eleCol, sinCol, OL, N, MAT }; // exported for skill icons (skilltree.js)
+I._x = { def, Buf, plate, mix, ramp, rgb, hex, eleCol, sinCol, OL, N, MAT, defs }; // exported for skill icons (skilltree.js)
 I._fallback = fallback;
 })();

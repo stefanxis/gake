@@ -325,6 +325,16 @@ function weaponBase(type, col, pull) {
     R(2, -H, 1, 1, au[3]); R(2, H, 1, 1, au[3]);
     const px = -round(pull * 5); f.line(0, -H, px, 0, '#e8e2d0'); f.line(px, 0, 0, H, '#e8e2d0'); R(-1, -1, 3, 2, au[2]);
     if (pull > .05) { f.line(px, 0, 15, 0, wd[3]); R(13, -1, 2, 2, c[3]); R(px - 2, -1, 2, 1, '#b02a2a'); R(px - 2, 1, 2, 1, '#b02a2a'); }
+  } else if (type === 'mace') { // flanged holy mace: shaft, gold collar, ringed head, tiny cross
+    R(-6, -1, 16, 2, wd[2]); R(-6, -1, 16, 1, wd[3]); R(-6, 0, 16, 1, wd[1]); R(-3, -1, 1, 2, au[3]); R(3, -1, 1, 2, au[3]); R(9, -2, 2, 4, au[2]); R(9, -2, 1, 4, au[4]);
+    f.ell(14, 0, 3.6, 3.6, c, true); R(11, -4, 1, 1, c[3]); R(11, 3, 1, 1, c[1]); R(17, -1, 2, 2, c[3]); R(13, -1, 3, 1, au[4]); R(14, -3, 1, 6, au[4]); R(13, 0, 3, 1, au[4]);
+  } else if (type === 'katar') { // punch dagger: H-grip with a wide triangular blade
+    R(-3, -3, 1, 7, wd[2]); R(-3, -3, 1, 1, wd[3]); R(-3, 0, 5, 1, wd[2]); R(-3, 1, 5, 1, wd[1]); R(2, -2, 1, 5, au[2]); R(2, -2, 1, 1, au[4]);
+    f.poly([3, -2, 14, 0, 3, 3], c, true); f.line(4, 0, 12, 0, c[4]); R(5, 1, 6, 1, c[1]);
+  } else if (type === 'fist') { // wrapped knuckle gauntlet: spiked iron plate over the fist
+    R(-3, -3, 5, 6, wd[2]); R(-3, -3, 5, 2, wd[3]); R(-3, 2, 5, 1, wd[1]); R(-3, -1, 5, 1, '#d8cdb0');
+    f.rect(2, -3, 4, 6, c[2], true); R(2, -3, 4, 1, c[4]); R(2, 2, 4, 1, c[1]); R(3, -1, 2, 1, c[3]);
+    for (let q = 0; q < 3; q++) { R(6, -3 + q * 2, 2, 1, c[4]); R(8, -3 + q * 2, 1, 1, c[3]); }
   } else { // staff: slim shaft, small crystal orb (~22px overall)
     R(-6, -1, 20, 2, wd[2]); R(-6, -1, 20, 1, wd[3]); R(-6, 0, 20, 1, wd[1]); R(1, -1, 1, 2, au[3]); R(5, -1, 1, 2, au[3]);
     f.poly([13, -2, 14, -4, 15, -2], au, true); f.poly([13, 2, 14, 4, 15, 2], au, true);
@@ -545,10 +555,71 @@ function styleMerc(t) {
     head(f, J) { hood(f, J, r, { tip: 1.2 }); const hx = J.hcx, hy = J.hcy; f.rect(round(hx - 1), round(J.hcy - J.hr - .5), 4, 1, RP('#d9b94a')[3]); }
   };
 }
+function styleNun() {
+  const c = clsCol('priest', '#f2dc8a'), bl = '#3a3a5c', wh = '#f6f2e6', gd = '#e0bd4a';
+  return {
+    v: { hd: 'hood', hc: bl, hc2: wh, chest: wh, belt: gd }, sc: 1, skin: '#eac8a8', robe: bl, hem: 5.6, torso: bl, boots: '#201c28', arm: bl, arm2: '#3a3a52', glove: '#eac8a8', ar: 1.45, skinHand: 1,
+    torsoDeco(f, J) {
+      f.poly([J.shX - 2.6, J.shY + .8, J.shX + 2.8, J.shY + .8, J.shX + 2.2, J.shY + 3.2, J.shX - 2.2, J.shY + 3.2], wh, true);
+      f.poly([J.shX - 1.5, J.shY + 3, J.shX + 1.9, J.shY + 3, J.shX + 2.4, J.hipY + 4.5, J.shX - 1.8, J.hipY + 4.5], RP(wh, .08), true);
+      f.rect(round(J.shX - .5), round(J.shY + 3.4), 1, 5, RP(gd)[3]); f.rect(round(J.shX - 2), round(J.shY + 4.6), 4, 1, RP(gd)[3]); belt(f, J, gd);
+      f.poly([J.hipX - 1.5, J.hipY + .5, J.hipX + 1.5, J.hipY + .5, J.hipX + 1.7, -2, J.hipX - 1.4, -2], RP(bl)[3], false);
+    },
+    handF(f, J) { f.ell(J.armF[2], J.armF[3], 1.4, 1.4, '#eac8a8', true); glowDot(f, J.armF[2] + 1, J.armF[3] - 2, '#ffe89a', (J.P.u * 2) % 1); },
+    head(f, J) { // veil + white wimple with a golden cross, face in the opening
+      const hx = J.hcx, hy = J.hcy, hr = J.hr, w = sway(J, 1.4) * .6;
+      f.poly([hx - hr * .6, hy - hr * .8, hx - hr * 1.6 - 1.4 - w, hy + hr * 1.7, hx - hr * .6, hy + hr * 1.3], bl, true);
+      f.ell(hx - .4, hy - .3, hr + 1.1, hr + .8, bl, true);
+      f.ell(hx + hr * .45, hy + .55, hr * .68, hr * .74, J.S.skin, true);
+      f.rect(round(hx + hr * .6), round(hy), 1, 1, '#1a0f18');
+      f.rect(round(hx - hr * .4), round(hy - hr * .95), round(hr * 1.6), 1, wh); f.rect(round(hx - hr * .2), round(hy - hr * .75), round(hr * 1.4), 1, RP(wh)[2]); f.px(hx + hr * .5, hy - hr - .4, gd);
+      f.poly([hx + hr * .1, hy + hr * 1.2, hx + hr * 1.1, hy + hr * 1.1, hx + hr * .7, hy + hr * 1.9], wh, true);
+    }
+  };
+}
+function styleAssassin() {
+  const c = clsCol('assassin', '#a974e8'), dk = '#262233', dk2 = '#3a3350', sc = '#6a3a8a';
+  return {
+    v: { hd: 'hood', hc: dk, hc2: c, chest: dk2, chest2: sc, belt: '#15121c', buckle: c, cape: dk, capeW: .8, pack: 'sword' }, sc: 1, skin: '#d9ad8c', legs: '#2c2840', boots: '#17131f', arm: dk, arm2: '#4a4268', glove: '#1b1726', torso: dk2, ar: 1.35,
+    back(f, J) { const w = sway(J), w2 = sin(TAU * J.P.u + 1.7) * (J.P.s === 'walk' ? 1.6 : 1); f.bone(J.shbX + .5, J.shY - .5, J.shbX - 3.4 - w * .4, J.shY + 1.6 + w2 * .5, 1.5, sc, true); f.bone(J.shbX - 3.4 - w * .4, J.shY + 1.6 + w2 * .5, J.shbX - 8 - w, J.shY + 3.6 + w2, 1.2, RP(sc, .2), true); },
+    torsoDeco(f, J) { f.line(J.shX - 3.2, J.shY + .5, J.hipX + 2.6, J.hipY + 1, '#15121c'); belt(f, J, '#15121c', c); f.rect(round(J.hipX + 2), round(J.hipY - .5), 2, 3, '#2a2236'); f.px(J.shX + 1.8, J.shY + 2.4, RP(c)[4]); },
+    head(f, J) { // dark hood with a cloth mask: only the eyes show
+      const hx = J.hcx, hy = J.hcy, hr = J.hr, w = sway(J, 2);
+      f.poly([hx - hr * .6, hy - hr * .8, hx - hr * 1.7 - 2.4 - w, hy + hr * .6, hx - hr * .6, hy + hr * 1.1], dk, true);
+      f.ell(hx - .5, hy - .3, hr + 1.1, hr + .7, dk, true);
+      f.ell(hx + hr * .5, hy + .55, hr * .66, hr * .72, dk2, true);
+      f.rect(round(hx + hr * .15), round(hy - .4), round(hr * .9), 1, J.S.skin); f.rect(round(hx + hr * .75), round(hy - .4), 1, 1, '#ff5a7a');
+      f.line(hx - hr * .6, hy - hr * .6, hx - hr * 1.6 - w, hy - hr * .3 + w * .4, RP(c)[2]);
+    },
+    front(f, J) { f.rect(round(J.armF[2] - 2), round(J.armF[3] - 2), 3, 1, '#1b1726'); }
+  };
+}
+function styleMonk() {
+  const c = clsCol('monk', '#f0a43c'), cl = '#d8782a', sk = '#e0b088', wr = '#e9dcc0';
+  return {
+    v: { hd: 'bandana', hc: cl, hair: '#2a1a12', chest: cl, chest2: sk, belt: '#8a4a1a', buckle: c }, sc: 1, skin: sk, legs: '#c06a22', boots: '#3a2a1e', arm: sk, arm2: '#c79872', glove: wr, torso: sk, ar: 1.55, tw: 1.1,
+    torsoDeco(f, J) { // open vest, wide sash, prayer beads
+      f.poly([J.shX - 3.4, J.shY + .6, J.shX - 1.2, J.shY + .6, J.shX - 1.2, J.hipY + 2.2, J.shX - 3, J.hipY + 2.2], cl, true);
+      f.poly([J.shX + 1.2, J.shY + .6, J.shX + 3.4, J.shY + .6, J.shX + 3.1, J.hipY + 2.2, J.shX + 1.2, J.hipY + 2.2], RP(cl, .15), true);
+      f.rect(round(J.hipX - 4), round(J.hipY - 1.4), 8, 2, '#8a4a1a'); f.rect(round(J.hipX - 4), round(J.hipY - 1.4), 8, 1, RP('#8a4a1a')[3]); f.px(J.hipX + 1, J.hipY - .8, c);
+      for (let q = 0; q < 5; q++) f.px(J.shX - 2 + q * .9, J.shY + 1.6 + sin(q * .8 + 1) * .8, '#6a3a1a');
+    },
+    handF(f, J) { f.ell(J.armF[2], J.armF[3], 1.7, 1.7, wr, true); f.rect(round(J.armF[2] - 1), round(J.armF[3] - 1), 3, 1, RP(wr)[1]); },
+    handB(f, J) { f.ell(J.armB[2], J.armB[3], 1.7, 1.7, RP(wr, .3), true); },
+    head(f, J) { face(f, J); const hx = J.hcx, hy = J.hcy, hr = J.hr, w = sway(J, 2);
+      f.ell(hx - .3, hy - hr * .55, hr * .98, hr * .5, '#2a1a12', true); f.rect(round(hx - hr), round(hy - 1.7), round(hr * 2), 1, cl); f.rect(round(hx - hr), round(hy - 2.5), round(hr * 2), 1, RP(cl)[3]);
+      f.line(hx - hr + .5, hy - 1.4, hx - hr - 3.2 - w, hy + .4 + w * .5, RP(cl)[1]); f.line(hx - hr + .5, hy - 1.9, hx - hr - 2.4 - w, hy - 1 + w * .5, cl);
+    },
+    front(f, J) { shoulder(f, J.shX + .2, J.shY + 1.1, RP(sk), 1, 2.4, 1.9); }
+  };
+}
 const ROW = (k, o) => def(k, [32, 32], Object.assign({ sh: [7, 2.4], dodge: true, hand: [8, -9] }, o));
 ROW('player_swordsman', { draw: (f, P) => rig(f, P, styleSword()) });
 ROW('player_archer', { draw: (f, P) => rig(f, P, Object.assign(styleArcher(), { atk: 'bow' })) });
 ROW('player_mage', { draw: (f, P) => rig(f, P, styleMage()) });
+ROW('player_priest', { draw: (f, P) => rig(f, P, styleNun()) });
+ROW('player_assassin', { draw: (f, P) => rig(f, P, styleAssassin()) });
+ROW('player_monk', { draw: (f, P) => rig(f, P, styleMonk()) });
 ROW('merc_tank', { draw: (f, P) => rig(f, P, styleMerc('tank')) });
 ROW('merc_damage', { draw: (f, P) => rig(f, P, styleMerc('damage')) });
 ROW('merc_healer', { draw: (f, P) => rig(f, P, styleMerc('healer')) });

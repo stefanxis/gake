@@ -124,10 +124,10 @@ const css = `
 /* storage: leather bag panel over an iron-bound chest */
 #win[data-theme=chest][data-sys=bag] .body{display:flex;flex-direction:column;align-items:center;gap:.4em}
 #win[data-theme=chest][data-sys=bag] .body h4{display:block;width:max-content;margin:.3em auto;padding:.1em 1.8em;background:linear-gradient(#7d5230,#4a2c16);color:#f7e6b6;border:1px solid #1a0e06;clip-path:polygon(0 0,100% 0,calc(100% - .7em) 50%,100% 100%,0 100%,.7em 50%)}
-#win[data-theme=chest][data-sys=bag] .body .grid{padding:.7em;gap:4px;justify-content:center;grid-template-columns:repeat(10,3.2em)!important}
-#win[data-theme=chest][data-sys=bag] .body .grid:nth-of-type(1){background:var(--woodGrain),linear-gradient(#8a5a30,#5a3a1e);border:3px solid #b98a52;border-radius:12px;box-shadow:0 0 0 2px #1a0e06,inset 0 0 0 2px #3a2312,inset 0 0 22px #0008}
-#win[data-theme=chest][data-sys=bag] .body .grid:nth-of-type(2){background:linear-gradient(#3a3d46,#23252c);border:4px solid #8a8f9c;border-radius:6px;box-shadow:0 0 0 2px #0a0a10,inset 0 0 0 2px #14161c,inset 0 0 22px #000b;position:relative}
-#win[data-theme=chest][data-sys=bag] .body .grid .slot{background:radial-gradient(#2a1a10,#0c0604);border-color:#4a3320}
+#win[data-theme=chest][data-sys=bag] .body>.grid{padding:.7em;gap:4px;justify-content:center;grid-template-columns:repeat(10,3.2em)!important}
+#win[data-theme=chest][data-sys=bag] .body>.grid:nth-of-type(1){background:var(--woodGrain),linear-gradient(#8a5a30,#5a3a1e);border:3px solid #b98a52;border-radius:12px;box-shadow:0 0 0 2px #1a0e06,inset 0 0 0 2px #3a2312,inset 0 0 22px #0008}
+#win[data-theme=chest][data-sys=bag] .body>.grid:nth-of-type(2){background:linear-gradient(#3a3d46,#23252c);border:4px solid #8a8f9c;border-radius:6px;box-shadow:0 0 0 2px #0a0a10,inset 0 0 0 2px #14161c,inset 0 0 22px #000b;position:relative}
+#win[data-theme=chest][data-sys=bag] .body>.grid .slot{background:radial-gradient(#2a1a10,#0c0604);border-color:#4a3320}
 /* ================= leather/chest windows ================= */
 #win[data-theme=chest] .body{background:var(--grain2),linear-gradient(#2b1c12,#1a100a)!important;box-shadow:0 0 0 2px #7a5430,0 0 0 4px #1a0e06,inset 0 0 36px #000b;border:1px dashed #6b4a2a55}
 #win[data-sys=forge][data-theme=chest]{width:min(36em,95vw)!important}
@@ -171,7 +171,7 @@ const css = `
 .tt-plus{position:relative;width:3.4em;height:3.4em;margin-bottom:.4em}.tt-plus:before,.tt-plus:after{content:"";position:absolute;left:50%;top:50%;background:#ffe3a6;border-radius:2px;box-shadow:0 0 10px #ff9a3a}.tt-plus:before{width:.4em;height:100%;transform:translate(-50%,-50%)}.tt-plus:after{height:.4em;width:100%;transform:translate(-50%,-50%)}
 .tt-lk{width:2.4em;color:#8a8a98;margin-bottom:.3em}.tt-need{color:#f0b24a;font-weight:700}
 .tt-slot.has .tt-sp img,.tt-opt .tt-sp img{filter:drop-shadow(0 3px 0 #000a)}.tt-sn{font-weight:700;font-size:1.05em;color:#f6e6c0;word-break:break-all}.tt-sl{color:#f0d08a;font-weight:700}.tt-ss{font-size:.82em}
-.tt-cls{display:grid;grid-template-columns:repeat(auto-fit,minmax(11em,1fr));gap:1em}
+.tt-cls{display:grid;grid-template-columns:repeat(auto-fit,minmax(16em,1fr));gap:1em}
 .tt-opt{display:flex;flex-direction:column;align-items:center;gap:.3em;padding:.8em .6em;text-align:center;min-height:13em;border:2px solid #4a3a2c;border-radius:8px;background:linear-gradient(#150c10,#0c0709);cursor:pointer;transition:transform .12s}
 .tt-opt:hover{transform:translateY(-2px);border-color:var(--sc)}.tt-opt.on{border-color:var(--sc);box-shadow:0 0 0 2px #000,0 0 18px color-mix(in srgb,var(--sc) 70%,transparent),inset 0 0 22px color-mix(in srgb,var(--sc) 22%,transparent)}
 .tt-od{font-size:.78em;color:#a8987c;line-height:1.35}.tt-ok{font-size:.78em;color:#e0c890;margin-top:auto}

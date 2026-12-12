@@ -5,7 +5,7 @@
 const SB = window.SB, D = SB.DATA, I = SB.Icons, X = I && I._x;
 if (!SB.UI || !X) return;
 const { def, Buf, plate, mix, ramp, eleCol } = X;
-const CLSC = { swordsman: '#d9534f', archer: '#5cb85c', mage: '#5b8def' };
+const CLSC = { swordsman: '#d9534f', archer: '#5cb85c', mage: '#5b8def', priest: '#f2dc8a', assassin: '#a974e8', monk: '#f0a43c' };
 const colOf = id => { const S = D.SKILLS[id] || {}; if (S.ele) return eleCol(S.ele); const cc = (D.CLASSES[S.cls] || {}).color || CLSC[S.cls] || '#d9534f'; return mix(eleCol('phys'), cc, 0.5); };
 const reg = (id, col, fn) => {
   const f = b => { const c = col(id); plate(b, c); const g = new Buf();

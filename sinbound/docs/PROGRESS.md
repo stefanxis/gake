@@ -4,7 +4,7 @@
 > **Rule from the owner: work one system at a time; after each system finishes, publish the artifact and send screenshots for testing. Keep going without waiting for a command.**
 > Artifact slug `0022aeab-fb47-4879-8557-d2fe27aa2468` (publish with `publish_files`, base_version = latest). Branch `claude/adoring-tesla-w6sn4s`.
 
-Last updated: 2026-12-12 (system 1 shipped for testing; fidelity pass continues)
+Last updated: 2026-12-12 (system 2 shipped for testing; next = system 3 items)
 
 ## Owner decisions (latest)
 - New map-themed monsters: **300** (was 1,000). Still procedural (recombined parts/palettes) with sprite animation.
@@ -17,11 +17,21 @@ Last updated: 2026-12-12 (system 1 shipped for testing; fidelity pass continues)
 |---|--------|-------|
 | 0 | Quick fixes: stash deposit, bag 500 (+100 x10 = 1500), Slumbering Wyrm sprite (`pow` bug) | DONE, published |
 | 1 | **Book-style UI** (windows + 4-step character creation screen) | SHIPPED for testing (polish items below remain) |
-| 2 | 3 new classes (nun, assassin, fist monk) + skills + class items + sprites | not started |
+| 2 | 3 new classes (nun, assassin, fist monk) + skills + class items + sprites | **SHIPPED for testing** (see below) |
 | 3 | Item overhaul >= 1,400, unique icons, random affixes/drops, monster drop info on map panel | not started |
 | 4 | 300 themed monsters w/ animation, 10 new bosses (5 world + 5), per-level balance, finish level cap 250 | not started |
 | 5 | Realistic bots (behaviour/gear/chat/life-cycle), then PvP 1v1..10v10 with many maps + strong bots | not started (bots.js half-written by a killed agent) |
 | 6 | Guild system (create/join/roster/ranking/war) | not started (stubs guild.js / pvp.js) |
+
+## System 2 — New classes: status (SHIPPED)
+Files: `js/data_classes2.js` (classes `priest` Cloistered Nun, `assassin`, `monk` Fist Monk; weapon types `mace`/`katar`/`fist`; base weapons ilvl 1/10/20 + all tier families; 66 active skills = 22 per class incl. 2 ultimates each; 24 passives; trees; bot skill lists; TH/EN texts), `js/icons_classes2.js` (class emblems, weapon icons, 66 skill glyphs), `js/sprites.js` (`styleNun/styleAssassin/styleMonk`, weapon art `mace/katar/fist`), small edits in `build.js` (31 build-assistant archetype blocks for the new classes), `game.js/auto.js/audio.js/bots.js` weapon fallbacks, `skilltree.js/skillfx2.js/icons.js` class colours, `book.js` (class grid 3x2, inventory overlap fix).
+Verified: every skill executes without console errors for each class (Playwright), creation wizard, skill tree, inventory, build assistant, classroom (arena bots of the new classes fight), smoke + t7b green.
+Honest limits / not done:
+- [ ] Class-specific uniques / sets / class armour for the 3 new classes -> goes into system 3 (items) together with the 1,400 item overhaul.
+- [ ] Skill VFX are the shared executors' effects (arc/nova/beam/etc.) tinted by element; no bespoke animation per new skill.
+- [ ] Balance is a first pass (stat table compared at Lv10/30/60); proper per-level balance is system 4.
+- [ ] Town/world bots (`bots.js` CLS list) still spawn only the original 3 classes -> redone in system 5.
+- [ ] Class-specific quests/NPC dialogue not written.
 
 ## System 1 — Book UI: status
 Done (files: `js/book.js` new, `js/main.js` title rewrite, `js/skin.js` base, `index.html` script tag):
