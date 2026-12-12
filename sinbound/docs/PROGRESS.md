@@ -99,7 +99,7 @@ Still to do for system 1:
 - Fighters are roster bots (`Bots.makeFighter({team, pvp, mirror, pw, df, hpMul, skill})`): opponents are picked by rating, allies are N-1 bots; bot stats mirror the PLAYER's own main stat / defence / HP times the tier multipliers so fights are fair at any gear level; `skill` scales dodge / skill use / retarget speed. Bots freeze during the 3 s countdown.
 - Rating: Elo vs average opponent rating (K≈30·(0.7+0.08·size)), bots' ratings/W-L update too; AFK (no movement/attacks) gets no rating gain and 20% rewards.
 - Hooks: game.js (enterZone arena pvp branch, tick, playerDied(att), spectator camera, ghost alpha), world.js buildInstance (PVP.layout), ui.js arenabox HUD, combat.js passes `att` to playerDied, bots.js (pvp goals/no rest, no throttling, onEnter guard).
-- Calibration (auto-battle player lv40, 1v1, n=3 per class/tier before the last Skilled/Elite buff): Rookie 100% wins, Skilled ~97%, Elite ~50%, Legend ~5%. Skilled/Elite were then made stronger (not re-measured). Tuned ONLY against the auto-battle AI, not human players.
+- Calibration, re-measured after the final buff (auto-battle player lv40, 1v1, n=3 per class/tier, 18 per tier): player wins Rookie 18/18, Skilled 15/18, Elite 10/18, Legend 5/18 (Legend earlier measured ~1/18, so noise is large). Swordsman is the weakest class vs Skilled+ (1/3 at Skilled). Tuned ONLY against the auto-battle AI, not human players.
 - Known limits: ally bots' play is simple (rush nearest foe, dodge, skills), no team roles/focus-fire, no per-map hazards, no spectator for the full match when eliminated (follows an ally), 10v10 only tested lightly.
 - Next: **System 6 — Guild** (create/join/roster/ranking/war; stubs `guild.js`, `lang_guild.js`); guild war can reuse `SB.PVP.start`.
 
