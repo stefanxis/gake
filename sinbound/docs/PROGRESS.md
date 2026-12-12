@@ -32,7 +32,7 @@ Housing and Life Skills are EXCLUDED (owner). One system at a time; after each: 
 | 9 | A2 | Endless Dungeon | DONE + SHIPPED (v1797072426-29e4); existing Endless Tower extended, see System 9 |
 | 10 | R6 | Boss rework | DONE + SHIPPED (v1797075480-5669): 120 boss uniques (15 bosses x 2 class sets x 4 pieces) + Break mechanic + berserk warning + balance sweeps; see System 10 |
 | 11 | B4 | Pet & Companion | DONE + SHIPPED (v1797075480-5669), see System 11 |
-| 12 | R7 | Items/crafting (recipes with new mats, 6 special mats use) | TODO |
+| 12 | R7 | Items/crafting (recipes with new mats, special mat uses, Rebase) | DONE (v-next), see System 12 |
 | 13 | B1 | Awakening | TODO |
 | 14 | L1 | Seven Sin Story | TODO |
 | 15 | L3 | Endgame after Lv250 | TODO |
@@ -183,3 +183,13 @@ Audit first: an **Endless Tower already existed** (`dungeons.js` mode `tower`: f
 ## System 22 — Visual fidelity (user request) layer 1
 - `js/shade.js`: sprite frames baked through `bakeDir` get rim light (top-left), occlusion (bottom-right), vertical fall-off and grain; tiles/walls/doors/objects/buildings get grain + mottling + speckle (floors keep tiling) and rim/occlusion (objects); screen-space layer adds zone colour grade, world-locked grain overlay and a warm light pool around the player. `Shade.on=false` (or `window.__noshade`) turns it off for A/B.
 - Honest limit: this is shading on top of the existing 16px-grid pixel art, not higher resolution. Real extra detail needs per-asset redraws (planned next, tilesets first).
+
+
+## System 12 — Workshop / crafting (roadmap R7) DONE
+- `js/workshop.js` + `js/lang_workshop.js`; key **O** + menu button; panel works anywhere.
+- **Forge gear**: pick a slot (9 weapon types, 5 armour slots, accessory) and pay tier materials (ore / rune / pelt / dust / relic of your level's tier) + gold -> a rare (Lv+2) piece in that slot; optional Gold Leaf guarantees Epic+.
+- **Brew & charms**: Whetstone -> Sharpening Oil (+12% dmg, 15 min); Gold Leaf -> Gilded Charm (+30% gold, +12% drops, 20 min); Blessed Stone -> Ward Scroll (stackable to 5; consumed by a failed +7..+10 upgrade so it does not lose a level; hooked into `acts.doup` in ui.js).
+- **Tune item**: Socket Punch adds a socket (to the same max as the gem cutter); Rune Ink polishes one affix (+2..8%, max 3 times per affix); Void Thread x3 + relics x3 -> guaranteed unique roll (Voidweave).
+- **Rebase**: raises an old piece to Lv+2 (uniques re-roll their numbers at the new ilvl, normal gear scales affixes by (new+20)/(old+20)); upgrades, sockets, gems stay. Cost tier ore + runes + gold. Answers the roadmap's "options that do not make old items worthless".
+- Tested: all actions, ward protected 3 of 3 failed +8 upgrades, rebase of Titan blade 54 -> 220 attack at iLv 62, panel renders (TH); no console errors.
+- Honest limits: costs and buff strengths are untuned guesses; drop-rate / upgrade-value audit from R7 was not done (no real-play data).

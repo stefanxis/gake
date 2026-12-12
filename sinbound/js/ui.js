@@ -273,7 +273,7 @@ acts.doup = () => {
   let ch = D.UPG_CHANCE[it.up], prot = false; const t = UI.upTier(it), ore = 'ore_' + t, rn = 'rune_' + t;
   if (UI.st.upOre && SB.countOf(c, 'mat', ore) >= 1 + it.up) { SB.takeOf(c, 'mat', ore, 1 + it.up); ch = Math.min(1, ch + 0.12); }
   if (UI.st.upRune && SB.countOf(c, 'mat', rn) >= 1) { SB.takeOf(c, 'mat', rn, 1); prot = true; }
-  if (Math.random() < ch) { it.up++; UI.toast(T('upg_ok') + ' +' + it.up, '#7f7'); SB.stat('upgrades'); SB.Q.check(); } else { if (it.up >= 7 && !prot) { it.up--; UI.toast(T('upg_fail_down'), '#f88'); } else UI.toast(T('upg_fail'), '#f88'); }
+  if (Math.random() < ch) { it.up++; UI.toast(T('upg_ok') + ' +' + it.up, '#7f7'); SB.stat('upgrades'); SB.Q.check(); } else { if (it.up >= 7 && !prot && !(c.ward > 0 && (c.ward--, true))) { it.up--; UI.toast(T('upg_fail_down'), '#f88'); } else UI.toast(T('upg_fail'), '#f88'); }
   SB.Game.recalc(); UI.render();
 };
 acts.doreroll = d => { const c = C0(), it = findItem(UI.st.smSel); if (!it) return; const cost = 100 + it.ilvl * 10; if (c.gold < cost || SB.countOf(c, 'mat', 'essence') < 3) { UI.toast(T('no_mats'), '#f88'); return; } const i = +d.i, old = it.aff[i]; c.gold -= cost; SB.takeOf(c, 'mat', 'essence', 3); const used = it.aff.map(a => a.stat); const n = SB.rollAffix(it.slot, it.ilvl, used, old.type); if (n) it.aff[i] = n; SB.Game.recalc(); UI.render(); };
