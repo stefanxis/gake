@@ -30,7 +30,7 @@ Housing and Life Skills are EXCLUDED (owner). One system at a time; after each: 
 | 7 | A1 | World Event (random map events, town invasion, rift, rewards) | TODO |
 | 8 | R1 | Bots v2 (routines/personality/chat variety/guild ties) | TODO |
 | 9 | A2 | Endless Dungeon | TODO |
-| 10 | R6 | Boss rework (mechanics, telegraphs, unique sets for 10 new bosses, balance sweep of 17 bosses x 3 diffs) | TODO (balance sweep run started: scratchpad b6/sweep_2.txt) |
+| 10 | R6 | Boss rework (mechanics, telegraphs, unique sets for 10 new bosses, balance sweep of 17 bosses x 3 diffs) | PARTIAL: balance sweep DONE (153 fights, auto-battle, swordsman/mage/archer, tier-2 random gear, each boss at its own Normal/Hard/Nightmare level): wins 130/153 = 85% (Normal 49/51, Hard 44/51, Nightmare 37/51; archer 44, swordsman 44, mage 42 of 51); no boss below 6/9; avg fight 95 s. So scaling to Lv250 is consistent for that gear model. Still TODO: boss mechanics/telegraphs, unique sets for the 10 new bosses |
 | 11 | B4 | Pet & Companion | TODO |
 | 12 | R7 | Items/crafting (recipes with new mats, 6 special mats use) | TODO |
 | 13 | B1 | Awakening | TODO |
