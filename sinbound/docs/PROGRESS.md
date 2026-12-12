@@ -4,7 +4,7 @@
 > **Rule from the owner: work one system at a time; after each system finishes, publish the artifact and send screenshots for testing. Keep going without waiting for a command.**
 > Artifact slug `0022aeab-fb47-4879-8557-d2fe27aa2468` (publish with `publish_files`, base_version = latest). Branch `claude/adoring-tesla-w6sn4s`.
 
-Last updated: 2026-12-12 (system 1 in progress)
+Last updated: 2026-12-12 (system 1 shipped for testing; fidelity pass continues)
 
 ## Owner decisions (latest)
 - New map-themed monsters: **300** (was 1,000). Still procedural (recombined parts/palettes) with sprite animation.

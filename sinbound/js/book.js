@@ -87,6 +87,16 @@ const css = `
 #win[data-theme=book] .dly .dly-note,#win[data-theme=book] .dly-bar{background:#f3e3b6;color:#5a4428;border-color:#a48044;box-shadow:none}
 #win[data-theme=book] .dly-bar span{color:#3a2512}
 .tt-main{margin-top:1.6em}
+
+/* ---- leather cover, stitching, bookmark ribbon, pill tabs (closer to the reference books) ---- */
+#win[data-theme]{background:var(--woodGrain),radial-gradient(ellipse at 50% 0,#7a4e2c,transparent 70%),linear-gradient(#6a4528,#4a2d18 60%,#3a2212)!important;padding:.8em .9em .6em!important}
+#win[data-theme]:after{content:"";position:absolute;inset:.32em;border:1.5px dashed #d2a76a88;border-radius:7px;pointer-events:none;z-index:1}
+#win[data-theme=book] .ft{position:relative}
+#win[data-theme=book] .ft:before{content:"";position:absolute;left:50%;bottom:calc(100% - .2em);width:.9em;height:2.1em;margin-left:-.45em;background:linear-gradient(90deg,#c0392b,#8a1f16);clip-path:polygon(0 0,100% 0,100% 100%,50% 78%,0 100%);filter:drop-shadow(0 2px 1px #0008);z-index:3}
+#win[data-theme=book] .bar .b{border-radius:12px!important;padding:.25em 1em;background:linear-gradient(#5a3a22,#33200f)!important;color:#f3dfae;border:1px solid #1a0e06!important;box-shadow:0 0 0 1px #b88a48,inset 0 1px 0 #8a6038!important}
+#win[data-theme=book] .bar .b.act,#win[data-theme=book] .bar .b.on{background:linear-gradient(#ffe08a,#e0a83a)!important;color:#3a1f06;box-shadow:0 0 0 1px #fff0b0,0 0 10px #ffc54a99,inset 0 1px 0 #fff!important}
+#win[data-theme=book] .bar{border-bottom:0;padding-bottom:.1em}
+#portrait .bars{display:grid;gap:2px;margin-top:.3em}#portrait .bars i{display:block;height:.38em;background:#000;border:1px solid #000;box-shadow:0 0 0 1px #5a4630;border-radius:2px;overflow:hidden}#portrait .bars b{display:block;height:100%}
 /* ================= leather/chest windows ================= */
 #win[data-theme=chest] .body{background:var(--grain2),linear-gradient(#2b1c12,#1a100a)!important;box-shadow:0 0 0 2px #7a5430,0 0 0 4px #1a0e06,inset 0 0 36px #000b;border:1px dashed #6b4a2a55}
 #win[data-sys=forge][data-theme=chest]{width:min(36em,95vw)!important}
@@ -171,4 +181,11 @@ UI.render = function () {
   } catch (e) { console.error('book', e); }
 };
 SB.Book = { BOOK, TWO };
+/* thin HP/MP bars in the portrait plate (reference HUD) */
+(function () {
+  const pi = document.querySelector('#portrait .pinfo'); if (!pi) return;
+  pi.insertAdjacentHTML('beforeend', '<div class="bars"><i><b id="bk-hp" style="background:linear-gradient(#ff6a5a,#b02018)"></b></i><i><b id="bk-mp" style="background:linear-gradient(#6aa0ff,#2a50c0)"></b></i></div>');
+  const hp = document.getElementById('bk-hp'), mp = document.getElementById('bk-mp');
+  setInterval(() => { const p = SB.G && SB.G.p; if (!p || !p.maxHp || !hp) return; hp.style.width = Math.max(0, Math.min(100, p.hp / p.maxHp * 100)) + '%'; mp.style.width = Math.max(0, Math.min(100, p.mp / (p.st ? p.st.maxMp : 1) * 100)) + '%'; }, 150);
+})();
 })();
