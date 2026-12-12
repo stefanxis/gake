@@ -18,7 +18,7 @@ Last updated: 2026-12-12 (system 3 items shipped for testing; next = system 4 mo
 | 0 | Quick fixes: stash deposit, bag 500 (+100 x10 = 1500), Slumbering Wyrm sprite (`pow` bug) | DONE, published |
 | 1 | **Book-style UI** (windows + 4-step character creation screen) | SHIPPED for testing (polish items below remain) |
 | 2 | 3 new classes (nun, assassin, fist monk) + skills + class items + sprites | SHIPPED (v1797041481-cdf4) |
-| 3 | Item overhaul >= 1,400, unique icons, random affixes/drops, monster drop info on map panel | SHIPPED for testing (see section below) |
+| 3 | Item overhaul >= 1,400, unique icons, random affixes/drops, monster drop info on map panel | SHIPPED (v1797042381-9a99) |
 | 4 | 300 themed monsters w/ animation, 10 new bosses (5 world + 5), per-level balance, finish level cap 250 | not started |
 | 5 | Realistic bots (behaviour/gear/chat/life-cycle), then PvP 1v1..10v10 with many maps + strong bots | not started (bots.js half-written by a killed agent) |
 | 6 | Guild system (create/join/roster/ranking/war) | not started (stubs guild.js / pvp.js) |
