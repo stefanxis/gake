@@ -20,6 +20,8 @@ UI.portrait = function (key, scale) { // cropped idle frame of a sprite as a dat
 const stLabel = k => N(D.STATLBL[k] || { en: k, th: k });
 const fmtv = (k, v) => { const r = Math.round(v * 10) / 10; return (r > 0 ? '+' : '') + r; };
 const C0 = () => G.c;
+const invView = c => { const n = SB.invSize(c); let last = -1; for (let i = Math.min(c.inv.length, n) - 1; i >= 0; i--) if (c.inv[i]) { last = i; break; } return Math.min(n, Math.max(40, Math.ceil((last + 1) / 8) * 8 + 16)); };
+const invSlots = c => Array.from({ length: invView(c) }, (_, i) => c.inv[i] || null);
 
 /* ---------- toast / log ---------- */
 UI.toast = function (msg, col) {
@@ -70,12 +72,12 @@ UI.equip = function (idx) {
   const s = equipSlotFor(it); const old = c.equip[s]; c.equip[s] = it; c.inv[idx] = old || null;
   SB.Game.recalc(); UI.dirty = true; if (SB.tut) SB.tut('inv');
 };
-UI.unequip = function (slot) { const c = C0(), it = c.equip[slot]; if (!it) return; if (!SB.addToList(c.inv, SB.INV_SIZE, it)) { UI.toast(T('inv_full'), '#f88'); return; } delete c.equip[slot]; SB.Game.recalc(); UI.dirty = true; };
+UI.unequip = function (slot) { const c = C0(), it = c.equip[slot]; if (!it) return; if (!SB.addToList(c.inv, SB.invSize(c), it)) { UI.toast(T('inv_full'), '#f88'); return; } delete c.equip[slot]; SB.Game.recalc(); UI.dirty = true; };
 function sellItem(idx, all) {
   const c = C0(), it = c.inv[idx]; if (!it || it.lock) return; const n = all ? (it.qty || 1) : 1;
   c.gold += SB.itemValue(it) * n; if (it.qty > n) it.qty -= n; else c.inv[idx] = null; UI.dirty = true;
 }
-UI.sortInv = function () { const c = C0(); const items = c.inv.filter(Boolean); items.sort((a, b) => (a.kind === b.kind ? 0 : a.kind === 'gear' ? -1 : b.kind === 'gear' ? 1 : a.kind < b.kind ? -1 : 1) || (b.rar || 0) - (a.rar || 0) || (b.ilvl || 0) - (a.ilvl || 0) || String(a.id || '').localeCompare(String(b.id || ''))); c.inv = items.concat(new Array(SB.INV_SIZE - items.length).fill(null)); };
+UI.sortInv = function () { const c = C0(); const items = c.inv.filter(Boolean); items.sort((a, b) => (a.kind === b.kind ? 0 : a.kind === 'gear' ? -1 : b.kind === 'gear' ? 1 : a.kind < b.kind ? -1 : 1) || (b.rar || 0) - (a.rar || 0) || (b.ilvl || 0) - (a.ilvl || 0) || String(a.id || '').localeCompare(String(b.id || ''))); c.inv = items.concat(new Array(Math.max(0, SB.invSize(c) - items.length)).fill(null)); };
 
 /* ---------- window plumbing ---------- */
 UI.open = function (name, arg) {
@@ -109,7 +111,7 @@ panels.inv = function () {
   const GA = { accessory: 'a1', accessory2: 'a2' };
   const eq = SLOT_ORDER.map(s => `<div class="eqs" style="grid-area:${GA[s] || s}"><small>${T('slot_' + s)}</small>${c.equip[s] ? slotHtml(c.equip[s], `data-a="sel" data-src="eq" data-i="${s}"`, UI.sel && UI.sel.src === 'eq' && UI.sel.i === s ? 'sel' : '') : `<div class="slot empty" data-src="eq" data-i="${s}"></div>`}</div>`).join('');
   const q = (UI.tab.q || '').toLowerCase();
-  const grid = c.inv.map((it, i) => { const show = !it || f === 'all' || it.kind === f; const match = !q || !it || SB.itemName(it).toLowerCase().includes(q); return slotHtml(it && show && match ? it : null, `data-a="sel" data-src="inv" data-i="${i}" ${it ? 'data-dbl="1"' : ''}`, UI.sel && UI.sel.src === 'inv' && UI.sel.i === i ? 'sel' : ''); }).join('');
+  const grid = invSlots(c).map((it, i) => { const show = !it || f === 'all' || it.kind === f; const match = !q || !it || SB.itemName(it).toLowerCase().includes(q); return slotHtml(it && show && match ? it : null, `data-a="sel" data-src="inv" data-i="${i}" ${it ? 'data-dbl="1"' : ''}`, UI.sel && UI.sel.src === 'inv' && UI.sel.i === i ? 'sel' : ''); }).join('');
   let det = `<div class="dim">${T('select_item')}</div>`;
   if (UI.sel) {
     const it = UI.sel.src === 'inv' ? c.inv[UI.sel.i] : c.equip[UI.sel.i];
@@ -126,14 +128,15 @@ panels.inv = function () {
   }
   return {
     title: T('inventory'), html: `<div class="inv"><div class="col"><div class="paper"><img class="por" src="${UI.portrait('player_' + c.cls, 4)}" alt="">${eq}</div><div class="dim sm">${T('set_hint')}</div></div>
-    <div class="col grow"><div class="bar"><span>${['all', 'gear', 'mat', 'cons'].map(x => `<button class="b sm ${f === x ? 'act' : ''}" data-a="invf" data-f="${x}">${T('f_' + x)}</button>`).join('')}</span><input placeholder="${T('search')}" data-i="search" value="${E(UI.tab.q || '')}" ${''}><button class="b sm" data-a="sort">${T('sort')}</button></div>
+    <div class="col grow"><div class="bar"><span>${['all', 'gear', 'mat', 'cons'].map(x => `<button class="b sm ${f === x ? 'act' : ''}" data-a="invf" data-f="${x}">${T('f_' + x)}</button>`).join('')}</span><input placeholder="${T('search')}" data-i="search" value="${E(UI.tab.q || '')}" ${''}><button class="b sm" data-a="sort">${T('sort')}</button><span class="dim sm">${T('bag_cap')} ${c.inv.filter(Boolean).length}/${SB.invSize(c)}</span>${(c.bagUp || 0) < SB.INV_MAXUP ? `<button class="b sm" data-a="bagbuy">${T('bag_buy', { n: SB.INV_STEP, g: SB.U.fmt(SB.bagCost(c)) })}</button>` : `<span class="good sm">${T('bag_max')}</span>`}</div>
     <div class="grid">${grid}</div></div><div class="col det">${det}</div></div>`
   };
 };
 acts.search = (d, e, v) => { UI.tab.q = v; const g = $('win').querySelector('.grid'); const pos = e.target.selectionStart; UI.render(); const inp = $('win').querySelector('input[data-i="search"]'); if (inp) { inp.focus(); inp.setSelectionRange(pos, pos); } };
 acts.invf = d => { UI.tab.invf = d.f; UI.render(); };
 acts.sort = () => { UI.sortInv(); UI.render(); };
-acts.sel = (d, e) => { const c = C0(); const src = d.src, i = src === 'inv' ? +d.i : d.i; if (UI.modal === 'stash') { stashClick(src, i); return; } UI.sel = { src, i }; if (e.detail === 2 && src === 'inv') { const it = c.inv[i]; if (it && it.kind === 'gear') UI.equip(i); else if (it && it.kind === 'cons') { SB.Game.useItem(it.kind, it.id); } } UI.render(); };
+acts.bagbuy = () => { const c = C0(), cost = SB.bagCost(c); if ((c.bagUp || 0) >= SB.INV_MAXUP) return; if (c.gold < cost) { UI.toast(T('no_gold'), '#f88'); return; } c.gold -= cost; c.bagUp = (c.bagUp || 0) + 1; UI.toast(T('bag_ok', { n: SB.invSize(c) }), '#7f7'); UI.dirty = true; UI.render(); };
+acts.sel = (d, e) => { const c = C0(); const src = d.src, i = src === 'inv' ? +d.i : d.i; if (UI.modal === 'stash' || UI.modal === 'npc_stash') { stashClick(src, i); return; } UI.sel = { src, i }; if (e.detail === 2 && src === 'inv') { const it = c.inv[i]; if (it && it.kind === 'gear') UI.equip(i); else if (it && it.kind === 'cons') { SB.Game.useItem(it.kind, it.id); } } UI.render(); };
 acts.equip = () => { UI.equip(UI.sel.i); UI.sel = null; UI.render(); };
 acts.unequip = () => { UI.unequip(UI.sel.i); UI.sel = null; UI.render(); };
 acts.use = () => { const it = C0().inv[UI.sel.i]; if (it) SB.Game.useItem(it.kind, it.id); UI.render(); };
@@ -227,7 +230,7 @@ panels.npc_vendor = function () {
     h += `<h4>${T('supplies')}</h4><div class="shoprow">`; for (const id of ['hp_s', 'hp_m', 'hp_l'].concat(c.lv > 30 ? ['hp_g'] : [], c.lv >= 100 ? ['hp_x'] : [], ['mp_s', 'mp_m'], c.lv > 30 ? ['mp_l'] : [], c.lv >= 100 ? ['mp_g'] : [], ['scroll'])) { const d = D.CONS[id]; h += `<div class="shopitem"><span style="color:${d.col}">${IC('con:' + id, 'm')}</span> ${N(d.name)} <b>${d.price}g</b> ${btn('buyc', T('buy'), `data-id="${id}"`, 'sm')}</div>`; } h += '</div>';
     h += `<h4>${T('gear_stock')}</h4><div class="shoprow">`; UI.shopStock.forEach((it, i) => { if (it.sold) return; h += `<div class="shopitem">${slotHtml(it)}<span style="color:${D.RARITY[it.rar].color}">${E(SB.itemName(it))}</span> <b>${SB.itemValue(it) * 3}g</b> ${btn('buyg', T('buy'), `data-i="${i}"`, 'sm')}</div>`; }); h += '</div>';
   } else {
-    h += `<div class="btns">${btn('sellall', T('sell_low'), '', 'sm')}</div><div class="grid">` + c.inv.map((it, i) => slotHtml(it, `data-a="sellone" data-i="${i}"`)).join('') + `</div><div class="dim">${T('click_sell')}</div>`;
+    h += `<div class="btns">${btn('sellall', T('sell_low'), '', 'sm')}</div><div class="grid">` + invSlots(c).map((it, i) => slotHtml(it, `data-a="sellone" data-i="${i}"`)).join('') + `</div><div class="dim">${T('click_sell')}</div>`;
   }
   return { title: T('npc_vendor'), html: h };
 };
@@ -249,7 +252,7 @@ panels.npc_smith = function () {
       else { h += it.aff.length ? it.aff.map((a, i) => `<div class="aff">${stLabel(a.stat)} ${fmtv(a.stat, a.val)} ${a.type !== 'uniq' ? btn('doreroll', T('reroll') + ' (' + (100 + it.ilvl * 10) + 'g · 3)', `data-i="${i}"`, 'sm') : ''}</div>`).join('') : `<div class="dim">${T('no_affix')}</div>`; }
     }
   } else if (tab === 'salv') {
-    h += `<div class="btns">${btn('salvlow', T('salv_low'), '', 'sm')}</div><div class="grid">` + c.inv.map((it, i) => slotHtml(it && it.kind === 'gear' ? it : null, `data-a="salvone" data-i="${i}"`)).join('') + `</div><div class="dim">${T('click_salv')}</div>`;
+    h += `<div class="btns">${btn('salvlow', T('salv_low'), '', 'sm')}</div><div class="grid">` + invSlots(c).map((it, i) => slotHtml(it && it.kind === 'gear' ? it : null, `data-a="salvone" data-i="${i}"`)).join('') + `</div><div class="dim">${T('click_salv')}</div>`;
   } else {
     h += D.RECIPES.filter(r => (!r.secret || c.codex.mon.wrath_titan) && (!r.minLv || c.lv >= r.minLv)).map(r => { const out = r.out ? D.CONS[r.out] : null; const name = out ? N(out.name) : T('forge') + ' ' + N(D.WTYPE[r.forge].name); const mats = Object.keys(r.mats).map(m => { const have = SB.countOf(c, 'mat', m); return `<span class="${have >= r.mats[m] ? 'good' : 'bad'}">${IC("mat:" + m, "s")} ${r.mats[m]} (${have})</span>`; }).join(' '); return `<div class="shopitem"><b>${out ? IC('con:' + r.out, 'm') : IC('ui:anvil', 'm')} ${name}</b> ${mats} <b>${r.gold}g</b> ${btn('craft', T('craft'), `data-id="${r.id}"`, 'sm')}</div>`; }).join('');
   }
@@ -284,7 +287,7 @@ function stashClick(src, i) {
 }
 panels.npc_stash = function () {
   const c = C0();
-  return { title: T('npc_stash'), html: `<h4>${T('inventory')}</h4><div class="grid">${c.inv.map((it, i) => slotHtml(it, `data-a="sel" data-src="inv" data-i="${i}"`)).join('')}</div><h4>${T('stash')}</h4><div class="grid">${c.stash.map((it, i) => slotHtml(it, `data-a="stc" data-i="${i}"`)).join('')}</div><div class="dim">${T('click_move')}</div>` };
+  return { title: T('npc_stash'), html: `<h4>${T('inventory')}</h4><div class="grid">${invSlots(c).map((it, i) => slotHtml(it, `data-a="sel" data-src="inv" data-i="${i}"`)).join('')}</div><h4>${T('stash')}</h4><div class="grid">${c.stash.map((it, i) => slotHtml(it, `data-a="stc" data-i="${i}"`)).join('')}</div><div class="dim">${T('click_move')}</div>` };
 };
 panels.stash = panels.npc_stash;
 acts.stc = d => stashClick('st', d.i);

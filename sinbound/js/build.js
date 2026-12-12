@@ -361,7 +361,7 @@ B.setEquip = function (c, target) {
   const loose = []; for (const s of SLOT_LIST) { const it = c.equip[s]; if (it && !wantIds.has(it.uid)) loose.push(it); delete c.equip[s]; }
   for (let i = 0; i < c.inv.length; i++) if (c.inv[i] && wantIds.has(c.inv[i].uid)) c.inv[i] = null;
   for (const s in want) c.equip[s] = want[s];
-  for (const it of loose) if (!SB.addToList(c.inv, SB.INV_SIZE, it)) { SB.addToList(c.inv, 999, it); }
+  for (const it of loose) if (!SB.addToList(c.inv, SB.invSize(c), it)) { SB.addToList(c.inv, 999, it); }
   if (SB.Game && SB.Game.recalc && SB.G && SB.G.p) SB.Game.recalc(); return true;
 };
 B._undoGear = null;

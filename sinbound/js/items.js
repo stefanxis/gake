@@ -96,7 +96,9 @@ SB.salvageOf = it => Math.max(1, Math.round(D.RARITY[it.rar].gold / 2 + it.ilvl 
 SB.rarCol = it => D.RARITY[it.rar || 1].color;
 
 /* ---- inventory helpers ---- */
-SB.INV_SIZE = 40; SB.STASH_SIZE = 80;
+SB.INV_BASE = 500; SB.INV_STEP = 100; SB.INV_MAXUP = 10; SB.INV_SIZE = SB.INV_BASE; SB.STASH_SIZE = 200;
+SB.invSize = c => SB.INV_BASE + SB.INV_STEP * Math.min(SB.INV_MAXUP, (c && c.bagUp) || 0);
+SB.bagCost = c => { const n = (c && c.bagUp) || 0; return n >= SB.INV_MAXUP ? 0 : 2000 * (n + 1) * (n + 1); };
 SB.stackKey = it => it.kind + ':' + it.id;
 SB.addToList = function (list, size, it) { // returns true if added
   if (it.kind === 'mat' || it.kind === 'cons') {
@@ -107,7 +109,7 @@ SB.addToList = function (list, size, it) { // returns true if added
   if (list.length < size) { list.push(it); return true; }
   return false;
 };
-SB.addItem = function (c, it) { if (it.kind !== 'gear' && !it.qty) it.qty = 1; return SB.addToList(c.inv, SB.INV_SIZE, it); };
+SB.addItem = function (c, it) { if (it.kind !== 'gear' && !it.qty) it.qty = 1; return SB.addToList(c.inv, SB.invSize(c), it); };
 SB.countOf = function (c, kind, id) { let n = 0; for (const x of c.inv) if (x && x.kind === kind && x.id === id) n += x.qty; return n; };
 SB.takeOf = function (c, kind, id, n) {
   for (let i = 0; i < c.inv.length && n > 0; i++) {

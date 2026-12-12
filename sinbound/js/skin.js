@@ -14,7 +14,8 @@ Object.assign(S, {
   sk_ok: ['The altar accepts the offering!', 'แท่นบูชายอมรับ!'], sk_fail: ['The flame sputters out…', 'เปลวไฟมอดลง…'],
   sk_down: ['The item cracks — one level lost', 'ไอเทมร้าว — ลดลงหนึ่งระดับ'], sk_charge: ['Channeling…', 'กำลังรวบรวมพลัง…'],
   sk_chance: ['Success rate', 'อัตราสำเร็จ'], sk_safe_note: ['Safe: a failure only costs materials.', 'ปลอดภัย: ถ้าพลาดเสียแค่วัตถุดิบ'],
-  sk_enh: ['Upgrade', 'อัพเกรด'], sk_need: ['Not enough', 'ไม่พอ']
+  sk_enh: ['Upgrade', 'อัพเกรด'], sk_need: ['Not enough', 'ไม่พอ'],
+  bag_cap: ['Bag', 'กระเป๋า'], bag_buy: ['+{n} slots ({g}g)', 'ซื้อช่องเพิ่ม +{n} ({g}g)'], bag_max: ['Bag at maximum', 'กระเป๋าเต็มความจุสูงสุด'], bag_ok: ['Bag expanded to {n} slots', 'ขยายกระเป๋าเป็น {n} ช่อง']
 });
 const T = (k, v) => SB.t(k, v), E = SB.U.esc, $ = id => document.getElementById(id);
 const C0 = () => G.c;

@@ -72,7 +72,7 @@ Dly.loginRewards = function (idx, lv, cycles) {
 };
 /* can the inventory take these (stack-aware)? returns number of slots missing (0 = fits) */
 function slotsMissing(c, rew) {
-  let free = 0; for (let i = 0; i < SB.INV_SIZE; i++) if (!c.inv[i]) free++;
+  let free = 0; for (let i = 0; i < SB.invSize(c); i++) if (!c.inv[i]) free++;
   const stacks = new Set(); for (const x of c.inv) if (x && (x.kind === 'mat' || x.kind === 'cons')) stacks.add(x.kind + ':' + x.id);
   let need = 0;
   for (const r of rew) {
