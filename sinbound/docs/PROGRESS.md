@@ -4,7 +4,7 @@
 > **Rule from the owner: work one system at a time; after each system finishes, publish the artifact and send screenshots for testing. Keep going without waiting for a command.**
 > Artifact slug `0022aeab-fb47-4879-8557-d2fe27aa2468` (publish with `publish_files`, base_version = latest). Branch `claude/adoring-tesla-w6sn4s`.
 
-Last updated: 2026-12-12 (systems 10 boss rework + 11 pets + visual layer 1 built; next: publish, then R7 crafting)
+Last updated: 2026-12-12 (systems 10,11 + visual layer 1 SHIPPED v1797075480-5669; next: R7 crafting (system 12))
 
 ## Owner decisions (latest)
 - New map-themed monsters: **300** (was 1,000). Still procedural (recombined parts/palettes) with sprite animation.
@@ -30,8 +30,8 @@ Housing and Life Skills are EXCLUDED (owner). One system at a time; after each: 
 | 7 | A1 | World Event (random map events, town invasion, rift, rewards) | DONE + SHIPPED (v1797071575-95ec); see System 7 section |
 | 8 | R1 | Bots v2 (routines/personality/chat variety/guild ties) | DONE + SHIPPED (v1797072083-f05e); see System 8 section |
 | 9 | A2 | Endless Dungeon | DONE + SHIPPED (v1797072426-29e4); existing Endless Tower extended, see System 9 |
-| 10 | R6 | Boss rework | DONE (v-next): 120 boss uniques (15 bosses x 2 class sets x 4 pieces) + Break mechanic + berserk warning + balance sweeps; see System 10 |
-| 11 | B4 | Pet & Companion | DONE (v-next), see System 11 |
+| 10 | R6 | Boss rework | DONE + SHIPPED (v1797075480-5669): 120 boss uniques (15 bosses x 2 class sets x 4 pieces) + Break mechanic + berserk warning + balance sweeps; see System 10 |
+| 11 | B4 | Pet & Companion | DONE + SHIPPED (v1797075480-5669), see System 11 |
 | 12 | R7 | Items/crafting (recipes with new mats, 6 special mats use) | TODO |
 | 13 | B1 | Awakening | TODO |
 | 14 | L1 | Seven Sin Story | TODO |
