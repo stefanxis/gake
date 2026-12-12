@@ -105,7 +105,7 @@ Still to do for system 1:
 
 
 ## System 6 — Player guilds (DONE, simulated: every other member is a BOT)
-- `js/guild.js` + `js/lang_guild.js` (`SB.Guilds`; key `G` or the menu button; also a button inside the Adventurers' Guild Hall NPC panel, which stays the old bounty/perk hall - EN "Guild Hall", TH "สมาคม"; player guilds are "Guild"/"กิลด์").
+- `js/guild.js` + `js/lang_guild.js` (`SB.Guilds`; key `H` (G is "unlock target") or the menu button; also a button inside the Adventurers' Guild Hall NPC panel, which stays the old bounty/perk hall - EN "Guild Hall", TH "สมาคม"; player guilds are "Guild"/"กิลด์").
 - 28 bot guilds generated deterministically (names EN/TH, unique tags, code-drawn shield emblems: 12 symbols x 10 colours), ~340 of the 500 bots are members and show `[TAG]` on nameplates / roster / PvP results. Saved in localStorage `sb_guilds`; offline catch-up (<=3 days).
 - Simulation: guild EXP from online members, bots join/leave, bot guilds fight each other (war points), ranking.
 - Player: find (search/open filter/paging) and join, or create (Lv 8, 3,000 gold, name 3-16, tag 2-4, emblem). Home (level/EXP bar, perks, motto, min level, open/closed, donate 20 gold = 1 EXP, news feed), Members (rank, promote/demote/kick/make master for master/officers), Chat (bots talk + reply), War, Ranking (war points / level / power).

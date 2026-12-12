@@ -292,7 +292,7 @@ Gd.open = function (tab) { if (tab) st().tab = tab; UI.open('guild'); };
 A.gdhall = () => Gd.open();
 
 /* ---------- HUD button + key ---------- */
-SB.DEFAULT_KEYS.guild = 'KeyG'; if (!SB.settings.keys.guild) SB.settings.keys.guild = 'KeyG';
+SB.DEFAULT_KEYS.guild = 'KeyH'; if (!SB.settings.keys.guild || SB.settings.keys.guild === 'KeyG') SB.settings.keys.guild = 'KeyH'; /* G is already 'unlock target' */
 Object.assign(SB.STR, { k_guild: ['Guild panel', 'หน้ากิลด์'] });
 { const _hk = UI.hotkeys; UI.hotkeys = function () {
   try { if (SB.input && !SB.input._rebind && G.c && G.state === 'play' && SB.keyPressed('guild') && !(SB.GM && (SB.GM.chatOpen || (SB.GM.open && !SB.GM.min) || SB.GM.picking))) { if (UI.modal === 'guild') { UI.close(); return; } if (!UI.modal && !(G.p && G.p.dead) && !(G.run && G.run.pvp)) { Gd.open(); return; } } } catch (e) { console.error(e); }
