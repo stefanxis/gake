@@ -1,0 +1,51 @@
+# SINBOUND — Progress & Resume Notes
+
+> Single source of truth for "where did we stop". Update this file at the end of every system and whenever a rate limit is about to hit.
+> **Rule from the owner: work one system at a time; after each system finishes, publish the artifact and send screenshots for testing. Keep going without waiting for a command.**
+> Artifact slug `0022aeab-fb47-4879-8557-d2fe27aa2468` (publish with `publish_files`, base_version = latest). Branch `claude/adoring-tesla-w6sn4s`.
+
+Last updated: 2026-12-12 (system 1 in progress)
+
+## Owner decisions (latest)
+- New map-themed monsters: **300** (was 1,000). Still procedural (recombined parts/palettes) with sprite animation.
+- Bots (latest word): **no 10,000 bots**. In normal gameplay build **500 realistic bots** first (behave like real players, spread across the world). **Spawning extra realistic bots is an Admin-menu feature only** (GM menu), and the owner also said "ทาวน์เฮ้าส์ ไม่จำกัดจำนวน" — interpreted as: the Admin menu can spawn an unlimited number in town / a townhouse area. UNSURE what "townhouse" means (town hub vs a housing system) — confirm with the owner when reporting. Must stay labelled `BOT` in the UI (local simulation, no server).
+- Items: >= 1,400 with unique procedural icons, fully random affixes/drops. 5 world bosses + 5 bosses. 3 new classes (nun/priest, assassin, fist monk).
+- UI must look like the reference mockups (zip `hud_ui_book_style_latest.zip`, extracted for viewing under the session scratchpad `ref_zip/`).
+
+## Queue (one system at a time)
+| # | System | State |
+|---|--------|-------|
+| 0 | Quick fixes: stash deposit, bag 500 (+100 x10 = 1500), Slumbering Wyrm sprite (`pow` bug) | DONE, published |
+| 1 | **Book-style UI** (windows + 4-step character creation screen) | IN PROGRESS — see below |
+| 2 | 3 new classes (nun, assassin, fist monk) + skills + class items + sprites | not started |
+| 3 | Item overhaul >= 1,400, unique icons, random affixes/drops, monster drop info on map panel | not started |
+| 4 | 300 themed monsters w/ animation, 10 new bosses (5 world + 5), per-level balance, finish level cap 250 | not started |
+| 5 | Realistic bots (behaviour/gear/chat/life-cycle), then PvP 1v1..10v10 with many maps + strong bots | not started (bots.js half-written by a killed agent) |
+| 6 | Guild system (create/join/roster/ranking/war) | not started (stubs guild.js / pvp.js) |
+
+## System 1 — Book UI: status
+Done (files: `js/book.js` new, `js/main.js` title rewrite, `js/skin.js` base, `index.html` script tag):
+- Parchment open-book theme (`data-theme=book`): wood+brass frame, winged brass title banner, spine, ribbon headings/close button; two-column flow for shop/quest/daily/codex.
+- Leather/chest theme for inventory, stash, guild, merc etc. Forge/map/death/menu keep their own look.
+- Title screen = 4-step wizard (Create Character -> Select Class -> Customize -> Confirm), hero card with stat bars, 4 save slots with level locks (slot2 Lv10, slot3 Lv20, slot4 Lv30 — unlock when ANY existing hero reaches that level), info panel, glowing CTA, ESC back.
+- Test scripts were patched for the new creation flow via `ui/mk.js` in the scratchpad.
+
+Still to do for system 1:
+- [ ] Blacksmith (non-forge tabs), mercenary broker, guild, arena/raid windows: re-layout toward reference (merc list, boss-raid two pages).
+- [ ] Encyclopedia/bestiary page layout (reference 19), jeweler tabs (20-22), storage leather-bag-over-chest (18), character stats grouping (10).
+- [ ] HUD pass: round portrait + ADMIN button position like reference.
+- [ ] Small-screen / English check; kbnav check on new title screen (gamepad).
+- [ ] Update `docs/UI_DESIGN.md` with the book theme; publish + send screenshots.
+
+## Leftovers from older rounds
+- `full3` bench data not assembled into `js/build.js` (`node gen_bench.js full3` -> `./assemble.sh`, verify `SB.Build.bossSig()`).
+- LEVELS agent work half-applied (level cap 250: wide level bands, exp curve, GM level setter) — finish in system 4.
+- BOTS agent work half-applied (`js/bots.js`, `lang_bots.js`) — redo in system 5.
+- Slumbering Wyrm trial still uses the crimson-palace dungeon theme (ice theme would fit).
+- Keyboard nav for tutorial/auto popups; gamepad zoom; sparse swamp/marsh/volcano3 maps.
+- Honesty notes to repeat to the user: monsters/icons are procedural compositions, not hand-drawn art; third-party concept images could not be fetched.
+
+## How to resume after a rate limit
+1. `git status` / `git log -3`, read this file, find the first unchecked item of the first not-DONE system.
+2. Run smoke (`lead/smoke.js`, `lead/t7b.js` in the scratchpad if it still exists; otherwise a Playwright load of `index.html` with no console errors).
+3. Continue, commit, push `git push -q origin claude/adoring-tesla-w6sn4s`, publish artifact, send screenshots, update this file.
