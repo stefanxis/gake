@@ -20,7 +20,7 @@ Last updated: 2026-12-12 (system 4 published v1797044314-b4e1; next = system 5 b
 | 2 | 3 new classes (nun, assassin, fist monk) + skills + class items + sprites | SHIPPED (v1797041481-cdf4) |
 | 3 | Item overhaul >= 1,400, unique icons, random affixes/drops, monster drop info on map panel | SHIPPED (v1797042381-9a99) |
 | 4 | 300 themed monsters w/ animation, 10 new bosses (5 world + 5), per-level balance, finish level cap 250 | SHIPPED (v1797044314-b4e1) |
-| 5 | Realistic bots (behaviour/gear/chat/life-cycle), then PvP 1v1..10v10 with many maps + strong bots | not started (bots.js half-written by a killed agent) |
+| 5 | Realistic bots (behaviour/gear/chat/life-cycle), then PvP 1v1..10v10 with many maps + strong bots | 5a bots DONE (500 bots, 6 classes, unique names, activity/zone population/world chat, paged roster, GM extras); 5b PvP 1v1..10v10 + maps NOT started |
 | 6 | Guild system (create/join/roster/ranking/war) | not started (stubs guild.js / pvp.js) |
 
 ## System 4 — Monsters + bosses: status (SHIPPED for testing)
@@ -53,7 +53,7 @@ Honest limits / not done:
 - [ ] Class-specific uniques / sets / class armour for the 3 new classes -> goes into system 3 (items) together with the 1,400 item overhaul.
 - [ ] Skill VFX are the shared executors' effects (arc/nova/beam/etc.) tinted by element; no bespoke animation per new skill.
 - [ ] Balance is a first pass (stat table compared at Lv10/30/60); proper per-level balance is system 4.
-- [ ] Town/world bots (`bots.js` CLS list) still spawn only the original 3 classes -> redone in system 5.
+- [x] Bots now use all 6 classes (system 5a).
 - [ ] Class-specific quests/NPC dialogue not written.
 
 ## System 1 — Book UI: status
@@ -84,3 +84,11 @@ Still to do for system 1:
 1. `git status` / `git log -3`, read this file, find the first unchecked item of the first not-DONE system.
 2. Run smoke (`lead/smoke.js`, `lead/t7b.js` in the scratchpad if it still exists; otherwise a Playwright load of `index.html` with no console errors).
 3. Continue, commit, push `git push -q origin claude/adoring-tesla-w6sn4s`, publish artifact, send screenshots, update this file.
+
+
+## System 5a — 500 realistic bots (DONE, local simulation, always labelled BOT)
+- `js/bots_names.js`: `SB.botNames(n, seed)` unique realistic names (fantasy, gamer handles, Thai nicknames, mixes).
+- `js/bots.js`: ROSTER_N 500, ids `b001..b500`, CLS from `D.CLASSES` (6 classes), save v2 (old 48-bot saves rebuilt), veterans spread over the top zones, presence count scales with online bots per zone (`Bots.zoneOnline/onlineCount`), GM extras `Bots.addExtra/removeExtras` (ids `x…`, flagged `extra`), GM bot tab has find box + 60-row cap.
+- `js/bots_world.js`: `Bots.activity/where/population`, simulated world chat (`Bots.chat`, EN+TH templates, also echoed to the log at random), roster panel with tabs Players/Zones/World chat, paging (20), class filter, name search, sort.
+- Perf: simulate 7 days for 500 bots ≈ 0.2 s; save ≈ 190 KB.
+- Honest limits: chat is template-based (repetitive after a while); bots only appear as live entities in the map you are in (max ~10); no server.

@@ -9,8 +9,8 @@
 'use strict';
 const SB = window.SB; if (!SB || !SB.DATA) return;
 const D = SB.DATA, U = SB.U, G = SB.G, TS = SB.TS || 16;
-const Bots = SB.Bots = { roster: [], feed: [], live: [], ready: false, MAX_LIVE: 12, BOT: 'BOT', allOnline: false, timeScale: 1, VERSION: 1 };
-const KEY = 'sb_bots', ROSTER_N = 48, CAP_DAYS = 7, HOUR = 3600000;
+const Bots = SB.Bots = { roster: [], feed: [], live: [], ready: false, MAX_LIVE: 18, BOT: 'BOT', allOnline: false, timeScale: 1, VERSION: 2 };
+const KEY = 'sb_bots', ROSTER_N = 500, CAP_DAYS = 7, HOUR = 3600000;
 const T = (k, v) => SB.t(k, v), N = o => SB.n(o), E = U.esc;
 const num = (v, d) => (typeof v === 'number' && isFinite(v)) ? v : (d || 0);
 const clamp = U.clamp;
@@ -37,7 +37,7 @@ const PERS = {
 };
 const PERS_KEYS = Object.keys(PERS);
 Bots.PERS = PERS;
-const CLS = ['swordsman', 'archer', 'mage'];
+const CLS = Object.keys(D.CLASSES || { swordsman: 1, archer: 1, mage: 1 }); /* all six classes */
 
 /* ---------- time / schedule ---------- */
 const hourOf = ts => { const d = new Date(ts); return d.getHours() + d.getMinutes() / 60; };
@@ -49,6 +49,8 @@ Bots.isOnline = function (rec, t) {
 };
 Bots.online = function (t) { const out = []; for (const r of Bots.roster) if (Bots.isOnline(r, t)) out.push(r.id); return out; };
 Bots.get = id => Bots.roster.find(r => r.id === id) || null;
+Bots.onlineCount = function (t) { t = t || Date.now(); let n = 0; for (const r of Bots.roster) if (Bots.isOnline(r, t)) n++; return n; };
+Bots.zoneOnline = function (zid, t) { t = t || Date.now(); let n = 0; for (const r of Bots.roster) if (r.zone === zid && Bots.isOnline(r, t)) n++; return n; };
 
 /* ---------- zones helpers (levels come from the zone bands at runtime; nothing hardcodes the level cap) ---------- */
 function fieldZones() { const z = D.ZONES || {}; return Object.keys(z).filter(id => z[id] && z[id].kind === 'field' && z[id].lv && id !== 'town'); }
@@ -70,18 +72,18 @@ function levelPlan(n, rnd) {
     out.push(clamp(lv, 1, top));
   }
   let ctop = 0; for (const id of f) ctop = Math.max(ctop, z[id].lv[1]); ctop = Math.min(top, ctop || top);
-  for (let i = 0; i < nCap; i++) out.push(clamp(ctop - Math.floor(rnd() * 4), 1, top)); // the veterans: top of the current content (paragon only at the real level cap)
+  for (let i = 0; i < nCap; i++) out.push(clamp(ctop - Math.floor(rnd() * rnd() * Math.max(4, top * 0.2)), 1, top)); // the veterans: top of the current content (paragon only at the real level cap)
   return out;
 }
 
 /* ---------- roster ---------- */
 function newRec(i, nm, lv, rnd) {
-  const id = 'b' + String(i + 1).padStart(2, '0');
+  const id = 'b' + String(i + 1).padStart(3, '0');
   const pers = PERS_KEYS[Math.floor(rnd() * PERS_KEYS.length)], P = PERS[pers];
   const len = P.win[0] + rnd() * (P.win[1] - P.win[0]);
   const top = maxLv();
   const rec = {
-    id, name: nm, cls: CLS[Math.floor(rnd() * 3)], sin: Object.keys(D.SINS || { pride: 1 })[Math.floor(rnd() * Object.keys(D.SINS || { pride: 1 }).length)],
+    id, name: nm, cls: CLS[Math.floor(rnd() * CLS.length)], sin: Object.keys(D.SINS || { pride: 1 })[Math.floor(rnd() * Object.keys(D.SINS || { pride: 1 }).length)],
     lv, para: lv >= top ? Math.floor(rnd() * 14) + 1 : 0, xp: 0, pxp: 0, gold: 0, gear: 0, pers, guildId: null, guildTag: '', rating: 1000,
     home: null, zone: null, sched: { s: Math.round(rnd() * 240) / 10, l: Math.round(len * 10) / 10 }, rs: Math.floor(rnd() * 4294967295) + 1,
     stats: { kills: 0, boss: 0, dun: 0, deaths: 0, gold: 0, pvpW: 0, pvpL: 0, mins: 0 }, born: Date.now(), wake: 0
@@ -96,16 +98,16 @@ function newRec(i, nm, lv, rnd) {
 }
 function pickZone(rec) { const zs = zonesFor(rec.lv, 0); return zs.length ? zs[Math.floor(rr(rec) * zs.length)] : null; }
 function buildRoster(seed) {
-  const rnd = mk(seed), names = NAMES.slice(0, ROSTER_N); const lvs = levelPlan(ROSTER_N, rnd);
+  const rnd = mk(seed), names = SB.botNames ? SB.botNames(ROSTER_N, seed) : NAMES.slice(0, ROSTER_N); const lvs = levelPlan(ROSTER_N, rnd);
   for (let i = names.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); const t = names[i]; names[i] = names[j]; names[j] = t; }
   const out = []; for (let i = 0; i < ROSTER_N; i++) out.push(newRec(i, names[i % names.length], lvs[i], rnd));
   return out;
 }
 function sane(r, i) { // defensive migration of one saved record
   if (!r || typeof r !== 'object') return null;
-  const top = maxLv(); const id = typeof r.id === 'string' ? r.id.slice(0, 8) : 'b' + String(i + 1).padStart(2, '0');
+  const top = maxLv(); const id = typeof r.id === 'string' ? r.id.slice(0, 14) : 'b' + String(i + 1).padStart(3, '0');
   const o = Object.assign({}, r); o.id = id; o.name = String(r.name || NAMES[i % NAMES.length]).slice(0, 24);
-  o.cls = CLS.includes(r.cls) ? r.cls : CLS[i % 3]; o.sin = (D.SINS && D.SINS[r.sin]) ? r.sin : Object.keys(D.SINS || { pride: 1 })[0];
+  o.cls = CLS.includes(r.cls) ? r.cls : CLS[i % CLS.length]; o.sin = (D.SINS && D.SINS[r.sin]) ? r.sin : Object.keys(D.SINS || { pride: 1 })[0];
   o.lv = clamp(Math.floor(num(r.lv, 1)), 1, top); o.para = clamp(Math.floor(num(r.para, 0)), 0, 200); if (o.lv < top) o.para = 0;
   o.xp = Math.max(0, num(r.xp)); o.pxp = Math.max(0, num(r.pxp)); o.gold = Math.max(0, Math.floor(num(r.gold))); o.gear = clamp(num(r.gear, 5), 0, 100);
   o.pers = PERS[r.pers] ? r.pers : PERS_KEYS[i % PERS_KEYS.length]; o.guildId = r.guildId == null ? null : r.guildId; o.guildTag = String(r.guildTag || '').slice(0, 6);
@@ -118,18 +120,18 @@ function sane(r, i) { // defensive migration of one saved record
 let state = { t: Date.now(), seed: 0 }, saveT = 0, dirty = false;
 function load() {
   const raw = SB.ls.get(KEY, null); let ok = false;
-  if (raw && typeof raw === 'object' && Array.isArray(raw.bots) && raw.bots.length) {
+  if (raw && typeof raw === 'object' && raw.v >= 2 && Array.isArray(raw.bots) && raw.bots.length) { /* v1 saves (48 bots) are rebuilt as the new 500-bot world */
     const list = raw.bots.map(sane).filter(Boolean);
-    const seen = new Set(); Bots.roster = list.filter(r => !seen.has(r.id) && seen.add(r.id)).slice(0, 80);
+    const seen = new Set(); Bots.roster = list.filter(r => !seen.has(r.id) && seen.add(r.id)).slice(0, 3000);
     state.seed = num(raw.seed, 1) >>> 0 || 1; state.t = num(raw.t, Date.now()); ok = Bots.roster.length >= 8;
-    if (ok && Bots.roster.length < ROSTER_N) { const extra = buildRoster(state.seed ^ 0x9e37); for (let i = Bots.roster.length; i < ROSTER_N; i++) { const r = extra[i]; if (r && !seen.has(r.id)) Bots.roster.push(r); } }
+    if (ok && Bots.roster.filter(r => !r.extra).length < ROSTER_N) { const extra = buildRoster(state.seed ^ 0x9e37); for (let i = 0; i < ROSTER_N; i++) { const r = extra[i]; if (r && !seen.has(r.id)) Bots.roster.push(r); } }
   }
   if (!ok) { state.seed = (Math.floor(Math.random() * 4294967295) + 1) >>> 0; Bots.roster = buildRoster(state.seed); state.t = Date.now(); dirty = true; }
   if (Array.isArray(raw && raw.feed)) Bots.feed = raw.feed.filter(f => f && f.k && f.id).slice(-40);
 }
 Bots.save = function (force) {
   const t = Date.now(); if (!force && !dirty) return; if (!force && t - saveT < 2000) return; saveT = t; dirty = false;
-  try { const bots = Bots.roster.map(r => { const o = Object.assign({}, r); delete o.ent; delete o.live; return o; }); SB.ls.set(KEY, { v: 1, t: state.t, seed: state.seed, bots, feed: Bots.feed.slice(-40) }); } catch (e) { if (!Bots._ws) { Bots._ws = 1; console.error('[bots:save]', e); } }
+  try { const bots = Bots.roster.map(r => { const o = Object.assign({}, r); delete o.ent; delete o.live; return o; }); SB.ls.set(KEY, { v: 2, t: state.t, seed: state.seed, bots, feed: Bots.feed.slice(-40) }); } catch (e) { if (!Bots._ws) { Bots._ws = 1; console.error('[bots:save]', e); } }
 };
 Bots.reset = function () { state.seed = (Math.floor(Math.random() * 4294967295) + 1) >>> 0; Bots.clearLive(); Bots.roster = buildRoster(state.seed); state.t = Date.now(); dirty = true; Bots.save(true); };
 
@@ -568,9 +570,9 @@ function onEnter(zid) {
   if (!inG()) return; const Z = D.ZONES[zid]; if (!Z) return; const run = G.run || {};
   if (run.noBots || run.zone === 'arena' || zid === 'arena') return;
   let n = 0;
-  if (zid === 'town') { pres.kind = 'town'; n = rint(4, 6); }
+  if (zid === 'town') { pres.kind = 'town'; n = clamp(Math.round(Bots.onlineCount() / 28) + rint(0, 2), 4, 10); }
   else if (zid === 'dungeon' || zid === 'world') { const b = D.BOSSES[run.boss || Z.boss]; const bl = b && b.lv ? b.lv[run.diff || 0] : (Z.lv ? Z.lv[1] : 10); pres.kind = 'inst'; pres.band = [Math.max(1, bl - 3), bl + 1]; n = zid === 'world' ? 3 : rint(2, 3); }
-  else if (Z.kind === 'field' && Z.lv) { pres.kind = 'field'; pres.band = [Z.lv[0], Z.lv[1]]; n = rint(2, 4) + ((Z.w || 0) * (Z.h || 0) > 9000 ? 1 : 0); }
+  else if (Z.kind === 'field' && Z.lv) { pres.kind = 'field'; pres.band = [Z.lv[0], Z.lv[1]]; n = clamp(Math.round(Bots.zoneOnline(zid) / 3) + rint(0, 1), 2, 7) + ((Z.w || 0) * (Z.h || 0) > 9000 ? 1 : 0); }
   else return;
   for (const r of choose(n, zid, pres.band)) addSlot(r, zid, true);
 }
@@ -611,7 +613,7 @@ Bots.spawn = function (rec, x, y, o) { if (typeof rec === 'string') rec = Bots.g
 #botlab .bpl .hp{width:2.8em;height:3px;background:#2a0a0a;box-shadow:0 0 0 1px #000;margin-top:1px}#botlab .bpl .hp u{display:block;height:100%;background:#4fbf5a;text-decoration:none}
 #botlab .bpl .bub{background:#f2ecd8;color:#221c12;border-radius:4px;padding:.05em .4em;margin-bottom:2px;box-shadow:0 0 0 1px #000;max-width:13em;white-space:normal;font-size:1.05em;display:none}
 .botlist{display:flex;flex-direction:column;gap:2px;margin-top:.4em}
-.botrow{display:grid;grid-template-columns:.7em 3.2em minmax(7em,1.6fr) 1.2fr 5.6em 4.6em 1fr;gap:.5em;align-items:center;padding:.22em .4em;background:#14100c;border:1px solid #2a2018;cursor:pointer;font-size:.86em}
+.botrow{display:grid;grid-template-columns:.7em 3.2em minmax(7em,1.6fr) 1.2fr 7.4em 4.6em 1.2fr;gap:.5em;align-items:center;padding:.22em .4em;background:#14100c;border:1px solid #2a2018;cursor:pointer;font-size:.86em}
 .botrow:hover{border-color:#6a5238}.botrow.sel{border-color:#d9b36a;background:#1c150e}.botrow .od{width:.55em;height:.55em;border-radius:50%;background:#444}.botrow .od.on{background:#5c5;box-shadow:0 0 4px #5c5}
 .botdet{background:#14100c;border:1px solid #3a2d20;padding:.5em .7em;margin-top:.5em;display:grid;grid-template-columns:repeat(auto-fill,minmax(11em,1fr));gap:.2em .8em;font-size:.88em}
 .gmbotrow{display:flex;gap:.4em;align-items:center;padding:.15em .3em;border-bottom:1px solid #2a2018;font-size:.9em}.gmbotrow b{flex:1;min-width:8em}`;
@@ -665,19 +667,32 @@ UI.panels.bots = function () {
 };
 UI.acts.botf = d => { pst().f = d.k; UI.render(); }; UI.acts.bots_ = d => { pst().s = d.k; UI.render(); }; UI.acts.botsel = d => { const s = pst(); s.sel = s.sel === d.id ? null : d.id; UI.render(); };
 Bots.openRoster = function () { UI.open('bots'); };
+Bots.detailHtml = botDetail;
+/* GM-only extra bots: more realistic bots on top of the 500 (flagged extra, always labelled BOT) */
+Bots.addExtra = function (n, lo, hi) {
+  n = clamp(Math.floor(n) || 0, 0, 200); const top = maxLv(); const names = SB.botNames ? SB.botNames(n + 40, (Math.random() * 4294967295) >>> 0) : [];
+  const taken = new Set(Bots.roster.map(r => r.name)); let made = 0, ni = 0; const rr0 = mk((Math.random() * 4294967295) >>> 0);
+  lo = clamp(Math.floor(lo) || 1, 1, top); hi = clamp(Math.floor(hi) || top, lo, top);
+  while (made < n && ni < names.length) { const nm = names[ni++]; if (taken.has(nm)) continue; const lv = clamp(Math.round(lo + rr0() * (hi - lo)), 1, top); const r = newRec(Bots.roster.length, nm, lv, rr0); r.id = 'x' + Date.now().toString(36) + (made + 1); r.extra = true; Bots.roster.push(r); taken.add(nm); made++; }
+  dirty = true; Bots.save(true); return made;
+};
+Bots.removeExtras = function () { Bots.clearLive(); const n = Bots.roster.length; Bots.roster = Bots.roster.filter(r => !r.extra); dirty = true; Bots.save(true); return n - Bots.roster.length; };
 
 /* ---- GM tab: roster, teleport to a bot, spawn, set level ---- */
 function gmRows() {
-  let h = ''; const here = G.map ? G.map.id : '';
-  for (const r of Bots.roster.slice().sort((a, b) => b.lv - a.lv)) { const on = Bots.isOnline(r); h += `<div class="gmbotrow"><span style="color:${on ? '#6c6' : '#666'}">&#9679;</span>${Bots.markHtml()}<b>${E(Bots.label(r))} <span class="dim">${E(clsName(r.cls))} · Lv ${r.lv}${r.para ? '+' + r.para : ''} · ${E(zoneName(r.zone))}${r.live ? ' · ' + E(T('gm_b_live')) : ''}</span></b><button class="b sm" data-bg="tp" data-id="${r.id}">${E(T('gm_b_tp'))}</button><button class="b sm" data-bg="sp" data-id="${r.id}">${E(T('gm_b_spawn'))}</button><button class="b sm" data-bg="lv" data-id="${r.id}">${E(T('gm_b_lv'))}</button></div>`; }
+  let h = ''; const q = (Bots._gmq || '').toLowerCase(); let list = Bots.roster.slice().sort((a, b) => b.lv - a.lv); if (q) list = list.filter(r => r.name.toLowerCase().includes(q) || r.id === q); const total = list.length; list = list.slice(0, 60);
+  h += `<div class="dim sm" style="padding:.2em .3em">${total} / ${Bots.roster.length}${total > 60 ? ' · 60' : ''}</div>`;
+  for (const r of list) { const on = Bots.isOnline(r); h += `<div class="gmbotrow"><span style="color:${on ? '#6c6' : '#666'}">&#9679;</span>${Bots.markHtml()}<b>${E(Bots.label(r))} <span class="dim">${E(clsName(r.cls))} · Lv ${r.lv}${r.para ? '+' + r.para : ''} · ${E(zoneName(r.zone))}${r.live ? ' · ' + E(T('gm_b_live')) : ''}</span></b><button class="b sm" data-bg="tp" data-id="${r.id}">${E(T('gm_b_tp'))}</button><button class="b sm" data-bg="sp" data-id="${r.id}">${E(T('gm_b_spawn'))}</button><button class="b sm" data-bg="lv" data-id="${r.id}">${E(T('gm_b_lv'))}</button></div>`; }
   return h;
 }
+const xrow = () => `<span class="gmx">${'<button class="b sm" data-bg="xadd">' + E(T('gm_b_xadd')) + '</button>'}<input type="number" id="gmb_xn" value="20" min="1" max="200" style="width:4em"><button class="b sm bad" data-bg="xdel">${E(T('gm_b_xdel'))} (${Bots.roster.filter(r => r.extra).length})</button></span>`;
 if (SB.GM && SB.GM.TABS && SB.GM.TAB) {
   if (!SB.GM.TABS.some(t => t.id === 'bots')) SB.GM.TABS.push({ id: 'bots', ic: 'ui:char', k: 'gm_t_bots', tip: 'gm_tip_bots' });
   SB.GM.TAB.bots = function () {
     const b = (k, a, cls) => `<button class="b sm ${cls || ''}" data-bg="${a}">${E(T(k))}</button>`;
-    return `<div class="gminfo">${E(T('gm_b_help'))}</div><div class="gmrow">${b('gm_b_all', 'all')}${b('gm_b_clear', 'clear')}${b('gm_b_wake', 'wake', Bots.allOnline ? 'act' : '')}${b('gm_b_sim', 'sim')}${b('gm_b_reset', 'reset', 'bad')}<button class="b sm" data-bg="open">${E(T('bot_title'))}</button><label>Lv <input type="number" id="gmb_lv" value="${(SB.G.c && SB.G.c.lv) || 10}" min="1" max="${maxLv()}" style="width:4.5em"></label></div><div class="gmscroll" style="margin-top:.3em">${gmRows()}</div>`;
+    return `<div class="gminfo">${E(T('gm_b_help'))}</div><div class="gmrow">${b('gm_b_all', 'all')}${b('gm_b_clear', 'clear')}${b('gm_b_wake', 'wake', Bots.allOnline ? 'act' : '')}${b('gm_b_sim', 'sim')}${b('gm_b_reset', 'reset', 'bad')}<button class="b sm" data-bg="open">${E(T('bot_title'))}</button><label>${E(T('gm_b_find'))} <input id="gmb_q" value="${E(Bots._gmq || '')}" style="width:8em"></label>${xrow()}<label>Lv <input type="number" id="gmb_lv" value="${(SB.G.c && SB.G.c.lv) || 10}" min="1" max="${maxLv()}" style="width:4.5em"></label></div><div class="gmscroll" style="margin-top:.3em">${gmRows()}</div>`;
   };
+  document.addEventListener('change', e => { if (e.target && e.target.id === 'gmb_q') { Bots._gmq = e.target.value.trim(); if (SB.GM.refreshTab) SB.GM.refreshTab(); } }, true);
   document.addEventListener('click', function (e) {
     const el = e.target.closest && e.target.closest('[data-bg]'); if (!el || !inG()) return; const a = el.dataset.bg, id = el.dataset.id, rec = id && Bots.get(id), p = G.p;
     try {
@@ -688,6 +703,8 @@ if (SB.GM && SB.GM.TABS && SB.GM.TAB) {
       else if (a === 'sim') { Bots.simulate(24 * HOUR, true); Bots.save(true); }
       else if (a === 'reset') { Bots.reset(); }
       else if (a === 'open') { SB.UI.open('bots'); return; }
+      else if (a === 'xadd') { const n = parseInt((document.getElementById('gmb_xn') || {}).value, 10) || 20; const lv = parseInt((document.getElementById('gmb_lv') || {}).value, 10) || 1; Bots.addExtra(n, Math.max(1, lv - 6), lv + 6); }
+      else if (a === 'xdel') Bots.removeExtras();
       else if (a === 'lv' && rec) { const v = parseInt((document.getElementById('gmb_lv') || {}).value, 10); if (v >= 1) Bots.setLevel(rec, v); }
       else if (a === 'tp' && rec) {
         const go = () => { if (rec.live && rec.ent && !rec.ent.dead && G.ents.includes(rec.ent)) { G.p.x = rec.ent.x - 18; G.p.y = rec.ent.y; } else Bots.spawn(rec, G.p.x + 30, G.p.y); };
